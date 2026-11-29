@@ -42,6 +42,7 @@ import { and, eq, isNotNull, or } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { mediaFiles, profiles, torrents } from '../../db/schema.ts'
 import { isEngineReady } from '../engine/index.ts'
+import { enqueueLibraryChanges } from '../libraryNotify/queue.ts'
 import { logFor } from '../logs/index.ts'
 import { findSidecars } from '../media/subtitles.ts'
 import { sameDirectory } from '../storage/folders.ts'
@@ -340,8 +341,12 @@ function registerVideo(
       .get()
     if (inserted)
       insertedNew?.(inserted.id)
-    if (inserted || !adopt)
+    if (inserted) {
+      enqueueLibraryChanges(tx, [{ ...inserted, kind: 'change' }])
       return inserted
+    }
+    if (!adopt)
+      return undefined
 
     const existing = tx
       .select()
@@ -367,7 +372,7 @@ function registerVideo(
       return undefined
     }
 
-    return tx
+    const adopted = tx
       .update(mediaFiles)
       .set({
         torrentId: values.torrentId,
@@ -377,6 +382,9 @@ function registerVideo(
       .where(eq(mediaFiles.id, existing.id))
       .returning()
       .get()
+    if (adopted)
+      enqueueLibraryChanges(tx, [{ ...adopted, kind: 'change' }])
+    return adopted
   })
 }
 
@@ -604,33 +612,62 @@ async function replaceVersions(torrent: Torrent, state: EngineTorrentState) {
       freezeLibraryProgress(row.id)
       const linkMode = await replaceFile(source, absolute)
 
-      if (relPath !== row.relPath)
-        await unlink(libraryPath(folder, row.relPath)).catch(() => {})
+      let oldRemoved = false
+      if (relPath !== row.relPath) {
+        oldRemoved = await unlink(libraryPath(folder, row.relPath)).then(
+          () => true,
+          (err: NodeJS.ErrnoException) => {
+            if (err.code === 'ENOENT')
+              return true
+            logFor('storage').warn(
+              { mediaFileId: row.id, code: err.code },
+              'Previous library file could not be removed',
+            )
+            return false
+          },
+        )
+      }
 
       const placed = await stat(absolute)
 
-      getDb()
-        .update(mediaFiles)
-        .set({
-          relPath,
-          torrentId: torrent.id,
-          fileIndex,
-          stale: false,
-          replacementTorrentId: null,
-          replacementFileIndex: null,
-          ...(previous && {
-            replaced: [...(row.replaced ?? []), previous],
-          }),
-          size: placed.size,
-          mtime: placed.mtime,
-          inode: placed.ino,
-          probeKey: null,
-          linkMode,
-          state: 'present',
-          missingSince: null,
-        })
-        .where(eq(mediaFiles.id, row.id))
-        .run()
+      getDb().transaction((tx) => {
+        const updated = tx
+          .update(mediaFiles)
+          .set({
+            relPath,
+            torrentId: torrent.id,
+            fileIndex,
+            stale: false,
+            replacementTorrentId: null,
+            replacementFileIndex: null,
+            ...(previous && {
+              replaced: [...(row.replaced ?? []), previous],
+            }),
+            size: placed.size,
+            mtime: placed.mtime,
+            inode: placed.ino,
+            probeKey: null,
+            linkMode,
+            state: 'present',
+            missingSince: null,
+          })
+          .where(eq(mediaFiles.id, row.id))
+          .run()
+        if (updated.changes === 1) {
+          const paths = [
+            { folderId: folder.id, relPath, kind: 'change' as const },
+          ]
+          enqueueLibraryChanges(
+            tx,
+            oldRemoved
+              ? [
+                  ...paths,
+                  { folderId: folder.id, relPath: row.relPath, kind: 'remove' },
+                ]
+              : paths,
+          )
+        }
+      })
 
       try {
         removeManagedSubtitlesForReplacement(

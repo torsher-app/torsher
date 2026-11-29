@@ -45,6 +45,17 @@ The storage settings show operations that need attention. If an operation stops 
 
 When cleanup is cancelled before deletion, Torsher checks the original files before resuming the torrent. Changed or missing files keep the operation paused. A torrent restored this way cannot be moved or removed with its files through ordinary torrent actions or cache cleanup. It can still be forgotten while keeping its files, or removed by a later library maintenance operation that rechecks them. Other torrents are unaffected.
 
+## Use the library with Plex or Jellyfin
+
+Share the same video files with Plex or Jellyfin while Torsher manages downloads and the library. Torsher sends an update when it finishes adding, replacing, or removing a video in a linked Movies or Shows folder.
+
+1. Mount the managed library read-only in the media server. For example, mount the directory that Torsher sees as `/data/library` at `/media/torsher:ro` in the other container. Add `/media/torsher/movies` and `/media/torsher/shows` as folders in the corresponding media server libraries. Run an initial scan there for existing files.
+2. Open <Ui k="panel.settings.storage.mediaServers.title" /> in storage settings and select <Ui k="panel.settings.storage.mediaServers.connect" /> next to the server. Enter the URL as seen by the Torsher container. For Plex, enter a Plex Media Server token with owner access. For Jellyfin, create a dedicated application API key in its dashboard. A Jellyfin application key has administrative access on that server.
+3. Select <Ui k="panel.settings.playback.subtitles.test" />. For a private address, review and confirm the IP addresses before Torsher sends the credential. Public addresses require HTTPS. If your default network route uses a proxy, add a direct route for the media server's host in <Ui k="panel.settings.nav.network" />.
+4. Select <Ui k="panel.settings.storage.mediaServers.addFolder" /> and map each folder. For example, pick `/data/library/movies` on the Torsher side and choose the media server library and root containing `/media/torsher/movies`. Enter `/media/torsher/movies` as the shared folder path. Save and add a small video through Torsher to check the result in the media server.
+
+The card reports when the media server accepts an update request. Indexing runs there and can take longer. If Plex keeps a removed item in its trash, check the trash preference on that server. If Plex misses the removal of a folder, scan its library there. When a media server is offline, Torsher keeps processing files and retries outstanding updates for up to 24 hours. After a storage move or a backup restore, review the shared paths and reconnect.
+
 ## Set the cache limit
 
 The <Ui k="panel.settings.storage.cacheTitle" /> card sets how much space the cache may take, in gigabytes, at least 1.

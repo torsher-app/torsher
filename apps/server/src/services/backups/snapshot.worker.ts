@@ -97,6 +97,12 @@ function snapshot(job: SnapshotJob): WorkerResult {
       if (!job.includeHttpAddons && hasTable(db, 'http_addons'))
         db.exec('DELETE FROM http_addons')
 
+      if (hasTable(db, 'library_notify_jobs'))
+        db.exec('DELETE FROM library_notify_jobs')
+
+      if (!job.includeHttpAddons && hasTable(db, 'library_notify_connections'))
+        db.exec('DELETE FROM library_notify_connections')
+
       if (!job.includeHttpAddons && hasTable(db, 'usenet_clients')) {
         db.exec(`
           DELETE FROM usenet_jobs;

@@ -7,6 +7,8 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  realpath,
+  rename,
   rm,
   stat,
   symlink,
@@ -15,7 +17,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { eq } from 'drizzle-orm'
 import {
   afterEach,
@@ -32,6 +34,8 @@ import {
   libraries,
   libraryFolders,
   libraryHiddenProfiles,
+  libraryNotifyConnections,
+  libraryNotifyJobs,
   mediaFiles,
   profiles,
   serverSettings,
@@ -156,6 +160,7 @@ beforeEach(async () => {
       })()
       return undefined as never
     })
+  getDb().delete(libraryNotifyConnections).run()
   getDb().delete(libraries).run()
   getDb().delete(serverSettings).run()
   root = await mkdtemp(join(tmpdir(), 'torsher-thumbnails-'))
@@ -424,35 +429,94 @@ describe('background library thumbnails', () => {
     mock.during = undefined
   })
 
-  it('unplacing managed media removes the current preview after waiting for file removal', async () => {
-    await queueProbe(file.id)
-    const previous = current().thumb!
-    getDb().update(libraries).set({ managed: true }).run()
-    const torrent = getDb()
-      .insert(torrents)
-      .values({
-        infoHash: randomUUID(),
-        name: 'test',
-        source: 'file',
-        status: 'ready',
-        retention: 'cache',
+  it.each([false, true])(
+    'unplaces managed media and queues removal once (already absent: %s)',
+    async (alreadyAbsent) => {
+      root = await realpath(root)
+      getDb()
+        .update(libraryFolders)
+        .set({ path: root })
+        .where(eq(libraryFolders.id, file.folderId))
+        .run()
+      const relPath = 'movies/Synthetic Film/Synthetic Film.mp4'
+      const managed = join(root, relPath)
+      await mkdir(dirname(managed), { recursive: true })
+      await rename(source, managed)
+      source = managed
+      getDb()
+        .update(mediaFiles)
+        .set({ relPath })
+        .where(eq(mediaFiles.id, file.id))
+        .run()
+      await queueProbe(file.id)
+      const previous = current().thumb!
+      getDb().update(libraries).set({ managed: true }).run()
+      const torrent = getDb()
+        .insert(torrents)
+        .values({
+          infoHash: randomUUID(),
+          name: 'test',
+          source: 'file',
+          status: 'ready',
+          retention: 'cache',
+        })
+        .returning()
+        .get()
+      getDb()
+        .update(mediaFiles)
+        .set({ torrentId: torrent.id })
+        .where(eq(mediaFiles.id, file.id))
+        .run()
+      getDb()
+        .insert(libraryNotifyConnections)
+        .values({
+          provider: 'jellyfin',
+          revision: 'synthetic-revision',
+          clientId: 'synthetic-client',
+          url: 'https://media.example',
+          encryptedToken: 'unused-by-producers',
+          serverId: 'synthetic-server',
+          serverName: 'Synthetic',
+          serverVersion: '12.4',
+          bindings: [
+            {
+              folderId: file.folderId,
+              localRoot: root,
+              branch: 'movies',
+              libraryId: 'films',
+              location: '/media/movies',
+              remoteRoot: '/media/movies',
+            },
+          ],
+          enabled: true,
+        })
+        .run()
+      mock.unlinkError = 'EACCES'
+      await expect(removeFromLibrary(torrent)).rejects.toMatchObject({
+        code: 'EACCES',
       })
-      .returning()
-      .get()
-    getDb()
-      .update(mediaFiles)
-      .set({ torrentId: torrent.id })
-      .where(eq(mediaFiles.id, file.id))
-      .run()
-    mock.duringRemove = async () => {
-      expect(await ensureThumb(current(), source, true)).toBe(true)
-      expect(current().thumb).not.toBe(previous)
-    }
-    await removeFromLibrary(torrent)
-    expect(current()).toBeUndefined()
-    expect(await readdir(join(root, 'data', 'thumbs'))).toEqual([])
-    mock.duringRemove = undefined
-  })
+      expect(current()).toBeDefined()
+      expect(getDb().select().from(libraryNotifyJobs).all()).toEqual([])
+      mock.unlinkError = undefined
+
+      mock.duringRemove = async () => {
+        expect(await ensureThumb(current(), source, true)).toBe(true)
+        expect(current().thumb).not.toBe(previous)
+        if (alreadyAbsent)
+          await unlink(source)
+      }
+      await removeFromLibrary(torrent)
+      expect(current()).toBeUndefined()
+      const updates = getDb().select().from(libraryNotifyJobs).all()
+      expect(updates).toMatchObject([
+        { path: relPath.slice('movies/'.length), generation: 1 },
+      ])
+      await removeFromLibrary(torrent)
+      expect(getDb().select().from(libraryNotifyJobs).all()).toEqual(updates)
+      expect(await readdir(join(root, 'data', 'thumbs'))).toEqual([])
+      mock.duringRemove = undefined
+    },
+  )
 
   it('preserves a force request arriving during normal thumbnail processing', async () => {
     let release!: () => void

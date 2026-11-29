@@ -342,6 +342,12 @@ export function sanitizeDb(
 
       if (hasTable(db, 'http_addons'))
         db.prepare('DELETE FROM http_addons').run()
+
+      if (hasTable(db, 'library_notify_connections')) {
+        db.exec(
+          'DELETE FROM library_notify_jobs; DELETE FROM library_notify_connections',
+        )
+      }
     })()
   }
   finally {

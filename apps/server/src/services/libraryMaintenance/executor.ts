@@ -1,6 +1,7 @@
 import { notify } from '../notifications/index.ts'
 import process from 'node:process'
 import { statfs } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { diskUsageFromStats } from '../storage/disk.ts'
 import { releaseTorrentSpace } from '../storage/index.ts'
 import { rootIdentity, verifyOwnedFile } from './identity.ts'
@@ -31,6 +32,7 @@ import {
 import * as engine from '../engine/client.ts'
 import { removeThumbs } from '../library/thumbs.ts'
 import { freezeLibraryProgress } from '../library/playedSource.ts'
+import { enqueueLibraryChanges } from '../libraryNotify/queue.ts'
 import { getSetting, setSetting } from '../settings/index.ts'
 import {
   acquireMaintenanceExclusive,
@@ -354,45 +356,67 @@ async function commitCleaned(op: Operation) {
       ),
     ),
   ]
-  const thumbs = ids.length
-    ? db
-        .select()
-        .from(mediaFiles)
-        .where(inArray(mediaFiles.id, ids))
-        .all()
-        .map(file => file.thumb)
+  const removedRows = ids.length
+    ? db.select().from(mediaFiles).where(inArray(mediaFiles.id, ids)).all()
     : []
-  durableMaintenance(() => {
-    if (ids.length) {
-      if (isManualCleanup(op)) {
-        for (const id of ids) freezeLibraryProgress(id)
-      }
-      db.update(titleProgress)
-        .set({ mediaFileId: null })
-        .where(inArray(titleProgress.mediaFileId, ids))
-        .run()
-      db.delete(mediaFiles).where(inArray(mediaFiles.id, ids)).run()
+  const rowsById = new Map(removedRows.map(row => [row.id, row]))
+  const changes = op.manifest.paths.flatMap((file, index) => {
+    if (
+      file.kind !== 'library'
+      || file.baselineAbsent
+      || op.results[String(index)] !== 'removed'
+      || !file.mediaFileId
+    ) {
+      return []
     }
-    const group = db
-      .select()
-      .from(maintenanceGroups)
-      .where(eq(maintenanceGroups.id, op.groupId))
-      .get()
-    const torrentId = manualTorrent ?? group?.torrentId
-    if (torrentId) {
-      db.update(titleProgress)
-        .set({ torrentId: null, fileIndex: null })
-        .where(eq(titleProgress.torrentId, torrentId))
-        .run()
-      db.delete(torrents).where(eq(torrents.id, torrentId)).run()
-    }
-    db.update(maintenanceSuppressions)
-      .set({ status: 'cleaned' })
-      .where(eq(maintenanceSuppressions.operationId, op.id))
-      .run()
-    patch(op.id, { state: 'cleaned', error: null })
+    const row = rowsById.get(file.mediaFileId)
+    return row && resolve(file.root, row.relPath) === file.path
+      ? [
+          {
+            folderId: row.folderId,
+            relPath: row.relPath,
+            kind: 'remove' as const,
+          },
+        ]
+      : []
   })
-  await removeThumbs(thumbs)
+  durableMaintenance(() =>
+    db.transaction((tx) => {
+      if (ids.length) {
+        if (isManualCleanup(op)) {
+          for (const id of ids) freezeLibraryProgress(id)
+        }
+        tx.update(titleProgress)
+          .set({ mediaFileId: null })
+          .where(inArray(titleProgress.mediaFileId, ids))
+          .run()
+        tx.delete(mediaFiles).where(inArray(mediaFiles.id, ids)).run()
+      }
+      const group = tx
+        .select()
+        .from(maintenanceGroups)
+        .where(eq(maintenanceGroups.id, op.groupId))
+        .get()
+      const torrentId = manualTorrent ?? group?.torrentId
+      if (torrentId) {
+        tx.update(titleProgress)
+          .set({ torrentId: null, fileIndex: null })
+          .where(eq(titleProgress.torrentId, torrentId))
+          .run()
+        tx.delete(torrents).where(eq(torrents.id, torrentId)).run()
+      }
+      tx.update(maintenanceSuppressions)
+        .set({ status: 'cleaned' })
+        .where(eq(maintenanceSuppressions.operationId, op.id))
+        .run()
+      tx.update(maintenanceOperations)
+        .set({ state: 'cleaned', error: null, updatedAt: new Date() })
+        .where(eq(maintenanceOperations.id, op.id))
+        .run()
+      enqueueLibraryChanges(tx, changes)
+    }),
+  )
+  await removeThumbs(removedRows.map(file => file.thumb))
   const volumes = await Promise.all(
     op.volumes.map(async volume => ({
       ...volume,
