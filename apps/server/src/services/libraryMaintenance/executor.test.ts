@@ -34,7 +34,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { eq } from 'drizzle-orm'
 import {
   afterAll,
@@ -51,6 +51,8 @@ import {
   follows,
   libraries,
   libraryFolders,
+  libraryNotifyConnections,
+  libraryNotifyJobs,
   maintenanceFiles,
   maintenanceGroups,
   maintenanceOperations,
@@ -122,6 +124,7 @@ beforeEach(async () => {
   vi.spyOn(maintenanceEngine, 'torrents').mockResolvedValue([])
   vi.spyOn(config, 'dataDir', 'get').mockReturnValue(root)
   for (const table of [
+    libraryNotifyConnections,
     maintenanceSuppressions,
     maintenanceOperations,
     maintenanceFiles,
@@ -228,6 +231,7 @@ async function fixture(
     orphan?: boolean
     movie?: boolean
     inherited?: boolean
+    managedLayout?: boolean
   } = {},
 ) {
   const titleId = `tmdb:${options.movie ? 'movie' : 'tv'}:${++serial + 9000}`
@@ -239,7 +243,12 @@ async function fixture(
   await mkdir(libraryRoot)
   const name = options.movie ? 'Synthetic.Movie.mkv' : 'Synthetic.S01E01.mkv'
   const source = join(sourceRoot, name)
-  const path = join(libraryRoot, name)
+  const relPath = options.managedLayout
+    ? `shows/Synthetic/Season 01/${name}`
+    : name
+  const path = join(libraryRoot, relPath)
+  if (options.managedLayout)
+    await mkdir(dirname(path), { recursive: true })
   await writeFile(source, 'test')
   if (options.copy)
     await copyFile(source, path)
@@ -283,7 +292,7 @@ async function fixture(
     .insert(mediaFiles)
     .values({
       folderId: folder.id,
-      relPath: name,
+      relPath,
       size: 4,
       mtime: new Date(stat.mtimeMs),
       inode: stat.ino,
@@ -1087,7 +1096,30 @@ it('restarts retention and the grace period on new real cycle activity', async (
   expect(maintenanceEngine.prepare).not.toHaveBeenCalled()
 })
 it('finalize failure keeps the fence after durable cleaned suppression and can be retried', async () => {
-  const f = await fixture()
+  const f = await fixture({ managedLayout: true })
+  db.insert(libraryNotifyConnections)
+    .values({
+      provider: 'jellyfin',
+      revision: 'synthetic-revision',
+      clientId: 'synthetic-client',
+      url: 'https://media.example',
+      encryptedToken: 'unused-by-producers',
+      serverId: 'synthetic-server',
+      serverName: 'Synthetic',
+      serverVersion: '12.4',
+      bindings: [
+        {
+          folderId: f.folder.id,
+          localRoot: f.libraryRoot,
+          branch: 'shows',
+          libraryId: 'series',
+          location: '/media/shows',
+          remoteRoot: '/media/shows',
+        },
+      ],
+      enabled: true,
+    })
+    .run()
   vi.spyOn(maintenanceEngine, 'finalize').mockRejectedValueOnce(
     new Error('engine_offline'),
   )
@@ -1095,10 +1127,19 @@ it('finalize failure keeps the fence after durable cleaned suppression and can b
   const op = db.select().from(maintenanceOperations).get()!
   expect(op).toMatchObject({ state: 'cleaned', error: 'engine_offline' })
   expect(hasSuppressed(f.titleId, [f.episode])).toBe(true)
+  const updates = db.select().from(libraryNotifyJobs).all()
+  expect(updates).toMatchObject([
+    {
+      path: f.media.relPath.slice('shows/'.length),
+      generation: 1,
+    },
+  ])
+  await expect(lstat(f.path)).rejects.toMatchObject({ code: 'ENOENT' })
   expect(() =>
     acquireMaintenanceLease({ infoHash: f.torrent.infoHash }),
   ).toThrow(MaintenanceBusyError)
   expect(await retryMaintenanceOperation(op.id)).toBe(true)
+  expect(db.select().from(libraryNotifyJobs).all()).toEqual(updates)
   acquireMaintenanceLease({ infoHash: f.torrent.infoHash })()
 })
 it('loss of the live torrent FK alone is not proof of a safely evicted source', async () => {

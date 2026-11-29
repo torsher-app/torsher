@@ -1,6 +1,7 @@
 import type {
   AttentionItem,
   FolderBrowse,
+  LibraryNotifyView,
   OverviewResponse,
   StartStorageMoveInput,
   StorageCheck,
@@ -21,7 +22,14 @@ import {
   volumeOf,
 } from '../fixtures/storage'
 import { ago, elapsedSeconds, MB, nextId } from '@torsher/demo/state'
-import { DemoError, get, post, put } from '@torsher/demo/router'
+import {
+  del,
+  DemoError,
+  get,
+  post,
+  put,
+  unavailable,
+} from '@torsher/demo/router'
 import { torrentsSnapshot } from './downloads'
 import {
   connectedFolderPaths,
@@ -446,6 +454,15 @@ function beginMove(kind: Kind) {
 }
 
 get<StorageOverview>('/api/storage', overview)
+
+get<LibraryNotifyView>('/api/storage/media-servers', () => ({
+  roots: [{ id: 'demo-managed-library', path: pathOf('library') }],
+  connections: [],
+}))
+post('/api/storage/media-servers/address', unavailable)
+post('/api/storage/media-servers/check', unavailable)
+put('/api/storage/media-servers/:p', unavailable)
+del('/api/storage/media-servers/:p', unavailable)
 
 put<StorageOverview, UpdateStoragePolicyInput>(
   '/api/storage/policy',

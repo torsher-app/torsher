@@ -22,6 +22,7 @@ import { layoutTitleOf, libraryPath } from '../library/linker.ts'
 import { queueProbe } from '../library/probe.ts'
 import { withMaintenanceLease } from '../libraryMaintenance/admission.ts'
 import { durableMaintenance } from '../libraryMaintenance/durable.ts'
+import { enqueueLibraryChanges } from '../libraryNotify/queue.ts'
 import { diskUsage } from '../storage/disk.ts'
 import { isMoveRunning } from '../storage/move.ts'
 import { storagePath } from '../storage/paths.ts'
@@ -467,6 +468,13 @@ function register(
       if (result.changes !== 1)
         throw new UsenetError('import_conflict')
       recordUsenetFollow(job, 'downloaded')
+      enqueueLibraryChanges(tx, [
+        {
+          folderId: folder.id,
+          relPath: receipt.relPath,
+          kind: 'change',
+        },
+      ])
       return id
     }),
   )

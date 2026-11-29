@@ -21,6 +21,7 @@ import { httpAddonRoutes } from './httpAddons.ts'
 import { indexerRoutes } from './indexers.ts'
 import { librariesRoutes } from './libraries.ts'
 import { libraryRoutes } from './library.ts'
+import { libraryNotifyRoutes } from './libraryNotify.ts'
 import { logRoutes } from './logs.ts'
 import { mineRoutes } from './mine.ts'
 import { netRoutes } from './net.ts'
@@ -92,6 +93,7 @@ export const apiRoutes: FastifyPluginAsyncZod = async (app) => {
   app.register(librariesRoutes, { prefix: '/libraries' })
   app.register(hlsRoutes, { prefix: '/hls' })
   app.register(storageRoutes, { prefix: '/storage' })
+  app.register(libraryNotifyRoutes, { prefix: '/storage/media-servers' })
   app.register(backupRoutes, { prefix: '/backups' })
   app.register(transferRoutes, { prefix: '/transfer' })
   app.register(netRoutes, { prefix: '/net' })

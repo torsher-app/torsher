@@ -31,6 +31,8 @@ import {
   follows,
   indexers,
   libraryFolders,
+  libraryNotifyConnections,
+  libraryNotifyJobs,
   mediaFiles,
   metaCache,
   profiles,
@@ -229,6 +231,38 @@ let torrentDownloads = 0
 let root = ''
 let folderId = ''
 let profileId = ''
+
+function configureSeriesNotifications() {
+  const localRoot = join(root, 'library')
+  getDb()
+    .insert(libraryNotifyConnections)
+    .values({
+      provider: 'jellyfin',
+      revision: 'synthetic-revision',
+      clientId: 'synthetic-client',
+      url: 'https://media.example',
+      encryptedToken: 'unused-by-producers',
+      serverId: 'synthetic-server',
+      serverName: 'Synthetic',
+      serverVersion: '12.4',
+      bindings: [
+        {
+          folderId,
+          localRoot,
+          branch: 'shows',
+          libraryId: 'series',
+          location: '/media/shows',
+          remoteRoot: '/media/shows',
+        },
+      ],
+      enabled: true,
+    })
+    .run()
+}
+
+function queuedLibraryUpdates() {
+  return getDb().select().from(libraryNotifyJobs).all()
+}
 
 function downloadsPath(...parts: string[]) {
   return join(root, 'torrents', ...parts)
@@ -483,6 +517,7 @@ beforeEach(async () => {
     follows,
     followHistory,
     trackedTopics,
+    libraryNotifyConnections,
     mediaFiles,
     torrents,
     titleVoices,
@@ -578,9 +613,57 @@ const upgrades = [
   { pauseReason: 'user', remaining: false },
 ] as const
 
+it.each(['manual', 'follow'] as const)(
+  'queues completed placements from %s once',
+  async (origin) => {
+    configureSeriesNotifications()
+    const filename = 'Quiet.Harbor.S02E08.mkv'
+    const bytes = content(8, 2)
+    await mkdir(downloadsPath(NEW_NAME), { recursive: true })
+    await writeFile(downloadsPath(NEW_NAME, filename), bytes)
+    const torrent = getDb()
+      .insert(torrents)
+      .values({
+        infoHash: NEW,
+        name: NEW_NAME,
+        source: 'file',
+        status: 'ready',
+        titleId: SERIES,
+        retention: 'keep',
+        inEngine: true,
+        origin,
+        files: [{ path: filename, size: bytes.length, padding: false }],
+        selectedFiles: [0],
+      })
+      .returning()
+      .get()
+    live = [stateOf(torrent, [1], bytes.length)]
+    await syncLibrary()
+    expect(queuedLibraryUpdates()).toEqual([])
+
+    live = [stateOf(torrent, [bytes.length])]
+    await syncLibrary()
+    const file = libraryRows(8)[0]!
+    expect(await readFile(join(root, 'library', file.relPath), 'utf8')).toBe(
+      bytes,
+    )
+    expect(queuedLibraryUpdates()).toMatchObject([
+      {
+        provider: 'jellyfin',
+        path: file.relPath.split('/').slice(1).join('/'),
+        generation: 1,
+      },
+    ])
+    await syncLibrary()
+    expect(queuedLibraryUpdates()).toHaveLength(1)
+    expect(queuedLibraryUpdates()[0]?.generation).toBe(1)
+  },
+)
+
 describe('апгрейд серии', () => {
   it.each(upgrades)('preserves pause and selection: %j', async (s) => {
     const { pauseReason, remaining } = s
+    configureSeriesNotifications()
     const follow = insertFollow()
     const { old, downloadedAt } = await seedOld(follow)
     getDb()
@@ -647,6 +730,8 @@ describe('апгрейд серии', () => {
       )?.state,
     ).toBe('in_library')
 
+    expect(queuedLibraryUpdates()).toEqual([])
+
     // Новая версия скачалась — встаёт на место прежней
     await mkdir(downloadsPath(NEW_NAME), { recursive: true })
     await writeFile(
@@ -661,6 +746,14 @@ describe('апгрейд серии', () => {
     await syncLibrary()
 
     const replaced = libraryRows(8)
+
+    expect(queuedLibraryUpdates()).toMatchObject([
+      {
+        provider: 'jellyfin',
+        path: before.relPath.split('/').slice(1).join('/'),
+        generation: 1,
+      },
+    ])
 
     expect(replaced).toHaveLength(1)
     expect(replaced[0]).toMatchObject({

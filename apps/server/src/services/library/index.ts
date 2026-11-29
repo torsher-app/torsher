@@ -5,10 +5,12 @@ import {
 } from '../media/downloadedSubtitles.ts'
 import { withMaintenanceLease } from '../libraryMaintenance/admission.ts'
 import type { Torrent } from '../../db/schema.ts'
-import { join } from 'node:path'
+import { realpath, stat } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { eq } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { mediaFiles, torrents } from '../../db/schema.ts'
+import { enqueueLibraryChanges } from '../libraryNotify/queue.ts'
 import { logFor } from '../logs/index.ts'
 import { getTorrent, setRetention } from '../torrents/index.ts'
 import { managedFolders, torrentLibraryFiles } from './files.ts'
@@ -41,6 +43,18 @@ export {
   startRecognition,
 } from './recognize.ts'
 
+async function libraryParentAccessible(absolute: string) {
+  const parent = dirname(absolute)
+  try {
+    return (
+      (await realpath(parent)) === parent && (await stat(parent)).isDirectory()
+    )
+  }
+  catch {
+    return false
+  }
+}
+
 /** Убирает файлы раздачи из своей раскладки и строки `media_files`; раздачу не трогает */
 async function unplaceFiles(torrent: Torrent) {
   const folders = new Map(
@@ -55,24 +69,47 @@ async function unplaceFiles(torrent: Torrent) {
     const absolute = join(folder.path, ...file.relPath.split('/'))
     const base = absolute.slice(0, absolute.lastIndexOf('.'))
 
-    await removeFile(
-      absolute,
-      folder.path,
-      `${base}.`,
-      ownedManagedSubtitleNames(file.id),
-    )
+    let confirmed: boolean | undefined
     try {
-      removeManagedSubtitlesForReplacement(file.id)
+      await removeFile(
+        absolute,
+        folder.path,
+        `${base}.`,
+        ownedManagedSubtitleNames(file.id),
+        async (removed) => {
+          confirmed = removed || (await libraryParentAccessible(absolute))
+        },
+      )
     }
-    catch {
-      logFor('storage').warn('Subtitle sidecar cleanup failed')
+    finally {
+      // Операция над видео уже закончилась, даже если упала очистка sidecar.
+      if (confirmed !== undefined) {
+        try {
+          removeManagedSubtitlesForReplacement(file.id)
+        }
+        catch {
+          logFor('storage').warn('Subtitle sidecar cleanup failed')
+        }
+        const deleted = getDb().transaction((tx) => {
+          const row = tx
+            .delete(mediaFiles)
+            .where(eq(mediaFiles.id, file.id))
+            .returning({ thumb: mediaFiles.thumb })
+            .get()
+          if (row && confirmed) {
+            enqueueLibraryChanges(tx, [
+              {
+                folderId: folder.id,
+                relPath: file.relPath,
+                kind: 'remove',
+              },
+            ])
+          }
+          return row
+        })
+        await removeThumbs([deleted?.thumb ?? null])
+      }
     }
-    const deleted = getDb()
-      .delete(mediaFiles)
-      .where(eq(mediaFiles.id, file.id))
-      .returning({ thumb: mediaFiles.thumb })
-      .get()
-    await removeThumbs([deleted?.thumb ?? null])
   }
 
   if (files.length) {

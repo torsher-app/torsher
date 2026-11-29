@@ -7945,6 +7945,199 @@ export interface GroupPreviewInput {
   }[];
 }
 
+export interface LibraryNotifyBindingInput {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  folderId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  localRoot: string;
+  branch: "movies" | "shows";
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  libraryId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  location: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  remoteRoot: string;
+}
+
+export interface LibraryNotifyServerInput {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  id: string;
+  name: string;
+  version: string;
+}
+
+export interface LibraryNotifyConnectionInput {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  enabled: boolean;
+  hasToken: boolean;
+  server: LibraryNotifyServerInput;
+  /** @maxItems 32 */
+  lanAddresses: string[];
+  bindings: LibraryNotifyBindingInput[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  pendingCount: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  skippedCount: number;
+  acceptedAt: string | null;
+  retryAt: string | null;
+  errorKind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow"
+    | null;
+}
+
+export interface LibraryNotifyViewInput {
+  roots: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    /**
+     * @minLength 1
+     * @maxLength 4096
+     */
+    path: string;
+  }[];
+  connections: LibraryNotifyConnectionInput[];
+}
+
+export interface PreviewLibraryNotifyAddressInput {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+}
+
+export interface LibraryNotifyAddressInput {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /** @maxItems 32 */
+  addresses: string[];
+  private: boolean;
+}
+
+export interface CheckLibraryNotifyInput {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /**
+   * @minLength 1
+   * @maxLength 512
+   */
+  token?: string;
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
+export interface LibraryNotifyCheckInput {
+  server: LibraryNotifyServerInput;
+  libraries: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    name: string;
+    branches: ("movies" | "shows")[];
+    locations: string[];
+  }[];
+  /** @maxItems 32 */
+  lanAddresses: string[];
+}
+
+export type LibraryNotifyUpdateInput =
+  | {
+      /**
+       * @minLength 1
+       * @maxLength 2000
+       */
+      url: string;
+      /**
+       * @minLength 1
+       * @maxLength 512
+       */
+      token?: string;
+      /** @maxItems 32 */
+      lanAddresses?: string[];
+      enabled: true;
+      /**
+       * @minLength 1
+       * @maxLength 256
+       */
+      expectedServerId: string;
+      /**
+       * @maxItems 64
+       * @minItems 1
+       */
+      bindings: LibraryNotifyBindingInput[];
+    }
+  | {
+      enabled: false;
+    };
+
+export interface LibraryNotifyErrorInput {
+  kind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow";
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
 export interface LogEntryInput {
   id: number;
   seq: number;
@@ -18943,6 +19136,199 @@ export interface GroupPreview {
   }[];
 }
 
+export interface LibraryNotifyBinding {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  folderId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  localRoot: string;
+  branch: "movies" | "shows";
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  libraryId: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  location: string;
+  /**
+   * @minLength 1
+   * @maxLength 4096
+   */
+  remoteRoot: string;
+}
+
+export interface LibraryNotifyServer {
+  /**
+   * @minLength 1
+   * @maxLength 256
+   */
+  id: string;
+  name: string;
+  version: string;
+}
+
+export interface LibraryNotifyConnection {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  enabled: boolean;
+  hasToken: boolean;
+  server: LibraryNotifyServer;
+  /** @maxItems 32 */
+  lanAddresses: string[];
+  bindings: LibraryNotifyBinding[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  pendingCount: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  skippedCount: number;
+  acceptedAt: string | null;
+  retryAt: string | null;
+  errorKind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow"
+    | null;
+}
+
+export interface LibraryNotifyView {
+  roots: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    /**
+     * @minLength 1
+     * @maxLength 4096
+     */
+    path: string;
+  }[];
+  connections: LibraryNotifyConnection[];
+}
+
+export interface PreviewLibraryNotifyAddress {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+}
+
+export interface LibraryNotifyAddress {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /** @maxItems 32 */
+  addresses: string[];
+  private: boolean;
+}
+
+export interface CheckLibraryNotify {
+  provider: "plex" | "jellyfin";
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  url: string;
+  /**
+   * @minLength 1
+   * @maxLength 512
+   */
+  token?: string;
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
+export interface LibraryNotifyCheck {
+  server: LibraryNotifyServer;
+  libraries: {
+    /**
+     * @minLength 1
+     * @maxLength 256
+     */
+    id: string;
+    name: string;
+    branches: ("movies" | "shows")[];
+    locations: string[];
+  }[];
+  /** @maxItems 32 */
+  lanAddresses: string[];
+}
+
+export type LibraryNotifyUpdate =
+  | {
+      /**
+       * @minLength 1
+       * @maxLength 2000
+       */
+      url: string;
+      /**
+       * @minLength 1
+       * @maxLength 512
+       */
+      token?: string;
+      /** @maxItems 32 */
+      lanAddresses?: string[];
+      enabled: true;
+      /**
+       * @minLength 1
+       * @maxLength 256
+       */
+      expectedServerId: string;
+      /**
+       * @maxItems 64
+       * @minItems 1
+       */
+      bindings: LibraryNotifyBinding[];
+    }
+  | {
+      enabled: false;
+    };
+
+export interface LibraryNotifyError {
+  kind:
+    | "invalid"
+    | "auth"
+    | "unavailable"
+    | "needs_confirmation"
+    | "address_changed"
+    | "blocked"
+    | "unsupported"
+    | "mapping"
+    | "stale"
+    | "expired"
+    | "overflow";
+  /** @maxItems 32 */
+  lanAddresses?: string[];
+}
+
 export interface LogEntry {
   id: number;
   seq: number;
@@ -22588,6 +22974,17 @@ export type PostStorageMoveError =
 
 export type PostStorageMoveCancelError =
   MessageResponse | EngineUnavailableResponse;
+
+export type GetLibraryNotifyError = MessageResponse | LibraryNotifyError;
+
+export type PostLibraryNotifyAddressError =
+  MessageResponse | LibraryNotifyError;
+
+export type PostLibraryNotifyCheckError = MessageResponse | LibraryNotifyError;
+
+export type PutLibraryNotifyError = MessageResponse | LibraryNotifyError;
+
+export type DeleteLibraryNotifyError = MessageResponse | LibraryNotifyError;
 
 export type GetBackupsError = MessageResponse;
 
@@ -27253,6 +27650,99 @@ export class Api<
         path: `/api/storage/move/cancel`,
         method: "POST",
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name GetLibraryNotify
+     * @request GET:/api/storage/media-servers
+     */
+    getLibraryNotify: (params: RequestParams = {}) =>
+      this.request<LibraryNotifyView, GetLibraryNotifyError>({
+        path: `/api/storage/media-servers`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name PostLibraryNotifyAddress
+     * @request POST:/api/storage/media-servers/address
+     */
+    postLibraryNotifyAddress: (
+      data: PreviewLibraryNotifyAddressInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<LibraryNotifyAddress, PostLibraryNotifyAddressError>({
+        path: `/api/storage/media-servers/address`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name PostLibraryNotifyCheck
+     * @request POST:/api/storage/media-servers/check
+     */
+    postLibraryNotifyCheck: (
+      data: CheckLibraryNotifyInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<LibraryNotifyCheck, PostLibraryNotifyCheckError>({
+        path: `/api/storage/media-servers/check`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name PutLibraryNotify
+     * @request PUT:/api/storage/media-servers/{provider}
+     */
+    putLibraryNotify: (
+      provider: "plex" | "jellyfin",
+      data: LibraryNotifyUpdateInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<LibraryNotifyConnection, PutLibraryNotifyError>({
+        path: `/api/storage/media-servers/${provider}`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Storage
+     * @name DeleteLibraryNotify
+     * @request DELETE:/api/storage/media-servers/{provider}
+     */
+    deleteLibraryNotify: (
+      provider: "plex" | "jellyfin",
+      params: RequestParams = {},
+    ) =>
+      this.request<void, DeleteLibraryNotifyError>({
+        path: `/api/storage/media-servers/${provider}`,
+        method: "DELETE",
         ...params,
       }),
   };

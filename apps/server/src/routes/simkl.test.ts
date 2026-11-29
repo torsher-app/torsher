@@ -69,6 +69,7 @@ beforeAll(async () => {
 })
 
 beforeEach(() => {
+  vi.setSystemTime(new Date(watchedAt))
   vi.stubEnv('SIMKL_CLIENT_ID', 'synthetic-client')
   vi.stubEnv('TORSHER_SECRET', 'synthetic-encryption-key')
   vi.mocked(getTitleSummary).mockImplementation(async id => ({ details: { id } }) as Awaited<ReturnType<typeof getTitleSummary>>)

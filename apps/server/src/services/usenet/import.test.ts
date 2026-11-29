@@ -25,7 +25,13 @@ import {
   vi,
 } from 'vitest'
 import { getDb, migrateDb } from '../../db/index.ts'
-import { libraryFolders, mediaFiles, usenetJobs } from '../../db/schema.ts'
+import {
+  libraryFolders,
+  libraryNotifyConnections,
+  libraryNotifyJobs,
+  mediaFiles,
+  usenetJobs,
+} from '../../db/schema.ts'
 import { managedFolder } from '../library/files.ts'
 import { videoPath } from '../library/layout.ts'
 import * as tmdb from '../tmdb/index.ts'
@@ -108,6 +114,7 @@ describe.skipIf(process.platform !== 'linux')(
 
     beforeEach(async () => {
       const db = getDb()
+      db.delete(libraryNotifyConnections).run()
       db.delete(usenetJobs).run()
       db.delete(mediaFiles).run()
       db.delete(libraryFolders).run()
@@ -226,6 +233,31 @@ describe.skipIf(process.platform !== 'linux')(
 
     it('cleans the staging link before registering and can then resume from the final file', async () => {
       const { job, path } = await localJob()
+      const folder = managedFolder()
+      getDb()
+        .insert(libraryNotifyConnections)
+        .values({
+          provider: 'jellyfin',
+          revision: 'synthetic-revision',
+          clientId: 'synthetic-client',
+          url: 'https://media.example',
+          encryptedToken: 'unused-by-producers',
+          serverId: 'synthetic-server',
+          serverName: 'Synthetic',
+          serverVersion: '12.4',
+          bindings: [
+            {
+              folderId: folder.id,
+              localRoot: folder.path,
+              branch: 'movies',
+              libraryId: 'films',
+              location: '/media/movies',
+              remoteRoot: '/media/movies',
+            },
+          ],
+          enabled: true,
+        })
+        .run()
       const relPath = videoPath(
         {
           kind: 'movie',
@@ -251,6 +283,7 @@ describe.skipIf(process.platform !== 'linux')(
       await expect(stat(temporary)).rejects.toMatchObject({ code: 'ENOENT' })
       expect((await stat(published)).nlink).toBe(1)
       expect(getDb().select().from(mediaFiles).all()).toHaveLength(0)
+      expect(getDb().select().from(libraryNotifyJobs).all()).toEqual([])
 
       await rm(path)
       const interrupted = getDb()
@@ -263,6 +296,12 @@ describe.skipIf(process.platform !== 'linux')(
         state: 'imported',
         active: false,
       })
+      expect(getDb().select().from(libraryNotifyJobs).all()).toMatchObject([
+        {
+          path: relPath.slice('movies/'.length),
+          generation: 1,
+        },
+      ])
     })
 
     it('releases an unpublished receipt and cleans only its staged inode', async () => {

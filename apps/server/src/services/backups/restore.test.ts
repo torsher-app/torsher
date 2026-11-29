@@ -134,7 +134,7 @@ function files(dbPath: string) {
 }
 
 describe('восстановление', () => {
-  it('omits HTTP add-ons from a plain backup, then restores encrypted add-ons without LAN approval', async () => {
+  it('omits external integrations from a plain backup and restores only their encrypted settings without LAN approval', async () => {
     const { dbPath, backups, paths } = server()
     const source = track(tempDataDir())
     const { db, dbPath: sourcePath } = createFileDb(source)
@@ -159,6 +159,23 @@ describe('восстановление', () => {
       Date.now(),
       Date.now(),
     )
+    const encryptedToken = encryptWith(backupKey, 'synthetic-media-server-key')
+    db.prepare(
+      `
+      INSERT INTO library_notify_connections
+        (provider, revision, client_id, url, encrypted_token, lan_addresses,
+         server_id, server_name, server_version, bindings, enabled)
+      VALUES ('plex', 'original', 'test-client', 'http://media.example', ?, ?,
+         'test-instance', 'Fixture', '1.0.0', '[]', 1)
+    `,
+    ).run(encryptedToken, '["192.168.10.13"]')
+    db.prepare(
+      `
+      INSERT INTO library_notify_jobs
+        (provider, revision, binding_key, path, first_at, touched_at, next_at)
+      VALUES ('plex', 'original', 'test-binding', 'private-fixture-path', 1, 1, 1)
+    `,
+    ).run()
     db.close()
 
     const args = {
@@ -178,8 +195,11 @@ describe('восстановление', () => {
     )
     const snapshot = new Database(unpacked, { readonly: true })
     expect(count(snapshot, 'http_addons')).toBe(0)
+    expect(count(snapshot, 'library_notify_connections')).toBe(0)
+    expect(count(snapshot, 'library_notify_jobs')).toBe(0)
     snapshot.close()
     expect(readFileSync(unpacked).includes(encryptedUrl)).toBe(false)
+    expect(readFileSync(unpacked).includes(encryptedToken)).toBe(false)
 
     const keyMaterial = await deriveKeyMaterial('synthetic backup passphrase')
     const encrypted = await createBackup({ ...args, keyMaterial })
@@ -209,6 +229,17 @@ describe('восстановление', () => {
       check_error: 'needs_confirmation',
     })
     expect(addon).not.toMatchObject({ revision: 'original' })
+    const connection = restored
+      .prepare('SELECT * FROM library_notify_connections WHERE provider = ?')
+      .get('plex')
+    expect(connection).toMatchObject({
+      encrypted_token: encryptedToken,
+      lan_addresses: '[]',
+      enabled: 0,
+      error_kind: 'needs_confirmation',
+    })
+    expect(connection).not.toMatchObject({ revision: 'original' })
+    expect(count(restored, 'library_notify_jobs')).toBe(0)
     expect(count(restored, 'usenet_clients')).toBe(0)
     expect(
       restored

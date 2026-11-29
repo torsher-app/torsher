@@ -188,6 +188,17 @@ async function migrateRestored(paths: BackupPaths) {
             lan_addresses = NULL, download_origins = NULL
         WHERE protocol = 'newznab';
         UPDATE indexer_managers SET newznab_lan_addresses = NULL WHERE import_newznab = 1;
+        DELETE FROM library_notify_jobs;
+        UPDATE library_notify_connections
+        SET enabled = 0,
+            lan_addresses = '[]',
+            revision = lower(hex(randomblob(16))),
+            blocked = 0,
+            blocked_bindings = '[]',
+            error_kind = 'needs_confirmation',
+            accepted_at = NULL,
+            retry_at = NULL,
+            failure_count = 0;
       `)
       db.exec(`DROP TABLE IF EXISTS "${MANIFEST_TABLE}"`)
     })()

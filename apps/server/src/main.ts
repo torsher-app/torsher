@@ -4,6 +4,7 @@ import {
 } from './services/externalLists/index.ts'
 import { startSimklWorker, stopSimklWorker } from './services/simkl/index.ts'
 import { startUsenetScheduler } from './services/usenet/index.ts'
+import { startLibraryNotifyScheduler } from './services/libraryNotify/queue.ts'
 import { runSubtitleJobs } from './services/subtitles/automation.ts'
 import {
   startResourceMonitor,
@@ -265,6 +266,7 @@ setInterval(() => {
     void scanAllFolders()
 }, FOLDER_SCAN_MS).unref()
 let stopUsenetScheduler: (() => void) | undefined
+let stopLibraryNotifyScheduler: (() => void) | undefined
 async function startLibraryProducers() {
   if (producersStarted || restoreHeld())
     return
@@ -298,6 +300,7 @@ async function startLibraryProducers() {
     )
   stopUsenetScheduler = startUsenetScheduler()
   startExternalListScheduler()
+  stopLibraryNotifyScheduler = startLibraryNotifyScheduler()
   startFollowScheduler()
 }
 
@@ -440,6 +443,7 @@ const shutdown = createShutdown({
     async () => stopUsenetScheduler?.(),
     stopSimklWorker,
     async () => stopExternalListScheduler(),
+    async () => stopLibraryNotifyScheduler?.(),
     async () => stopMaintenanceScheduler(),
     // ffmpeg перепаковки тоже дочерний: его сегменты после выхода не нужны
     stopResourceMonitor,

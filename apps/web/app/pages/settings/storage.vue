@@ -8,6 +8,7 @@ import StorageThumbnailsCard from '~/components/settings/StorageThumbnailsCard.v
 import StorageDiskCard from '~/components/settings/StorageDiskCard.vue'
 import StorageFoldersCard from '~/components/settings/StorageFoldersCard.vue'
 import StorageLibraryCard from '~/components/settings/StorageLibraryCard.vue'
+import StorageMediaServersCard from '~/components/settings/StorageMediaServersCard.vue'
 import StorageQueueCard from '~/components/settings/StorageQueueCard.vue'
 import StoragePolicyCards from '~/components/settings/StoragePolicyCards.vue'
 
@@ -73,6 +74,8 @@ onMounted(load)
       <StorageDiskCard :overview="overview" />
 
       <StorageLibraryCard :library="overview.library" />
+
+      <StorageMediaServersCard />
 
       <StorageThumbnailsCard />
 

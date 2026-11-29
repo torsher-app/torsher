@@ -1609,6 +1609,98 @@ export const mediaFiles = sqliteTable(
 
 export type MediaFile = typeof mediaFiles.$inferSelect
 
+export const libraryNotifyProviders = ['plex', 'jellyfin'] as const
+export const libraryNotifyBranches = ['movies', 'shows'] as const
+export const libraryNotifyErrors = [
+  'invalid',
+  'auth',
+  'unavailable',
+  'needs_confirmation',
+  'address_changed',
+  'blocked',
+  'unsupported',
+  'mapping',
+  'stale',
+  'expired',
+  'overflow',
+] as const
+
+export type LibraryNotifyProvider = (typeof libraryNotifyProviders)[number]
+export type LibraryNotifyBranch = (typeof libraryNotifyBranches)[number]
+export type LibraryNotifyErrorKind = (typeof libraryNotifyErrors)[number]
+
+export interface LibraryNotifyBinding {
+  folderId: string
+  localRoot: string
+  localIdentity?: { device: string, inode: string }
+  branchIdentity?: { device: string, inode: string, mountRoot?: string }
+  branch: LibraryNotifyBranch
+  libraryId: string
+  libraryKey?: string
+  location: string
+  remoteRoot: string
+}
+
+export const libraryNotifyConnections = sqliteTable(
+  'library_notify_connections',
+  {
+    provider: text('provider', { enum: libraryNotifyProviders }).primaryKey(),
+    revision: text('revision').notNull(),
+    clientId: text('client_id').notNull(),
+    url: text('url').notNull(),
+    encryptedToken: text('encrypted_token').notNull(),
+    lanAddresses: text('lan_addresses', { mode: 'json' })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    serverId: text('server_id').notNull(),
+    serverName: text('server_name').notNull(),
+    serverVersion: text('server_version').notNull(),
+    bindings: text('bindings', { mode: 'json' })
+      .$type<LibraryNotifyBinding[]>()
+      .notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull(),
+    blockedBindings: text('blocked_bindings', { mode: 'json' })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    blocked: integer('blocked', { mode: 'boolean' }).notNull().default(false),
+    errorKind: text('error_kind', { enum: libraryNotifyErrors }),
+    failureCount: integer('failure_count').notNull().default(0),
+    skippedCount: integer('skipped_count').notNull().default(0),
+    retryAt: integer('retry_at', { mode: 'timestamp_ms' }),
+    acceptedAt: integer('accepted_at', { mode: 'timestamp_ms' }),
+  },
+)
+
+export const libraryNotifyJobs = sqliteTable(
+  'library_notify_jobs',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    provider: text('provider', { enum: libraryNotifyProviders })
+      .notNull()
+      .references(() => libraryNotifyConnections.provider, {
+        onDelete: 'cascade',
+      }),
+    revision: text('revision').notNull(),
+    bindingKey: text('binding_key').notNull(),
+    path: text('path').notNull(),
+    generation: integer('generation').notNull().default(1),
+    firstAt: integer('first_at', { mode: 'timestamp_ms' }).notNull(),
+    touchedAt: integer('touched_at', { mode: 'timestamp_ms' }).notNull(),
+    nextAt: integer('next_at', { mode: 'timestamp_ms' }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+  },
+  table => [
+    uniqueIndex('library_notify_jobs_target_uidx').on(
+      table.provider,
+      table.bindingKey,
+      table.path,
+    ),
+    index('library_notify_jobs_due_idx').on(table.provider, table.nextAt),
+  ],
+)
+
 export const usenetClients = sqliteTable('usenet_clients', {
   id: text('id').primaryKey(),
   generation: text('generation').notNull(),
