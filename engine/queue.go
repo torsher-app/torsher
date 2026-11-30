@@ -19,7 +19,7 @@ const scheduleInterval = time.Second
 // Отданное за всё время пишется в сессию не чаще раза в минуту
 const uploadedFlushEvery = 60
 
-// Меньше двух соединений раздаче не оставляем, даже если общий предел мал
+// Минимум при равном делении, даже если общий предел мал
 const minConnsShare = 2
 
 // Что планировщик уже применил к раздаче. Ключ — сама раздача, а не hash:
@@ -97,32 +97,42 @@ func filesKey(files []int) string {
 	return strings.Trim(fmt.Sprint(files), "[]")
 }
 
-// Предел соединений каждой раздачи. Раздачам с открытым потоком — предел на
-// раздачу целиком: просмотр важнее. Остаток общего предела делится поровну
-// между остальными, но не меньше `minConnsShare`
-func connCaps(perTorrent, total int, streamed []bool) []int {
-	caps := make([]int, len(streamed))
-	streams := 0
+type connPriority uint8
 
-	for _, ok := range streamed {
-		if ok {
-			streams++
+const (
+	connBackground connPriority = iota
+	connDownload
+	connStream
+)
+
+// Поток получает полный предел. Закачки делят остаток, оставляя фону
+// хотя бы по одному соединению. Фон поровну делит то, что осталось.
+func connCaps(perTorrent, total int, priorities []connPriority) []int {
+	shares := [...]int{connBackground: perTorrent, connDownload: perTorrent, connStream: perTorrent}
+	if total > 0 {
+		var counts [len(shares)]int
+		for _, priority := range priorities {
+			counts[priority]++
+		}
+
+		downloads, background := counts[connDownload], counts[connBackground]
+		floor := min(minConnsShare, perTorrent)
+		available := total - counts[connStream]*perTorrent
+		// При тесном лимите сохраняем прежний общий запас на минимальные доли.
+		remaining := max(available, (downloads+background)*floor)
+		if downloads > 0 {
+			downloadCap := max(floor, available/downloads)
+			shares[connDownload] = min(perTorrent, downloadCap, (remaining-background)/downloads)
+			remaining -= shares[connDownload] * downloads
+		}
+		if background > 0 {
+			shares[connBackground] = min(shares[connDownload], remaining/background)
 		}
 	}
 
-	others := len(streamed) - streams
-	share := perTorrent
-
-	if total > 0 && others > 0 {
-		share = min(max((total-streams*perTorrent)/others, minConnsShare), perTorrent)
-	}
-
-	for index, ok := range streamed {
-		if ok {
-			caps[index] = perTorrent
-		} else {
-			caps[index] = share
-		}
+	caps := make([]int, len(priorities))
+	for index, priority := range priorities {
+		caps[index] = shares[priority]
 	}
 
 	return caps
@@ -264,9 +274,14 @@ func (a *api) reschedule() {
 
 	queued := map[metainfo.Hash]bool{}
 	highs := map[metainfo.Hash][]int{}
+	downloading := map[metainfo.Hash]bool{}
 	for index, item := range waiting {
+		hash := item.t.InfoHash()
 		if settings.ActiveDownloads > 0 && index >= settings.ActiveDownloads {
-			queued[item.t.InfoHash()] = true
+			queued[hash] = true
+		} else {
+			// Короткая пауза привратника не должна сбрасывать соединения.
+			downloading[hash] = true
 		}
 	}
 
@@ -307,12 +322,18 @@ func (a *api) reschedule() {
 		a.sched.applied[item.t] = state
 	}
 
-	streamed := make([]bool, len(connected))
+	priorities := make([]connPriority, len(connected))
 	for index, t := range connected {
-		streamed[index] = a.windows.streaming(t.InfoHash())
+		hash := t.InfoHash()
+		switch {
+		case a.windows.streaming(hash):
+			priorities[index] = connStream
+		case downloading[hash]:
+			priorities[index] = connDownload
+		}
 	}
 
-	for index, limit := range connCaps(settings.ConnsPerTorrent, settings.ConnsTotal, streamed) {
+	for index, limit := range connCaps(settings.ConnsPerTorrent, settings.ConnsTotal, priorities) {
 		t := connected[index]
 		state := a.sched.applied[t]
 		if state.conns != limit {

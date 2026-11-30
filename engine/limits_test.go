@@ -305,18 +305,74 @@ func TestConnCaps(t *testing.T) {
 	for _, tc := range []struct {
 		name       string
 		per, total int
-		streamed   []bool
+		priorities []connPriority
 		want       []int
 	}{
-		{"no total", 50, 0, []bool{false, false}, []int{50, 50}},
-		{"fits", 50, 200, []bool{false, false}, []int{50, 50}},
-		{"shared", 50, 200, []bool{false, false, false, false, false, false, false, false}, []int{25, 25, 25, 25, 25, 25, 25, 25}},
-		{"stream first", 50, 100, []bool{true, false, false, false, false}, []int{50, 12, 12, 12, 12}},
-		{"floor", 50, 10, []bool{false, false, false, false, false, false, false, false, false, false, false, false}, []int{2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2}},
-		{"stream over total", 50, 20, []bool{true, false}, []int{50, 2}},
+		{"no total", 50, 0, []connPriority{connStream, connDownload, connBackground}, []int{50, 50, 50}},
+		{"fits", 50, 200, make([]connPriority, 2), []int{50, 50}},
+		{"shared", 50, 200, make([]connPriority, 8), slices.Repeat([]int{25}, 8)},
+		{"stream first", 50, 100, []connPriority{connStream, connDownload, connBackground}, []int{50, 49, 1}},
+		{"floor", 50, 10, make([]connPriority, 12), slices.Repeat([]int{2}, 12)},
+		{"stream over total", 50, 20, []connPriority{connStream, connDownload, connBackground}, []int{50, 2, 2}},
+		{"one per torrent", 1, 1, []connPriority{connStream, connDownload, connBackground}, []int{1, 1, 1}},
+		{"two downloads", 50, 80, []connPriority{connDownload, connDownload, connBackground, connBackground}, []int{39, 39, 1, 1}},
+		{"downloads keep priority after rounding", 50, 12, []connPriority{connDownload, connDownload, connDownload, connDownload, connBackground}, []int{2, 2, 2, 2, 2}},
+		{"52 torrents", 50, 200, append([]connPriority{connDownload}, make([]connPriority, 51)...), append([]int{50}, slices.Repeat([]int{2}, 51)...)},
+		{"large library", 50, 200, append([]connPriority{connDownload}, make([]connPriority, 100)...), append([]int{50}, slices.Repeat([]int{1}, 100)...)},
+		{"small total and 52 torrents", 50, 10, append([]connPriority{connDownload}, make([]connPriority, 51)...), append([]int{10}, slices.Repeat([]int{1}, 51)...)},
+		{"stream uses total", 50, 50, append([]connPriority{connStream, connDownload}, make([]connPriority, 51)...), append([]int{50}, slices.Repeat([]int{2}, 52)...)},
 	} {
-		if got := connCaps(tc.per, tc.total, tc.streamed); !slices.Equal(got, tc.want) {
+		if got := connCaps(tc.per, tc.total, tc.priorities); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
 		}
 	}
+}
+
+func TestConnectionCapsFollowDownloadQueue(t *testing.T) {
+	engine, server := newTestEngine(t, t.TempDir())
+	engine.restore(context.Background())
+	putSettings(t, server.URL, liveSettings{ConnsPerTorrent: 50, ConnsTotal: 60, ActiveDownloads: 1})
+
+	add := func(name, query string) *torrent.Torrent {
+		t.Helper()
+		fx := newNamedFixture(t, name, 256<<10)
+		response := post(t, server.URL+"/torrents"+query, fx.raw)
+		response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			t.Fatalf("add %s: status %d", name, response.StatusCode)
+		}
+		added, ok := engine.client.Torrent(fx.meta.HashInfoBytes())
+		if !ok {
+			t.Fatalf("torrent %s is missing", name)
+		}
+		return added
+	}
+	assertCaps := func(torrents []*torrent.Torrent, want []int) {
+		t.Helper()
+		engine.sched.mu.Lock()
+		defer engine.sched.mu.Unlock()
+		var got []int
+		for _, torrent := range torrents {
+			got = append(got, engine.sched.applied[torrent].conns)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("connection limits %v, want %v", got, want)
+		}
+	}
+
+	first := add("First.mkv", "?files=0")
+	if err := engine.session.update(first.InfoHash(), func(saved *savedTorrent) { saved.QueuedAt = 1 }); err != nil {
+		t.Fatal(err)
+	}
+	second := add("Second.mkv", "?files=0")
+	idle := add("Idle.mkv", "")
+	assertCaps([]*torrent.Torrent{first, second, idle}, []int{50, 5, 5})
+
+	response := post(t, server.URL+"/torrents/"+first.InfoHash().HexString()+"/pause", nil)
+	response.Body.Close()
+	if response.StatusCode != http.StatusNoContent {
+		t.Fatalf("pause: status %d", response.StatusCode)
+	}
+	engine.reschedule()
+	assertCaps([]*torrent.Torrent{second, idle}, []int{50, 10})
 }
