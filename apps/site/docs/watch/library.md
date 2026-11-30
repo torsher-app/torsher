@@ -66,6 +66,8 @@ Press OK on a card and pick:
 
 After you pick a title, the files go to the library. This row is shown only to profiles without an age limit.
 
+When you add an updated season pack with the same release name, Torsher can reuse your title choice if the pack includes the earlier episode files and adds a new episode.
+
 ## Home videos
 
 The first tile of the <Ui k="home.rows.libraryHomeVideo" /> row, <Ui k="homeVideo.all" />, opens every video in one place:

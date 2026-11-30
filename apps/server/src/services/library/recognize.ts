@@ -1,13 +1,19 @@
 import { withMaintenanceLease } from '../libraryMaintenance/admission.ts'
 import type { ParsedRelease } from '@torsher/release-parser'
 import type { Torrent } from '../../db/schema.ts'
-import { matchTitle, parseRelease, titleKey } from '@torsher/release-parser'
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import {
+  matchFiles,
+  matchTitle,
+  parseRelease,
+  titleKey,
+} from '@torsher/release-parser'
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { titleAliases, torrents } from '../../db/schema.ts'
 import { logFor } from '../logs/index.ts'
 import { syncTitleAliases } from '../sources/aliases.ts'
 import { getTitleIdentity, searchCatalog } from '../tmdb/index.ts'
+import { parseCatalogId } from '../tmdb/mappers.ts'
 import { getTorrent, linkTitle } from '../torrents/index.ts'
 
 // Поиск TMDB — по каждому названию раздачи, кандидатов на проверку — не больше
@@ -49,6 +55,139 @@ function userTitles(names: string[]) {
     )
     .all()
     .map(row => row.titleId)
+}
+
+const EPISODE_MARKER
+  = /(?:^|[\s._()[\]{}+&~,;:–—-])(?:s\d{1,2}e|ep?|\d{1,2}x)\d{1,4}/gi
+
+function hasSingleEpisodeMarker(path: string, season: number) {
+  const fileName = path.split(/[/\\]/).at(-1)!
+  const name = fileName.slice(0, fileName.lastIndexOf('.'))
+  const [marker, otherMarker] = name.matchAll(EPISODE_MARKER)
+  if (!marker || otherMarker)
+    return false
+
+  const tail = name.slice(marker.index + marker[0].length)
+  if (
+    (tail && !/^[\s._()[\]{}]/.test(tail))
+    || /^\s*[+&~,;:–—-]\s*\d{1,4}\b/.test(tail)
+  ) {
+    return false
+  }
+
+  // Парсер может оставить только первый номер. Отдельно проверяем остальную разметку.
+  const remainder = parseRelease(`${name.slice(0, marker.index)} ${tail}`)
+  return (
+    !remainder.episodes
+    && !remainder.absolute
+    && remainder.seasons.every(number => number === season)
+  )
+}
+
+function packEpisodes(
+  files: Torrent['files'],
+  parsed: ParsedRelease,
+  season: number,
+) {
+  const matches = matchFiles(
+    files?.filter(file => !file.padding) ?? [],
+    parsed,
+  )
+  const fileKeys = new Set<string>()
+  const episodes = new Set<number>()
+
+  for (const file of matches) {
+    if (file.kind !== 'video')
+      continue
+    if (
+      file.season !== season
+      || file.episode === undefined
+      || file.episode <= 0
+      || file.episodeTo !== undefined
+      || (file.confidence ?? 0) < 0.8
+      || !hasSingleEpisodeMarker(file.path, season)
+    ) {
+      return undefined
+    }
+
+    fileKeys.add(JSON.stringify([file.path, file.size]))
+    episodes.add(file.episode)
+  }
+
+  return episodes.size ? { fileKeys, episodes } : undefined
+}
+
+/** Наследуем ручной выбор у прежней версии того же сезонного пака. */
+function recognizeSeasonPack(torrent: Torrent): Recognition | undefined {
+  if (torrent.origin !== 'manual')
+    return undefined
+
+  const parsed = parseRelease(torrent.name)
+  const [season] = parsed.seasons
+  if (
+    !parsed.isPack
+    || parsed.seasons.length !== 1
+    || !season
+    || parsed.absolute
+    || (parsed.episodes && parsed.episodes.from === parsed.episodes.to)
+  ) {
+    return undefined
+  }
+
+  const previousPacks = getDb()
+    .select({
+      files: torrents.files,
+      titleId: torrents.titleId,
+      status: torrents.matchStatus,
+    })
+    .from(torrents)
+    .where(
+      and(
+        eq(torrents.name, torrent.name),
+        ne(torrents.id, torrent.id),
+        eq(torrents.status, 'ready'),
+        inArray(torrents.matchStatus, ['user', 'ignored']),
+      ),
+    )
+    .all()
+  if (!previousPacks.length)
+    return undefined
+
+  const current = packEpisodes(torrent.files, parsed, season)
+  if (!current)
+    return undefined
+
+  const confirmedTitles = new Set<string | null>()
+  let hasNewEpisode = false
+  for (const previous of previousPacks) {
+    const pack = packEpisodes(previous.files, parsed, season)
+    if (!pack || !pack.fileKeys.isSubsetOf(current.fileKeys))
+      continue
+    if (previous.status === 'ignored')
+      return { status: 'unmatched' }
+
+    confirmedTitles.add(previous.titleId)
+    // Совпадающие наборы учитываем для конфликтов. Наследование требует новой серии.
+    hasNewEpisode ||= !current.episodes.isSubsetOf(pack.episodes)
+  }
+
+  if (confirmedTitles.size > 1)
+    return { status: 'unmatched' }
+  if (!hasNewEpisode)
+    return undefined
+
+  const [titleId] = confirmedTitles
+  const aliases = userTitles(namesOf(parsed))
+  if (
+    !titleId
+    || parseCatalogId(titleId)?.type !== 'tv'
+    || aliases.length !== 1
+    || aliases[0] !== titleId
+  ) {
+    return { status: 'unmatched' }
+  }
+
+  return { status: 'matched', titleId }
 }
 
 /**
@@ -161,7 +300,8 @@ async function recognizeOneImpl(id: string) {
     return
   }
 
-  const result = await recognizeRelease(torrent.name)
+  const result
+    = recognizeSeasonPack(torrent) ?? (await recognizeRelease(torrent.name))
   const fresh = getTorrent(id)
 
   if (!fresh || fresh.titleId || fresh.matchStatus)
