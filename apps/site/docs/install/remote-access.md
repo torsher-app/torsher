@@ -137,6 +137,14 @@ Traffic between your devices is encrypted by the VPN, so plain HTTP inside it is
 
 Tailscale can also serve Torsher over HTTPS with `tailscale serve` (not verified). That makes Tailscale a reverse proxy in front of Torsher: [set TRUST_PROXY](#set-trust-proxy) for it.
 
+### Invite someone through your VPN
+
+Grant the guest network access to your Torsher host using your VPN's sharing or access controls. In the control panel, create an invitation with the VPN address that the guest can reach. The guest joins the VPN before opening the invitation and signs in with the account created in the showcase. A TV needs its own route to that address, for example through a router connected to the VPN.
+
+The showcase, the control panel and their API stay inside the private network. You can use the server's VPN address without a public domain or router port forwarding. See [Guests and requests](/docs/panel/profiles-devices#guests-and-requests) and [Connect a guest TV](/docs/tv/connect#connect-a-guest-tv).
+
+An application account and a network route serve different purposes. The owner still signs in to the panel on the private address. If you expose a public showcase separately, keeping the panel and its administrative API reachable only on the private address requires rules in your reverse proxy or firewall. Keep the backend port private and allow the showcase's required endpoints on its public address.
+
 ## Check
 
 - `https://torsher.example.com/api/health` (or the VPN address) answers from a device outside your home network, for example a phone on mobile data.

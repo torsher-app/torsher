@@ -11,6 +11,18 @@ description: "Profiles of the household and the devices connected to the server:
 How to set up profiles, connect and disconnect devices, see what a profile watched, and bring ratings and lists over from other services.
 :::
 
+## Guests and requests
+
+Use <Ui k="panel.nav.people" /> → <Ui k="guest.invite" />. Enter the showcase address the guest can reach, select the libraries to share, and choose an age limit. Enable <Ui k="guest.canRequest" /> if you want the guest to be able to request a movie or a completed season. Copy the invitation and give it directly to the guest. It can be used once and expires after 48 hours.
+
+A guest signs in to the showcase with their own username and password. Their progress stays with their guest profile across browser and TV. The household profile chooser continues to list household profiles. The control panel and its administrative API require the owner's session. Use the guest entry in <Ui k="panel.nav.people" /> to change library access, revoke an individual device, disable the account or generate a password reset link. A reset link works once and expires after one hour. Revoking the account or a device ends playback started with that access.
+
+The guest opens a missing title in the showcase and can request a movie or one completed season. From <Ui k="guest.requests" /> in <Ui k="panel.nav.people" /> you can decline the request or choose a source. Starting the selected download approves the request. When compatible work is already in the queue, select <Ui k="guest.attachDownload" /> to use it. It becomes available when its files can actually be played from a library shared with the guest. A new request can be fulfilled by a file that already arrives from another download or a manual import.
+
+Each account can make up to five movie requests and two season requests in a rolling seven-day window. A full request quota leaves existing library playback available. The server checks disk space before starting a download. If placement needs a copy instead of a hard link, the request shows that manual import is needed. The owner can use the existing download or add the file to a shared library manually. The request does not start a recurring rule in [Following](/docs/panel/follow).
+
+Direct playback does not take a video transcoding slot. Guests share one slot when the server has to encode video before playback. When it is in use, a guest can play a compatible version or try again after the other playback session ends.
+
 ## Profiles
 
 Each row shows the profile's name, <Ui k="panel.people.profiles.pin" /> if it has one, its age limit, and the devices that use it. One profile is marked <Ui k="panel.people.profiles.default" />: the panel owner and TVs without a chosen profile watch as it. If it has a PIN, such TVs ask who's watching first.
