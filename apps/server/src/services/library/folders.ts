@@ -9,6 +9,8 @@ import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { config } from '../../config.ts'
 import { getDb } from '../../db/index.ts'
 import {
+  guestAccounts,
+  guestLibraries,
   libraries,
   libraryFolders,
   libraryHiddenProfiles,
@@ -20,6 +22,7 @@ import { getMediaFile, managedFolders } from './files.ts'
 import { isScanning, scanFolder } from './scan.ts'
 import { removeThumbs } from './thumbs.ts'
 import { unwatchFolder, watcherState, watchFolder } from './watch.ts'
+import { guestAccessibleLibraryIds } from '../guests/index.ts'
 import { titleAllowedCached } from '../profiles/access.ts'
 
 export class LibraryNotFoundError extends Error {
@@ -457,14 +460,29 @@ export function unavailableTorrentFiles(profileId: string, torrentId: string) {
   return new Set(rows.map(row => row.index!))
 }
 
+export function libraryVisibleTo(profileId: string) {
+  return sql`not exists (
+    select 1 from ${libraryHiddenProfiles}
+    where ${libraryHiddenProfiles.libraryId} = ${libraryFolders.libraryId}
+      and ${libraryHiddenProfiles.profileId} = ${profileId}
+  ) and (
+    not exists (
+      select 1 from ${guestAccounts} where ${guestAccounts.profileId} = ${profileId}
+    ) or exists (
+      select 1 from ${guestAccounts}
+      inner join ${guestLibraries} on ${guestLibraries.accountId} = ${guestAccounts.id}
+      where ${guestAccounts.profileId} = ${profileId} and ${guestAccounts.active} = 1
+        and ${guestLibraries.libraryId} = ${libraryFolders.libraryId}
+    )
+  )`
+}
+
 /** Папки библиотек, которые профиль видит, с их библиотекой */
 export function visibleFolderLibraries(
   profileId: string,
   kind?: Library['kind'],
   libraryId?: string,
 ) {
-  const hidden = new Set(hiddenLibraryIds(profileId))
-
   return getDb()
     .select({ id: libraryFolders.id, libraryId: libraries.id })
     .from(libraryFolders)
@@ -473,10 +491,10 @@ export function visibleFolderLibraries(
       and(
         kind ? eq(libraries.kind, kind) : undefined,
         libraryId ? eq(libraries.id, libraryId) : undefined,
+        libraryVisibleTo(profileId),
       ),
     )
     .all()
-    .filter(row => !hidden.has(row.libraryId))
 }
 
 /** Папки библиотек, которые профиль видит, — фильтр для рядов витрины */
@@ -533,11 +551,13 @@ export async function browseFolders(path = '/') {
  */
 export function playableMediaFile(id: string, profileId: string) {
   const found = getMediaFile(id)
+  const guestIds = profileId ? guestAccessibleLibraryIds(profileId) : null
 
   if (
     found
     && profileId
-    && (hiddenLibraryIds(profileId).includes(found.folder.libraryId)
+    && ((guestIds !== null && !guestIds.includes(found.folder.libraryId))
+      || hiddenLibraryIds(profileId).includes(found.folder.libraryId)
       || !titleAllowedCached(
         profileId,
         folderWithLibrary(found.file.folderId)?.library.kind === 'home'

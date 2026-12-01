@@ -1,3 +1,4 @@
+import { getHouseholdProfile } from '../profiles/index.ts'
 import type { ExportDocument, ExportSettings } from './document.ts'
 import type { ConflictPolicy } from './merge.ts'
 import type { PasswordKey } from './passwords.ts'
@@ -114,6 +115,7 @@ function suggestTargets(document: ExportDocument) {
       .select({ id: profiles.id, name: profiles.name })
       .from(profiles)
       .all()
+      .filter(row => getHouseholdProfile(row.id))
       .map(row => [nameKeyOf(row.name), row.id]),
   )
 
@@ -805,6 +807,7 @@ export async function applyServerImport(
         .select({ id: profiles.id })
         .from(profiles)
         .all()
+        .filter(row => getHouseholdProfile(row.id))
         .map(row => row.id),
     )
     let position

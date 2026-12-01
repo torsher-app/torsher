@@ -1,3 +1,4 @@
+import { getHouseholdProfile } from '../profiles/index.ts'
 import type {
   Library,
   LibraryFolder,
@@ -217,7 +218,10 @@ function exportCollections(
     showOnHome: row.showOnHome,
     hiddenFrom: hidden
       .filter(item => item.collectionId === row.id)
-      .map(item => keys.get(item.profileId)!),
+      .flatMap((item) => {
+        const key = keys.get(item.profileId)
+        return key ? [key] : []
+      }),
     titles: titles
       .filter(item => item.collectionId === row.id)
       .map(item => ({
@@ -334,7 +338,10 @@ function exportLibraries(
         .from(libraryHiddenProfiles)
         .where(eq(libraryHiddenProfiles.libraryId, library.id))
         .all()
-        .map(item => keys.get(item.profileId)!),
+        .flatMap((item) => {
+          const key = keys.get(item.profileId)
+          return key ? [key] : []
+        }),
       folders: folders.map(folder => ({
         path: folder.path,
         hint: folder.hint,
@@ -453,7 +460,12 @@ export function buildExport(
   now = new Date(),
 ): WrittenExportDocument {
   const db = getDb()
-  const all = db.select().from(profiles).orderBy(asc(profiles.position)).all()
+  const all = db
+    .select()
+    .from(profiles)
+    .orderBy(asc(profiles.position))
+    .all()
+    .filter(profile => getHouseholdProfile(profile.id))
   const chosen
     = options.scope === 'profile'
       ? all.filter(row => row.id === options.profileId)
@@ -474,7 +486,9 @@ export function buildExport(
   const personal = exportPersonalRows(ids, keys)
   const document: WrittenExportDocument = {
     format: EXPORT_FORMAT,
-    version: personal.diary.some(row => row.origin === 'simkl') ? EXPORT_VERSION : 2,
+    version: personal.diary.some(row => row.origin === 'simkl')
+      ? EXPORT_VERSION
+      : 2,
     exportedAt: now.toISOString(),
     torsher: { version: config.version, commit: config.commit ?? null },
     scope: options.scope,

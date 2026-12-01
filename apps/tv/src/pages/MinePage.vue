@@ -66,6 +66,7 @@ import {
 import type { ScheduleTab } from '../lib/follow.ts'
 import { stackOffset } from '../lib/rowStack.ts'
 import { titleActions } from '../titleActions.ts'
+import { guestSession } from '../lib/guestSession.ts'
 
 defineOptions({ name: 'MinePage' })
 
@@ -100,7 +101,7 @@ const sectionsRoot = ref<HTMLElement>()
 const isActive = ref(false)
 const { resume, picker: libraryPicker } = useContinuePlayback(root)
 const { selection: librarySelection } = libraryPicker
-const selectedKey = ref('continue')
+const selectedKey = ref(guestSession.value ? 'watchlist' : 'continue')
 const continueState = ref<ContinueState>('normal')
 const watchedScope = shallowRef<WatchedScope>()
 const diaryFilter = ref<DiaryFilter>('all')
@@ -131,7 +132,7 @@ const {
   error: scheduleError,
   retry: retrySchedule,
   refresh: refreshSchedule,
-} = useSchedule()
+} = useSchedule(() => !guestSession.value)
 const scheduleTab = ref<ScheduleTab>('upcoming')
 const scheduleEmpty = computed(
   () => !!schedule.value && schedule.value[scheduleTab.value].length === 0,
@@ -152,19 +153,23 @@ const collectionCounts = computed(
     ),
 )
 const sections = computed<MineMenuSection[]>(() => [
-  ...standardSections.map(id => ({
-    id,
-    count:
-      sectionCounts.value?.counts[id]
-      ?? bootstrap.value?.counts[id]
-      ?? undefined,
-  })),
-  ...(bootstrap.value?.collections ?? []).map(item => ({
-    id: 'collection' as const,
-    collectionId: item.id,
-    name: item.name,
-    count: collectionCounts.value.get(item.id) ?? item.count ?? undefined,
-  })),
+  ...standardSections
+    .filter(id => !guestSession.value || id !== 'continue')
+    .map(id => ({
+      id,
+      count:
+        sectionCounts.value?.counts[id]
+        ?? bootstrap.value?.counts[id]
+        ?? undefined,
+    })),
+  ...(!guestSession.value ? (bootstrap.value?.collections ?? []) : []).map(
+    item => ({
+      id: 'collection' as const,
+      collectionId: item.id,
+      name: item.name,
+      count: collectionCounts.value.get(item.id) ?? item.count ?? undefined,
+    }),
+  ),
 ])
 const selected = computed(() =>
   bootstrap.value
@@ -255,14 +260,20 @@ const menuGroups = computed<MenuGroup[]>(() => {
       key: 'watch',
       entries: [
         ...take('continue'),
-        personal('recommendations'),
-        scheduleEntry,
+        ...(!guestSession.value
+          ? [personal('recommendations'), scheduleEntry]
+          : []),
       ],
     },
     {
       key: 'history',
       spacerBefore: true,
-      entries: [personal('overview'), personal('diary'), ...take('watched')],
+      entries: [
+        ...(!guestSession.value
+          ? [personal('overview'), personal('diary')]
+          : []),
+        ...take('watched'),
+      ],
     },
     {
       key: 'lists',
@@ -302,7 +313,7 @@ function selectFromMenu(key: string) {
   menuRevision++
   watchedScope.value = undefined
   select(key)
-  if (key === queuedStart)
+  if (guestSession.value || key === queuedStart)
     return
   queuedStart = key
   const context = mineViewer()
@@ -1026,6 +1037,15 @@ onBeforeUnmount(() => {
               <span class="mine__section-count">{{ section.count }}</span>
             </button>
           </template>
+          <button
+            v-if="guestSession"
+            v-focusable
+            class="mine__section"
+            type="button"
+            @click="router.push('/guest/requests')"
+          >
+            <span class="mine__section-name">{{ t("guest.myRequests") }}</span>
+          </button>
         </FocusSection>
       </div>
     </div>

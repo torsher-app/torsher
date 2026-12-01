@@ -16,13 +16,13 @@ import {
 } from '../../db/schema.ts'
 import { mapLimit } from '../../utils/mapLimit.ts'
 import { absolutePathOf, fileProgressId } from '../library/files.ts'
-import { hiddenLibraryIds } from '../library/folders.ts'
+import { visibleFolderIds } from '../library/folders.ts'
 import { summaryOf } from '../mine/cards.ts'
 import { getProfile } from '../profiles/index.ts'
 import { cachedTitleDetails } from '../tmdb/index.ts'
 import { parseCatalogId } from '../tmdb/mappers.ts'
 import { serverId } from './auth.ts'
-import { allowedTitleIds, hasAgeLimit } from '../profiles/access.ts'
+import { allowedTitleIds } from '../profiles/access.ts'
 
 export type ItemType
   = 'CollectionFolder' | 'Movie' | 'Series' | 'Season' | 'Episode' | 'Video'
@@ -103,13 +103,15 @@ export async function projectLibrary(
   const db = getDb()
   const language
     = getProfile(profileId)?.language?.replace('_', '-') ?? 'en-US'
-  const hidden = new Set(hiddenLibraryIds(profileId))
+  const visibleFolders = new Set(visibleFolderIds(profileId))
   const folders = db
     .select({ folder: libraryFolders, library: libraries })
     .from(libraryFolders)
     .innerJoin(libraries, eq(libraries.id, libraryFolders.libraryId))
     .all()
-    .filter(row => !hidden.has(row.library.id) && row.folder.status === 'ok')
+    .filter(
+      row => visibleFolders.has(row.folder.id) && row.folder.status === 'ok',
+    )
   const byFolder = new Map(folders.map(row => [row.folder.id, row]))
   const rows = db
     .select()
@@ -152,21 +154,25 @@ export async function projectLibrary(
       )
       .map(file => file.titleId),
   )
-  const visible = hasAgeLimit(profileId)
-    ? rows.filter(
-        file =>
-          byFolder.get(file.folderId)?.library.kind !== 'home'
-          && file.matchStatus === 'matched'
-          && !!file.titleId
-          && allowed.has(file.titleId),
-      )
-    : rows
+  const ageLimit = getProfile(profileId)?.ageLimit
+  const visible
+    = ageLimit !== null
+      ? rows.filter(
+          file =>
+            byFolder.get(file.folderId)?.library.kind !== 'home'
+            && file.matchStatus === 'matched'
+            && !!file.titleId
+            && allowed.has(file.titleId),
+        )
+      : rows
   const available = await mapLimit(visible, 16, async (file) => {
     const info = await stat(
       absolutePathOf(byFolder.get(file.folderId)!.folder, file),
     ).catch(() => undefined)
     return info?.isFile() ? file : undefined
   })
+  const remainingFolders = new Set(visibleFolderIds(profileId))
+  const agePolicyUnchanged = getProfile(profileId)?.ageLimit === ageLimit
   const items = new Map<string, Item>()
   const details = new Map<string, TitleDetails | undefined>()
   const put = (item: Item) => {
@@ -180,7 +186,7 @@ export async function projectLibrary(
     return item
   }
   for (const file of available) {
-    if (!file)
+    if (!file || !agePolicyUnchanged || !remainingFolders.has(file.folderId))
       continue
     const { library } = byFolder.get(file.folderId)!
     const { type, id } = identity(file, library.id, library.kind === 'home')

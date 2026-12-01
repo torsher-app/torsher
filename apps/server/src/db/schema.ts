@@ -1449,6 +1449,119 @@ export const libraries = sqliteTable('libraries', {
 
 export type Library = typeof libraries.$inferSelect
 
+export const guestAccounts = sqliteTable('guest_accounts', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => randomUUID()),
+  username: text('username').notNull(),
+  usernameKey: text('username_key').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  profileId: text('profile_id')
+    .notNull()
+    .unique()
+    .references(() => profiles.id, { onDelete: 'restrict' }),
+  active: integer('active', { mode: 'boolean' }).notNull().default(true),
+  version: integer('version').notNull().default(0),
+  canRequest: integer('can_request', { mode: 'boolean' })
+    .notNull()
+    .default(false),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+})
+
+export type GuestAccount = typeof guestAccounts.$inferSelect
+
+export const guestLibraries = sqliteTable(
+  'guest_libraries',
+  {
+    accountId: text('account_id')
+      .notNull()
+      .references(() => guestAccounts.id, { onDelete: 'cascade' }),
+    libraryId: text('library_id')
+      .notNull()
+      .references(() => libraries.id, { onDelete: 'cascade' }),
+  },
+  table => [
+    primaryKey({ columns: [table.accountId, table.libraryId] }),
+    index('guest_libraries_library_idx').on(table.libraryId),
+  ],
+)
+
+export const guestInvitations = sqliteTable(
+  'guest_invitations',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => randomUUID()),
+    kind: text('kind', { enum: ['invite', 'reset'] }).notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    accountId: text('account_id').references(() => guestAccounts.id, {
+      onDelete: 'cascade',
+    }),
+    canRequest: integer('can_request', { mode: 'boolean' })
+      .notNull()
+      .default(false),
+    ageLimit: integer('age_limit'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+    revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+  },
+  table => [index('guest_invitations_account_idx').on(table.accountId)],
+)
+
+export const guestInviteLibraries = sqliteTable(
+  'guest_invite_libraries',
+  {
+    invitationId: text('invitation_id')
+      .notNull()
+      .references(() => guestInvitations.id, { onDelete: 'cascade' }),
+    libraryId: text('library_id')
+      .notNull()
+      .references(() => libraries.id, { onDelete: 'cascade' }),
+  },
+  table => [
+    primaryKey({ columns: [table.invitationId, table.libraryId] }),
+    index('guest_invite_libraries_library_idx').on(table.libraryId),
+  ],
+)
+
+export const guestSessionKinds = ['browser', 'tv', 'jellyfin'] as const
+
+export const guestSessions = sqliteTable(
+  'guest_sessions',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => randomUUID()),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => guestAccounts.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    kind: text('kind', { enum: guestSessionKinds }).notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  table => [index('guest_sessions_account_idx').on(table.accountId)],
+)
+
+export const guestPairings = sqliteTable('guest_pairings', {
+  secretHash: text('secret_hash').primaryKey(),
+  code: text('code').notNull().unique(),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  accountId: text('account_id').references(() => guestAccounts.id, {
+    onDelete: 'cascade',
+  }),
+  profileId: text('profile_id').references(() => profiles.id, {
+    onDelete: 'cascade',
+  }),
+  browserSessionId: text('browser_session_id').references(
+    () => guestSessions.id,
+    { onDelete: 'cascade' },
+  ),
+  version: integer('version'),
+})
+
 export const libraryFolders = sqliteTable('library_folders', {
   id: text('id')
     .primaryKey()
@@ -2681,5 +2794,65 @@ export const simklReceipts = sqliteTable(
     primaryKey({
       columns: [table.profileId, table.accountFingerprint, table.remoteKey],
     }),
+  ],
+)
+
+export const guestMediaRequests = sqliteTable(
+  'guest_media_requests',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => randomUUID()),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => guestAccounts.id, { onDelete: 'cascade' }),
+    titleId: text('title_id').notNull(),
+    title: text('title').notNull(),
+    season: integer('season').notNull(),
+    episodes: text('episodes', { mode: 'json' }).$type<number[]>().notNull(),
+    state: text('state', {
+      enum: ['pending', 'approved', 'declined', 'cancelled', 'fulfilled'],
+    }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    decidedAt: integer('decided_at', { mode: 'timestamp_ms' }),
+    fulfilledAt: integer('fulfilled_at', { mode: 'timestamp_ms' }),
+  },
+  table => [
+    index('guest_media_requests_quota_idx').on(
+      table.accountId,
+      table.createdAt,
+    ),
+    index('guest_media_requests_target_idx').on(table.titleId, table.season),
+    uniqueIndex('guest_media_requests_open_idx')
+      .on(table.accountId, table.titleId, table.season)
+      .where(sql`state IN ('pending', 'approved')`),
+  ],
+)
+
+export const guestRequestRuns = sqliteTable(
+  'guest_request_runs',
+  {
+    id: text('id').primaryKey(),
+    managed: integer('managed', { mode: 'boolean' }).notNull(),
+    titleId: text('title_id').notNull(),
+    season: integer('season').notNull(),
+    requestId: text('request_id')
+      .notNull()
+      .references(() => guestMediaRequests.id, { onDelete: 'cascade' }),
+    torrentId: text('torrent_id').notNull(),
+    infoHash: text('info_hash').notNull(),
+    files: text('files', { mode: 'json' }).$type<number[]>().notNull(),
+    maxBytes: integer('max_bytes').notNull(),
+    folderId: text('folder_id').notNull(),
+    folderPath: text('folder_path').notNull(),
+    state: text('state', {
+      enum: ['starting', 'running', 'blocked', 'review', 'manual', 'finished'],
+    }).notNull(),
+  },
+  table => [
+    uniqueIndex('guest_request_runs_open_idx')
+      .on(table.titleId, table.season)
+      .where(sql`state <> 'finished'`),
+    index('guest_request_runs_torrent_idx').on(table.torrentId),
   ],
 )

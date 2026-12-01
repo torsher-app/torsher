@@ -27,6 +27,7 @@ export const notificationFeedGroups: Record<
   problem: 'problems',
   channel_failing: 'problems',
   follow_missing: 'problems',
+  guest_request_created: 'downloads',
   download_completed: 'downloads',
   maintenance_completed: 'downloads',
   follow_downloaded: 'follow',
@@ -82,6 +83,9 @@ export function notificationTitle(
       .title
   }
 
+  if (item.kind === 'guest_request_created')
+    return t('guest.newRequest')
+
   return t(`notifications.events.${item.kind}.title`, { ...item.params })
 }
 
@@ -98,6 +102,9 @@ export function notificationText(
     return followNotificationText(t, locale as Language, item.kind, item.params)
       .text
   }
+
+  if (item.kind === 'guest_request_created')
+    return item.params.name ?? ''
 
   return t(`notifications.events.${item.kind}.text`, { ...item.params })
 }

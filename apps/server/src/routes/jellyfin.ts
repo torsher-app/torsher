@@ -1,3 +1,22 @@
+import { config } from '../config.ts'
+import {
+  getGuestAccount,
+  GuestError,
+  revokeGuestDevice,
+  signinGuest,
+} from '../services/guests/index.ts'
+import { findOwner } from '../services/users/index.ts'
+import { createRateLimiter } from '../utils/rateLimit.ts'
+import { normalizeUsername } from '../utils/username.ts'
+import {
+  authorizationFields,
+  COMPATIBILITY_VERSION,
+  issueDevice,
+  jellyfinStillOnProfile,
+  requireJellyfin,
+  serverId,
+  userDto,
+} from '../services/jellyfin/auth.ts'
 import { preparePlayedSource } from '../services/sources/playedSource.ts'
 import type {
   FastifyPluginAsyncZod,
@@ -14,14 +33,6 @@ import { createReadStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import { getDb } from '../db/index.ts'
 import { markStreaming, revokeDevice } from '../services/devices/index.ts'
-import {
-  COMPATIBILITY_VERSION,
-  issueDevice,
-  jellyfinStillOnProfile,
-  requireJellyfin,
-  serverId,
-  userDto,
-} from '../services/jellyfin/auth.ts'
 import { body, params, query } from '../services/jellyfin/dto.ts'
 import {
   descendants,
@@ -100,6 +111,9 @@ async function projectPlaybackItem(
 }
 
 /** Exact routes only: the native API and showcase SPA keep their own namespace. */
+const guestAuthIp = createRateLimiter({ limit: 10, windowMs: 15 * 60_000 })
+const guestAuthName = createRateLimiter({ limit: 15, windowMs: 15 * 60_000 })
+
 export const jellyfinRoutes: FastifyPluginAsyncZod = async (app) => {
   const schema = { hide: true, querystring: query, params }
   const playbacks = new Map<string, PlaybackContext>()
@@ -163,10 +177,63 @@ export const jellyfinRoutes: FastifyPluginAsyncZod = async (app) => {
             .code(400)
             .send({ message: 'Username and Pw are required' })
         }
-        const result = await verifyOwnerCredentials(
-          { username: request.body.Username, password: request.body.Pw },
-          request.ip,
-        )
+        const credentials = {
+          username: request.body.Username,
+          password: request.body.Pw,
+        }
+        const key = normalizeUsername(credentials.username)
+        const owner = findOwner()
+        if (
+          config.guestJellyfinEnabled
+          && owner
+          && normalizeUsername(owner.username) !== key
+        ) {
+          for (const [limiter, subject] of [
+            [guestAuthIp, request.ip],
+            [guestAuthName, key],
+          ] as const) {
+            if (!limiter.hit(subject)) {
+              return reply
+                .header('Retry-After', String(limiter.retryAfter(subject)))
+                .code(429)
+                .send({ message: 'too_many_attempts' })
+            }
+          }
+          try {
+            const { row, token } = await signinGuest(credentials, 'jellyfin')
+            const account = getGuestAccount(row.accountId)!
+            const user = userDto(account.profileId)
+            const fields = authorizationFields(request)
+            guestAuthIp.reset(request.ip)
+            guestAuthName.reset(key)
+            return {
+              User: user,
+              AccessToken: token,
+              ServerId: serverId(),
+              SessionInfo: {
+                Id: row.id.replaceAll('-', ''),
+                UserId: user.Id,
+                UserName: user.Name,
+                Client: fields.client ?? 'Jellyfin-compatible player',
+                DeviceName: fields.device ?? 'Jellyfin-compatible player',
+                DeviceId: fields.deviceid ?? row.id,
+                ApplicationVersion: fields.version ?? '',
+                ServerId: serverId(),
+                SupportsRemoteControl: false,
+                PlayState: { CanSeek: true, IsPaused: false, IsMuted: false },
+              },
+            }
+          }
+          catch (error) {
+            if (error instanceof GuestError) {
+              return reply
+                .code(403)
+                .send({ message: 'Invalid username or password' })
+            }
+            throw error
+          }
+        }
+        const result = await verifyOwnerCredentials(credentials, request.ip)
         if (!result.ok) {
           if (result.retryAfter !== undefined)
             reply.header('Retry-After', String(result.retryAfter))
@@ -200,6 +267,19 @@ export const jellyfinRoutes: FastifyPluginAsyncZod = async (app) => {
     app.register(async (instance) => {
       const protectedApp = instance.withTypeProvider<ZodTypeProvider>()
       protectedApp.addHook('onRequest', requireJellyfin)
+      protectedApp.addHook(
+        'preSerialization',
+        async (request, reply, payload) => {
+          if (
+            request.guest
+            && reply.statusCode === 200
+            && !jellyfinStillOnProfile(request)
+          ) {
+            return reply.code(401).send({ message: 'Unauthorized' })
+          }
+          return payload
+        },
+      )
       protectedApp.addHook('preHandler', async (request, reply) => {
         const path = request.params as Record<string, string>
         const input = request.body as { UserId?: string } | undefined
@@ -223,7 +303,9 @@ export const jellyfinRoutes: FastifyPluginAsyncZod = async (app) => {
         `${prefix}/Sessions/Logout`,
         { schema },
         async (request, reply) => {
-          revokeDevice(request.deviceId!)
+          if (request.guest)
+            revokeGuestDevice(request.guest.accountId, request.guest.sessionId)
+          else revokeDevice(request.deviceId!)
           return reply.code(204).send()
         },
       )
@@ -507,8 +589,20 @@ export const jellyfinRoutes: FastifyPluginAsyncZod = async (app) => {
                 .code(404)
                 .send({ message: 'Media source not found' })
             }
-            markStreaming(request.deviceId!)
-            return sendLibraryFile(request, reply, file.id, request.profileId)
+            if (!request.guest)
+              markStreaming(request.deviceId!)
+            const current = request.guest
+              ? () =>
+                  jellyfinStillOnProfile(request)
+                  && !!playableMediaFile(file.id, request.profileId)
+              : undefined
+            return sendLibraryFile(
+              request,
+              reply,
+              file.id,
+              request.profileId,
+              current,
+            )
           },
         )
       }
@@ -738,7 +832,7 @@ export const jellyfinRoutes: FastifyPluginAsyncZod = async (app) => {
                   clearMovieWatchlist(request.profileId, target.titleId!)
               })
             }
-            if (!path.endsWith('/Stopped'))
+            if (!request.guest && !path.endsWith('/Stopped'))
               markStreaming(request.deviceId!)
             return reply.code(204).send()
           },

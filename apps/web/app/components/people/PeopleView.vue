@@ -14,6 +14,7 @@ import ListGroup from '~/components/ListGroup.vue'
 import PageBar from '~/components/shell/PageBar.vue'
 import DeleteProfileDialog from './DeleteProfileDialog.vue'
 import DeviceRow from './DeviceRow.vue'
+import GuestAccountsSection from './GuestAccountsSection.vue'
 import PairDeviceDialog from './PairDeviceDialog.vue'
 import PeopleSkeleton from './PeopleSkeleton.vue'
 import ProfileCard from './ProfileCard.vue'
@@ -24,6 +25,7 @@ import RenameDeviceDialog from './RenameDeviceDialog.vue'
 import RevokeDeviceDialog from './RevokeDeviceDialog.vue'
 
 const { t } = useI18n()
+const guestEnabled = !__DEMO__
 const profilesStore = useProfiles()
 const devicesStore = useDevices()
 const { profiles, defaultId, clearPin } = profilesStore
@@ -197,6 +199,7 @@ onBeforeUnmount(devicesStore.stopPolling)
         </li>
       </ul>
     </section>
+    <GuestAccountsSection v-if="guestEnabled" />
   </div>
 
   <ProfileCard

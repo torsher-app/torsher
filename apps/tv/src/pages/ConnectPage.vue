@@ -23,6 +23,7 @@ const route = useRoute()
 const router = useRouter()
 
 const isTv = platform === 'tv'
+const guestEnabled = !__DEMO__
 const address = panelAddress(window.location)
 
 const { phase, code, retry, restart } = usePairing(async () => {
@@ -84,6 +85,18 @@ const loading = useHeldLoading(() => phase.value === 'loading')
               v-focusable
               :label="t('connect.owner')"
               @click="signInAsOwner"
+            />
+            <ActionButton
+              v-if="guestEnabled"
+              v-focusable
+              :label="t(isTv ? 'guest.guestTvSetup' : 'guest.signIn')"
+              @click="
+                router.push(
+                  isTv
+                    ? '/guest/pair'
+                    : { path: '/guest/login', query: route.query },
+                )
+              "
             />
             <ActionButton
               v-if="isTv && canReturnToShell"

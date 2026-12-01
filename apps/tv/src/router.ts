@@ -12,6 +12,11 @@ import CatalogPage from './pages/CatalogPage.vue'
 import ConnectPage from './pages/ConnectPage.vue'
 import FilesPage from './pages/FilesPage.vue'
 import { createScreenKeys } from './lib/screenKeys.ts'
+import GuestAccessPage from './pages/GuestAccessPage.vue'
+import GuestPairPage from './pages/GuestPairPage.vue'
+import GuestDevicesPage from './pages/GuestDevicesPage.vue'
+import GuestRequestsPage from './pages/GuestRequestsPage.vue'
+import { setGuestLink } from './lib/guestLink.ts'
 import HomePage from './pages/HomePage.vue'
 import HomeVideoPage from './pages/HomeVideoPage.vue'
 import PersonPage from './pages/PersonPage.vue'
@@ -23,7 +28,7 @@ import SearchPage from './pages/SearchPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import SourcesPage from './pages/SourcesPage.vue'
 import TitlePage from './pages/TitlePage.vue'
-import { guardSession } from './session.ts'
+import { guardSession, session } from './session.ts'
 
 function queryOf(value: LocationQueryValue | LocationQueryValue[] | undefined) {
   return typeof value === 'string' ? value : undefined
@@ -66,7 +71,10 @@ export const router = createRouter({
     {
       path: '/title/:id',
       component: TitlePage,
-      props: true,
+      props: route => ({
+        id: route.params.id,
+        initialSeason: queryOf(route.query.season),
+      }),
       meta: { stack: true },
     },
     {
@@ -86,6 +94,7 @@ export const router = createRouter({
       props: route => ({
         id: route.params.id,
         download: route.query.download === '1',
+        guestRequest: queryOf(route.query.guestRequest),
         episode: queryOf(route.query.episode),
         addonSeason: queryOf(route.query.addonSeason),
         addonEpisode: queryOf(route.query.addonEpisode),
@@ -108,6 +117,7 @@ export const router = createRouter({
         restartRequest: queryOf(route.query.restart),
         cycleId: queryOf(route.query.cycleId),
         download: route.query.download === '1',
+        guestRequest: queryOf(route.query.guestRequest),
         addonSelection: route.query.addonSelection === '1',
       }),
     },
@@ -139,6 +149,31 @@ export const router = createRouter({
     // Подключение по коду и «Кто смотрит?»: сюда ведёт гейт ниже
     { path: '/connect', component: ConnectPage },
     { path: '/profiles', component: ProfilesPage },
+    {
+      path: '/guest/login',
+      component: GuestAccessPage,
+      props: { mode: 'login' },
+      meta: { guestPublic: true },
+    },
+    {
+      path: '/invite',
+      component: GuestAccessPage,
+      props: { mode: 'invite' },
+      meta: { guestPublic: true },
+    },
+    {
+      path: '/guest/reset',
+      component: GuestAccessPage,
+      props: { mode: 'reset' },
+      meta: { guestPublic: true },
+    },
+    {
+      path: '/guest/pair',
+      component: GuestPairPage,
+      meta: { guestPublic: true },
+    },
+    { path: '/guest/devices', component: GuestDevicesPage },
+    { path: '/guest/requests', component: GuestRequestsPage },
     // Файл библиотеки играется с диска сервера, без раздачи
     {
       path: '/play/addon/:instance',
@@ -197,7 +232,41 @@ export const router = createRouter({
 
 // Без подключения и выбранного профиля витрина ведёт на экран кода или выбора.
 // На первом переходе ждёт ответа сервера: экран не мигает главной
-router.beforeEach(guardSession)
+router.beforeEach(async (to) => {
+  if (to.meta.guestPublic) {
+    if (to.path === '/invite' || to.path === '/guest/reset') {
+      if (to.query.token !== undefined) {
+        setGuestLink(to.path, queryOf(to.query.token))
+        return { path: to.path, replace: true }
+      }
+    }
+    return __DEMO__ ? '/' : true
+  }
+  const gate = await guardSession(to)
+  if (gate !== true)
+    return gate
+
+  if (
+    session.guest
+    && (to.path === '/profiles'
+      || to.path === '/settings'
+      || to.path === '/library/pick'
+      || to.path.endsWith('/sources')
+      || to.path.includes('/files/')
+      || (to.path.startsWith('/play/') && !to.path.startsWith('/play/library/'))
+      || to.path.endsWith('/play'))
+  ) {
+    return '/'
+  }
+  if (
+    !session.guest
+    && (to.path === '/guest/devices' || to.path === '/guest/requests')
+  ) {
+    return '/'
+  }
+
+  return true
+})
 
 /** Экран живёт в стеке KeepAlive по записи истории, а не по пути */
 export function isStacked(route: RouteLocationNormalized) {

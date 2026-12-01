@@ -55,11 +55,15 @@ async function copyTo(source: string, target: string) {
  * файл рядом и появляется под своим именем только целиком и того же размера:
  * сторонний медиасервер не увидит половину файла. Занятое имя — `EEXIST`.
  */
+export class HardlinkRequiredError extends Error {}
+
 export async function placeFile(
   source: string,
   target: string,
+  allowCopy = true,
 ): Promise<MediaLinkMode> {
-  return (await placeFileWithReceipt(source, target)).mode
+  return (await placeFileWithReceipt(source, target, undefined, allowCopy))
+    .mode
 }
 
 /** The target identity is captured before publishing the target name. */
@@ -67,6 +71,7 @@ export async function placeFileWithReceipt(
   source: string,
   target: string,
   sourceInfo?: Stats,
+  allowCopy = true,
 ): Promise<{ mode: MediaLinkMode, target: Stats }> {
   await mkdir(dirname(target), { recursive: true })
   const identity = sourceInfo ?? (await lstat(source))
@@ -78,6 +83,8 @@ export async function placeFileWithReceipt(
   catch (err) {
     if (!NO_LINK_CODES.has(codeOf(err)))
       throw err
+    if (!allowCopy)
+      throw new HardlinkRequiredError('Library needs a hard link')
   }
 
   const temp = join(

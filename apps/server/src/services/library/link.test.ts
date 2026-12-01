@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  HardlinkRequiredError,
   linkDeps,
   placeFile,
   probeLinkMode,
@@ -84,6 +85,19 @@ describe('лестница связывания', () => {
     expect(await placeFile(from, to)).toBe('copy')
     expect(await readFile(to, 'utf8')).toBe('video data')
     expect(await readdir(dir)).toEqual(['Film.mkv'])
+  })
+
+  it('a hardlink-only placement never duplicates bytes across volumes', async () => {
+    const from = await source()
+    const to = join(root, 'library', 'Film.mkv')
+    vi.spyOn(linkDeps, 'link').mockRejectedValue(errno('EXDEV'))
+    const copy = vi.spyOn(linkDeps, 'copyFile')
+
+    await expect(placeFile(from, to, false)).rejects.toBeInstanceOf(
+      HardlinkRequiredError,
+    )
+    expect(copy).not.toHaveBeenCalled()
+    await expect(stat(to)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('занятое имя не перезаписывается', async () => {

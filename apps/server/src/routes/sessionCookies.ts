@@ -6,6 +6,7 @@ import {
   sessionCookieOptions,
 } from '../config.ts'
 import { generateSessionTokens } from '../utils/token.ts'
+import { revokeGuestCookie } from '../services/guests/auth.ts'
 
 export function setSession(
   reply: FastifyReply,
@@ -16,6 +17,7 @@ export function setSession(
     user.sessionVersion,
   )
 
+  revokeGuestCookie(reply.request, reply)
   reply.setCookie(ACCESS_TOKEN_COOKIE, accessToken, sessionCookieOptions)
   reply.setCookie(REFRESH_TOKEN_COOKIE, refreshToken, sessionCookieOptions)
 }

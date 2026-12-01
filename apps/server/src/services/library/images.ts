@@ -1,10 +1,7 @@
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, isNotNull } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
-import {
-  libraryFolders,
-  libraryHiddenProfiles,
-  mediaFiles,
-} from '../../db/schema.ts'
+import { libraryFolders, mediaFiles } from '../../db/schema.ts'
+import { libraryVisibleTo } from './folders.ts'
 import { thumbUrl } from './thumbs.ts'
 
 /** One request-local snapshot for all episodes; never mutate the shared metadata cache. */
@@ -25,11 +22,7 @@ export function localTitleImages(profileId: string, titleId: string) {
         eq(mediaFiles.state, 'present'),
         isNotNull(mediaFiles.thumb),
         eq(libraryFolders.status, 'ok'),
-        sql`not exists (
-          select 1 from ${libraryHiddenProfiles}
-          where ${libraryHiddenProfiles.libraryId} = ${libraryFolders.libraryId}
-            and ${libraryHiddenProfiles.profileId} = ${profileId}
-        )`,
+        libraryVisibleTo(profileId),
       ),
     )
     .orderBy(mediaFiles.season, mediaFiles.episode, desc(mediaFiles.addedAt))

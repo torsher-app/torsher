@@ -36,6 +36,7 @@ import { useCatalogLanguage } from './useCatalogLanguage.ts'
 import { createLatest } from '../lib/latest.ts'
 import { libraryChoices } from '../lib/library.ts'
 import { isUpcoming } from '../lib/titleInfo.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import { useLibraryPicker } from './useLibraryPicker.ts'
 
 interface EpisodeContext {
@@ -51,6 +52,7 @@ export function useEpisodeActions(
   season: Ref<number | undefined>,
   progress: Ref<TitleProgress | undefined>,
   ready: () => boolean,
+  canPlay: (season: number, episode: number) => boolean = () => true,
 ) {
   const { t } = useI18n()
   const router = useRouter()
@@ -89,21 +91,31 @@ export function useEpisodeActions(
         },
       ]
     }
-    const state = episodeActions(context.value && pointOf(context.value))
+    const item = context.value
+    const state = episodeActions(item && pointOf(item))
+    const playable = item && canPlay(item.season, item.episode.number)
     return [
-      {
-        id: 'play',
-        label: t(state.resume ? 'title.resume' : 'title.watch'),
-        selected: false,
-      },
-      ...(state.fromStart
+      ...(playable
+        ? [
+            {
+              id: 'play',
+              label: t(state.resume ? 'title.resume' : 'title.watch'),
+              selected: false,
+            },
+          ]
+        : []),
+      ...(playable && state.fromStart
         ? [{ id: 'start', label: t('player.fromStart'), selected: false }]
         : []),
-      {
-        id: 'logWatch',
-        label: t('mine.personal.logWatch'),
-        selected: false,
-      },
+      ...(!guestSession.value
+        ? [
+            {
+              id: 'logWatch',
+              label: t('mine.personal.logWatch'),
+              selected: false,
+            },
+          ]
+        : []),
       {
         id: 'mark',
         label: t(
@@ -138,7 +150,7 @@ export function useEpisodeActions(
     lookup.cancel()
     busy.value = false
     error.value = ''
-    focusOption.value = 'play'
+    focusOption.value = canPlay(season.value, episode.number) ? 'play' : 'mark'
     context.value = {
       titleId: id.value,
       season: season.value,
@@ -303,6 +315,10 @@ export function useEpisodeActions(
         )
         return
       }
+    }
+    if (guestSession.value) {
+      error.value = t('actions.errors.load')
+      return
     }
     const release = progress.value?.seasonReleases.find(
       item =>

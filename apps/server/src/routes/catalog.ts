@@ -78,6 +78,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/search',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getCatalogSearch',
@@ -117,6 +118,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/titles/:id',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       preHandler: requireTitleAccess,
       schema: {
@@ -136,10 +138,14 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
         const details = await getTitle(
           request.params.id,
           request.query.language,
+          !request.guest,
         )
 
         if (!details)
           return reply.code(404).send({ message: 'Title not found' })
+
+        if (request.guest)
+          return { ...details, hasSources: false }
 
         return {
           ...details,
@@ -159,6 +165,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/titles/:id/seasons/:number',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       preHandler: requireTitleAccess,
       schema: {
@@ -182,10 +189,14 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
           id,
           Number(number),
           request.query.language,
+          !request.guest,
         )
 
         if (!cachedSeason)
           return reply.code(404).send({ message: 'Season not found' })
+
+        if (request.guest)
+          return cachedSeason
 
         const localImage = localTitleImages(request.profileId, id)
         const season = {
@@ -235,6 +246,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/titles/:id/extras',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       preHandler: requireTitleAccess,
       schema: {
@@ -288,6 +300,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/people/:id',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getCatalogPerson',
@@ -339,6 +352,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/discover',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getCatalogDiscover',
@@ -383,6 +397,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/genres',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getCatalogGenres',
@@ -410,6 +425,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/trending',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getCatalogTrending',
@@ -444,6 +460,7 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/backdrops',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getCatalogBackdrops',

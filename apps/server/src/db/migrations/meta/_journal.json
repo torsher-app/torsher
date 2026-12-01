@@ -456,6 +456,20 @@
       "when": 1795930270032,
       "tag": "0064_library_notify",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1795943019720,
+      "tag": "0065_guest_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "6",
+      "when": 1795943535282,
+      "tag": "0066_guest_media_requests",
+      "breakpoints": true
     }
   ]
 }

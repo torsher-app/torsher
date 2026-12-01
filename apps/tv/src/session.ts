@@ -1,4 +1,9 @@
-import type { PlayerSettings, Profile, ProfileList } from '@torsher/api-client'
+import type {
+  GuestMe,
+  PlayerSettings,
+  Profile,
+  ProfileList,
+} from '@torsher/api-client'
 import type { SessionStatus } from './lib/session.ts'
 import type { RouteLocationNormalized } from 'vue-router'
 import { getErrorStatus } from '@torsher/api-client'
@@ -7,27 +12,34 @@ import { beforeDiagnosticProfileChange } from './diagnostics/index.ts'
 import { api } from './api.ts'
 import { setTitleViewer } from './titleActions.ts'
 import { applyLanguage } from './i18n.ts'
+import { guestSession } from './lib/guestSession.ts'
 import { autoProfile, gateTarget } from './lib/session.ts'
 
 let revision = 0
 
-const state = reactive<{ status: SessionStatus, profile: Profile | undefined }>(
-  {
-    status: 'unknown',
-    profile: undefined,
-  },
-)
+const state = reactive({
+  status: 'unknown' as SessionStatus,
+  profile: undefined as Profile | undefined,
+  guest: guestSession,
+})
 
 /** Подключение витрины и профиль зрителя; меняется только функциями ниже */
 export const session = readonly(state)
 
 watch(() => state.profile?.id, setTitleViewer, { flush: 'sync' })
 
-function enter(profile: Profile) {
+function enter(profile: Profile, guest?: GuestMe) {
   revision++
+  state.guest = guest
   state.profile = profile
   state.status = 'ready'
   applyLanguage(profile.language)
+}
+
+export function enterGuest(guest: GuestMe) {
+  if (state.profile?.id !== guest.profileId)
+    beforeDiagnosticProfileChange(guest.profileId)
+  enter(guest.profile, guest)
 }
 
 /** Профили сервера. `undefined` — витрина не подключена (401) */
@@ -92,7 +104,33 @@ export async function resolveSession() {
   const started = ++revision
   const wasReady = state.status === 'ready'
   try {
-    const list = await loadProfiles()
+    if (state.guest) {
+      try {
+        const guest = await api.guests.getGuestMe()
+        if (revision === started)
+          enterGuest(guest)
+      }
+      catch (err) {
+        if (revision === started && getErrorStatus(err) === 401)
+          expireSession()
+      }
+      return
+    }
+
+    const list = await api.profiles.getProfiles().catch(async (err) => {
+      const status = getErrorStatus(err)
+      if (status !== 401 && status !== 403 && status !== 404)
+        throw err
+      const guest = await api.guests.getGuestMe().catch(() => undefined)
+      if (revision !== started)
+        return undefined
+      if (guest)
+        enterGuest(guest)
+      else if (status === 401)
+        expireSession()
+      else throw err
+      return undefined
+    })
 
     if (!list || revision !== started)
       return
@@ -134,8 +172,12 @@ export async function resolveSession() {
 export async function guardSession(
   to: Pick<RouteLocationNormalized, 'path' | 'fullPath' | 'query'>,
 ) {
+  const guestKind = state.guest?.kind
   if (state.status === 'unknown' || state.status === 'ready')
     await resolveSession()
+
+  if (guestKind === 'browser' && !state.guest && state.status === 'unpaired')
+    return { path: '/guest/login', query: { next: to.fullPath } }
 
   return gateTarget(state.status, to) ?? true
 }
@@ -145,7 +187,7 @@ export async function guardSession(
  * `false` — витрина ещё не смотрела, выбор и так впереди.
  */
 export function requireProfile() {
-  if (state.status !== 'ready')
+  if (state.status !== 'ready' || state.guest)
     return false
 
   state.status = 'choosing'
@@ -159,6 +201,7 @@ export function requireProfile() {
 export function expireSession() {
   revision++
   state.status = 'unpaired'
+  state.guest = undefined
   state.profile = undefined
   applyLanguage(null)
 }

@@ -22,6 +22,11 @@ function required(name: 'SECRET_KEY') {
 export const config = {
   port: Number(process.env.API_PORT ?? 3001),
   host: process.env.API_HOST ?? '0.0.0.0',
+  get guestJellyfinEnabled() {
+    return ON.includes(
+      process.env.GUEST_JELLYFIN_ENABLED?.trim().toLowerCase() ?? '',
+    )
+  },
   // Origin панели на другом адресе: ему открыт CORS с cookie и изменения
   // владельца с чужого сайта. Адрес по умолчанию — только для разработки:
   // в образе панель на том же origin, и чужой сервис на localhost:3000
@@ -255,6 +260,7 @@ export const ACCESS_TOKEN_COOKIE = `${cookiePrefix}_access_token`
 export const REFRESH_TOKEN_COOKIE = `${cookiePrefix}_refresh_token`
 // Токен устройства, подключённого по коду: открывает только API витрины
 export const DEVICE_TOKEN_COOKIE = `${cookiePrefix}_device_token`
+export const GUEST_TOKEN_COOKIE = `${cookiePrefix}_guest`
 // Профиль, выбранный на витрине в сессии владельца (у устройства он в базе)
 export const PROFILE_COOKIE = `${cookiePrefix}_profile`
 

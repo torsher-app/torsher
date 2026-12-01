@@ -34,10 +34,14 @@ import { useResource } from './useResource.ts'
  * деталей карточки: по ним сервер считает сезоны и курсор. Правки меняют
  * состояние ответом сервера; отказ возвращает `false`, прежнее остаётся.
  */
-export function useTitleFollow(id: Ref<string>) {
+export function useTitleFollow(id: Ref<string>, enabled = () => true) {
   const language = useCatalogLanguage()
   const { data, status, refresh, cancel } = useResource<TitleFollowResponse>(
-    computed(() => `${id.value}|${language.value}|${titleActions.viewer}`),
+    computed(() =>
+      enabled()
+        ? `${id.value}|${language.value}|${titleActions.viewer}`
+        : undefined,
+    ),
     (_, signal) =>
       api.titles.getTitleFollow(
         id.value,

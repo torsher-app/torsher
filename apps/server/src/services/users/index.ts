@@ -1,7 +1,8 @@
 import { eq, sql } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
-import { profiles, users } from '../../db/schema.ts'
+import { guestAccounts, profiles, users } from '../../db/schema.ts'
 import { createRateLimiter } from '../../utils/rateLimit.ts'
+import { normalizeUsername } from '../../utils/username.ts'
 import { startWizard } from '../setup/wizard.ts'
 
 // Неудачи входа с одного адреса: пароль владельца не перебрать, а опечатки
@@ -70,6 +71,12 @@ export function createOwner(values: NewUser) {
 
 const nextSessionVersion = sql`${users.sessionVersion} + 1`
 
+export class UsernameTakenError extends Error {
+  constructor() {
+    super('guest_username_taken')
+  }
+}
+
 /** Аккаунт, которому разрешено входить: есть, не удалён, не заблокирован и включён */
 export function findActiveUser(userId: string) {
   const user = getDb().select().from(users).where(eq(users.id, userId)).get()
@@ -95,12 +102,22 @@ export function updatePassword(userId: string, passwordHash: string) {
 
 /** Имя пользователя — логин аккаунта, поэтому его смена тоже выкидывает прочие сессии */
 export function updateUsername(userId: string, username: string) {
-  return getDb()
-    .update(users)
-    .set({ username, sessionVersion: nextSessionVersion })
-    .where(eq(users.id, userId))
-    .returning()
-    .get()
+  return getDb().transaction((tx) => {
+    const taken = tx
+      .select({ id: guestAccounts.id })
+      .from(guestAccounts)
+      .where(eq(guestAccounts.usernameKey, normalizeUsername(username)))
+      .get()
+    if (taken)
+      throw new UsernameTakenError()
+
+    return tx
+      .update(users)
+      .set({ username, sessionVersion: nextSessionVersion })
+      .where(eq(users.id, userId))
+      .returning()
+      .get()
+  })
 }
 
 /**

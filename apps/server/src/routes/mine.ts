@@ -27,6 +27,7 @@ export const mineRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getMine',
         tags: ['Mine'],
@@ -46,6 +47,7 @@ export const mineRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/items',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getMineItems',
         tags: ['Mine'],
@@ -59,6 +61,8 @@ export const mineRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
+      if (request.guest && request.query.section === 'collection')
+        return reply.code(404).send({ message: 'Collection not found' })
       try {
         const page = await mineItems(request.profileId, request.query)
 

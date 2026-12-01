@@ -1,3 +1,4 @@
+import { getHouseholdProfile } from '../profiles/index.ts'
 import { notify } from '../notifications/index.ts'
 import process from 'node:process'
 import { statfs } from 'node:fs/promises'
@@ -158,6 +159,7 @@ function readEligibilityFingerprint(groupId: string) {
       .select({ id: profiles.id })
       .from(profiles)
       .all()
+      .filter(row => getHouseholdProfile(row.id))
       .sort((a, b) => a.id.localeCompare(b.id)),
     favorites: db
       .select({
@@ -167,6 +169,7 @@ function readEligibilityFingerprint(groupId: string) {
       .from(profileTitles)
       .where(eq(profileTitles.titleId, group.titleId))
       .all()
+      .filter(row => getHouseholdProfile(row.profileId))
       .sort((a, b) => a.profileId.localeCompare(b.profileId)),
     follow: db
       .select({ id: follows.id, state: follows.state })
@@ -178,6 +181,7 @@ function readEligibilityFingerprint(groupId: string) {
       .from(titleProgress)
       .where(eq(titleProgress.titleId, group.titleId))
       .all()
+      .filter(row => getHouseholdProfile(row.profileId))
       .sort((a, b) =>
         `${a.profileId}:${a.season}:${a.episode}`.localeCompare(
           `${b.profileId}:${b.season}:${b.episode}`,

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { goBack, openedForward } from '../lib/navigation.ts'
 import type { Episode, TitleFile } from '@torsher/api-client'
+import { getErrorBody } from '@torsher/api-client'
 import {
   computed,
   nextTick,
   onBeforeUnmount,
   onMounted,
   ref,
+  shallowRef,
   toRef,
   watch,
 } from 'vue'
@@ -82,6 +84,7 @@ const props = defineProps<{
   cycleId?: string
   // Пришли с «Скачать»: выбор файлов сразу включён, серии сезона отмечены
   download?: boolean
+  guestRequest?: string
   addonSelection?: boolean
 }>()
 
@@ -461,6 +464,54 @@ async function refreshFiles() {
   }
 }
 
+type GuestDownloadPreview = Awaited<
+  ReturnType<typeof api.guestRequests.previewGuestRequestDownload>
+>
+const guestPreview = shallowRef<{
+  selection: string
+  preview: GuestDownloadPreview
+}>()
+watch(selected, () => {
+  guestPreview.value = undefined
+})
+
+async function downloadGuestRequest(
+  id: string,
+  selection: { torrentId: string, files: number[] },
+) {
+  const key = JSON.stringify(selection.files)
+  const previous = guestPreview.value
+  if (!previous || previous.selection !== key) {
+    const selectionAtRequest = selected.value
+    const preview = await api.guestRequests.previewGuestRequestDownload(
+      id,
+      selection,
+    )
+    if (!stopped && selected.value === selectionAtRequest)
+      guestPreview.value = { selection: key, preview }
+    return
+  }
+
+  guestPreview.value = undefined
+  const request = await api.guestRequests.startGuestRequestDownload(id, {
+    ...selection,
+    maxBytes: previous.preview.maxBytes,
+    folderId: previous.preview.folderId,
+    targetRevision: previous.preview.targetRevision,
+  })
+  if (stopped)
+    return
+  const state
+    = request.problem === 'manual' || request.problem === 'review'
+      ? 'guest.manualImport'
+      : request.available
+        ? 'guest.available'
+        : 'guest.inProgress'
+  toast.value = t(state)
+  stopSelecting(true)
+  await refreshFiles()
+}
+
 async function downloadSelected() {
   if (downloading.value || summary.value.count === 0)
     return
@@ -468,14 +519,20 @@ async function downloadSelected() {
   downloading.value = true
 
   try {
+    const selection = {
+      torrentId: props.torrentId,
+      files: files.value
+        .filter(file => selected.value.has(file.fileIndex))
+        .map(file => file.fileIndex),
+    }
+    if (props.guestRequest) {
+      await downloadGuestRequest(props.guestRequest, selection)
+      return
+    }
+
     const result = await startDownload(
       props.id,
-      {
-        torrentId: props.torrentId,
-        files: files.value
-          .filter(file => selected.value.has(file.fileIndex))
-          .map(file => file.fileIndex),
-      },
+      selection,
       () => stopped,
       (step) => {
         downloadStep.value = step
@@ -490,7 +547,26 @@ async function downloadSelected() {
     await refreshFiles()
   }
   catch (err) {
-    toast.value = await texts.errorOf(err)
+    const problem
+      = props.guestRequest
+        && (await getErrorBody<{ message: string }>(err))?.message
+    switch (problem) {
+      case 'request_storage':
+        toast.value = t('guest.noSpace')
+        break
+      case 'request_review_required':
+      case 'request_hidden_copy':
+        toast.value = t('guest.manualImport')
+        break
+      case 'request_existing_download':
+        toast.value = t('guest.inProgress')
+        break
+      case 'request_source_changed':
+        toast.value = t('state.unknown.text')
+        break
+      default:
+        toast.value = await texts.errorOf(err)
+    }
   }
   finally {
     downloading.value = false
@@ -582,6 +658,7 @@ onBeforeUnmount(() => {
       <FocusSection
         name="files-actions"
         class="files__actions"
+        :class="{ 'files__actions--preview': guestPreview }"
         :edges="{ up: 'files-back', down: 'files-list' }"
       >
         <div ref="actions">
@@ -599,9 +676,11 @@ onBeforeUnmount(() => {
                 v-focusable
                 primary
                 :label="
-                  summary.count > 0
-                    ? `${t('files.downloadSelected')} · ${t('download.files', summary.count)} · ${sizeLabel(summary.bytes)}`
-                    : t('files.selectedNone')
+                  guestPreview
+                    ? `${t('guest.requestDownload')} · ${sizeLabel(guestPreview.preview.maxBytes)}`
+                    : summary.count > 0
+                      ? `${t('files.downloadSelected')} · ${t('download.files', summary.count)} · ${sizeLabel(summary.bytes)}`
+                      : t('files.selectedNone')
                 "
                 class="files__download"
                 :aria-disabled="summary.count === 0 || downloading"
@@ -628,6 +707,17 @@ onBeforeUnmount(() => {
               />
             </template>
           </ButtonRow>
+          <p
+            v-if="guestPreview"
+            class="files__meta files__guest-preview"
+            role="status"
+          >
+            <template v-if="guestPreview.preview.fullDownload">
+              {{ t("panel.torrents.card.wanted") }} ·
+            </template>
+            {{ t("panel.library.managed") }} ·
+            {{ guestPreview.preview.folderPath }}
+          </p>
         </div>
       </FocusSection>
 
@@ -1026,6 +1116,16 @@ onBeforeUnmount(() => {
 .files__actions {
   height: calc(var(--u) * 84);
   margin-top: calc(var(--u) * 24);
+}
+
+.files__actions--preview {
+  flex-shrink: 0;
+  height: auto;
+  min-height: calc(var(--u) * 84);
+}
+
+.files__guest-preview {
+  overflow-wrap: break-word;
 }
 
 .files__actions :deep(.action-button__icon) {

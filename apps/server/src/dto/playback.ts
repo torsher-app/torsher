@@ -354,4 +354,5 @@ export const libraryStreamParams = z.object({
 
 export const streamQuery = z.object({
   token: z.string().max(2000).optional(),
+  playback: z.uuid().optional(),
 })

@@ -43,6 +43,7 @@ import SourcesScreen from '../components/SourcesScreen.vue'
 import LibraryVersionPicker from '../components/LibraryVersionPicker.vue'
 import { useLibraryPicker } from '../composables/useLibraryPicker.ts'
 import { libraryChoices, libraryFilesFor } from '../lib/library.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import type { SourceChoice } from '../components/SourcesScreen.vue'
 import PlayerEpisodes from '../components/player/PlayerEpisodes.vue'
 import PlayerSettings from '../components/player/PlayerSettings.vue'
@@ -1167,6 +1168,9 @@ async function switchTo(
     )
     return
   }
+
+  if (guestSession.value)
+    return
 
   leaving = true
   const run = ++launch
@@ -2968,6 +2972,7 @@ onBeforeUnmount(() => {
         :season="season"
         :episode="episode"
         :torrent-id="torrentId"
+        :only-library-files="guestSession ? libraryFiles : undefined"
         @select="switchTo"
         @close="closePanelFromScreen"
       />

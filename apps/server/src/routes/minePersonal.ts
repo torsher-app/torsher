@@ -89,6 +89,7 @@ export const minePersonalRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/bootstrap',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getMineBootstrap',
         tags,
@@ -105,6 +106,7 @@ export const minePersonalRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/section-counts',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getMineSectionCounts',
         tags,
@@ -261,6 +263,7 @@ export const minePersonalRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/title/:titleId',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getMineTitlePersonal',
         tags,
@@ -283,6 +286,7 @@ export const minePersonalRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/title/:titleId',
     {
+      config: { guest: true },
       schema: {
         operationId: 'patchMineTitlePersonal',
         tags,
@@ -305,6 +309,7 @@ export const minePersonalRoutes: FastifyPluginAsyncZod = async (app) => {
   app.put(
     '/title/:titleId/seen',
     {
+      config: { guest: true },
       schema: {
         operationId: 'putMineSeen',
         tags,
@@ -388,6 +393,7 @@ export const minePersonalRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/watched',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getMinePersonalWatched',
         tags,

@@ -3,6 +3,7 @@ import type { Ref } from 'vue'
 import { computed } from 'vue'
 import { api } from '../api.ts'
 import { createPromiseCache } from '../lib/promiseCache.ts'
+import { titleViewerId } from '../titleActions.ts'
 import { useCatalogLanguage } from './useCatalogLanguage.ts'
 import { useResource } from './useResource.ts'
 
@@ -14,8 +15,10 @@ const seasonCache = createPromiseCache<SeasonDetails>(SEASON_CACHE_LIMIT)
 /** Серии сезона; `number` пуст у фильма и пока сезон не выбран. */
 /** Сезон из клиентского кэша: «Файлы» берут из него названия и кадры серий */
 export function loadSeason(id: string, number: number, language: string) {
-  return seasonCache.get(`${id}:${number}:${language}`, () =>
-    api.catalog.getCatalogSeason(id, String(number), { language }))
+  return seasonCache.get(
+    `${id}:${number}:${language}:${titleViewerId() ?? ''}`,
+    () => api.catalog.getCatalogSeason(id, String(number), { language }),
+  )
 }
 
 /** Сезоны тайтла заново с сервера: «Следить» поменяло состояния серий */

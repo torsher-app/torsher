@@ -56,6 +56,7 @@ const icon = computed(() => {
       return { component: ArrowUpCircleIcon, class: 'text-primary' }
     case 'server_updated':
       return { component: RefreshCwIcon, class: 'text-muted-foreground' }
+    case 'guest_request_created':
     case 'download_completed':
       return { component: DownloadIcon, class: 'text-muted-foreground' }
     case 'device_paired':

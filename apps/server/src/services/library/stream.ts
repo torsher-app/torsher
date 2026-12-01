@@ -40,6 +40,7 @@ export async function sendLibraryFile(
   reply: FastifyReply,
   id: string,
   profileId: string,
+  current?: () => boolean,
 ) {
   reply.raw.once('close', acquireMaintenanceLease({ mediaFileId: id }))
   const found = playableMediaFile(id, profileId)
@@ -47,7 +48,7 @@ export async function sendLibraryFile(
     = found
       && found.folder.status === 'ok'
       && (await stat(found.path).catch(() => undefined))
-  if (!found || !info || !info.isFile())
+  if (!found || !info || !info.isFile() || (current && !current()))
     return reply.code(404).send({ message: 'File not found' })
   reply.raw.once('close', trackPlayback())
   const size = info.size
@@ -58,7 +59,8 @@ export async function sendLibraryFile(
       .header('Content-Range', `bytes */${size}`)
       .send({ message: 'Range not satisfiable' })
   }
-  recordMediaActivity(found.file.id)
+  if (!request.guest)
+    recordMediaActivity(found.file.id)
   reply
     .header('Accept-Ranges', 'bytes')
     .header('Content-Type', contentTypeOf(found.file.relPath))
@@ -69,7 +71,20 @@ export async function sendLibraryFile(
       .header('Content-Range', `bytes ${range.start}-${range.end}/${size}`)
   }
   reply.header('Content-Length', range ? range.end - range.start + 1 : size)
-  return request.method === 'HEAD'
-    ? reply.send(Readable.from([]))
-    : reply.send(createReadStream(found.path, range ?? undefined))
+  if (request.method === 'HEAD')
+    return reply.send(Readable.from([]))
+
+  const body = createReadStream(found.path, range ?? undefined)
+  if (current) {
+    const guard = setInterval(() => {
+      if (current())
+        return
+      clearInterval(guard)
+      body.destroy()
+      reply.raw.destroy()
+    }, 1000)
+    guard.unref()
+    reply.raw.once('close', () => clearInterval(guard))
+  }
+  return reply.send(body)
 }

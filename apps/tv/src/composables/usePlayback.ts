@@ -1,3 +1,4 @@
+import { guestSession } from '../lib/guestSession.ts'
 import { diagnosticPlaybackMode } from '../diagnostics/player.ts'
 import type { DiagnosticContext } from '../diagnostics/index.ts'
 import {
@@ -104,6 +105,7 @@ export type PlayerError
     | 'unsupported'
     | 'corrupt'
     | 'unknown'
+    | 'guestTranscodeBusy'
 
 /** Подробности ошибки плеера для журнала сервера */
 export interface PlayerFailure {
@@ -142,6 +144,15 @@ export type StorageShortage = Omit<InsufficientStorageResponse, 'message'>
 
 async function playerErrorOf(err: unknown) {
   switch (getErrorStatus(err)) {
+    case 429: {
+      const body = await getErrorBody<{ message?: string }>(err)
+      return {
+        error:
+          body?.message === 'guest_transcode_busy'
+            ? ('guestTranscodeBusy' as const)
+            : ('unknown' as const),
+      }
+    }
     case 401:
       return { error: 'unauthorized' as const }
     case 404:
@@ -247,39 +258,46 @@ export function usePlayback(
   // `playback` держит закрытую сессию: экран читает из неё адрес и позицию
   // до нового запуска, а повторный DELETE не нужен
   const closed = new Set<string>()
+  const closing = new Map<string, Promise<void>>()
 
   function closeSession(id: string) {
     if (closed.has(id))
-      return
+      return closing.get(id)
 
     closed.add(id)
     const request = context.actionId
       ? api.playback.deletePlayback(id, diagnosticParams(context))
       : api.playback.deletePlayback(id)
-    request.then(
-      () =>
-        diagnostic(
-          {
-            event: 'playback.closed',
-            ...diagnosticTarget,
-            session: id,
-            outcome: 'accepted',
-          },
-          context,
-          true,
-        ),
-      () =>
-        diagnostic(
-          {
-            event: 'playback.closed',
-            ...diagnosticTarget,
-            session: id,
-            outcome: 'unknown',
-          },
-          context,
-          true,
-        ),
-    )
+    const done = request
+      .then(
+        () =>
+          diagnostic(
+            {
+              event: 'playback.closed',
+              ...diagnosticTarget,
+              session: id,
+              outcome: 'accepted',
+            },
+            context,
+            true,
+          ),
+        () =>
+          diagnostic(
+            {
+              event: 'playback.closed',
+              ...diagnosticTarget,
+              session: id,
+              outcome: 'unknown',
+            },
+            context,
+            true,
+          ),
+      )
+      .then(() => {
+        closing.delete(id)
+      })
+    closing.set(id, done)
+    return done
   }
 
   /** Закрыть сессию на сервере: перепаковка и её сегменты больше не нужны */
@@ -291,10 +309,11 @@ export function usePlayback(
   function closeSessions() {
     stopHeartbeat()
 
-    for (const id of [playback.value?.sessionId, pending.value?.sessionId]) {
-      if (id)
-        closeSession(id)
-    }
+    return Promise.all(
+      [...new Set([playback.value?.sessionId, pending.value?.sessionId])].map(
+        id => (id ? closeSession(id) : undefined),
+      ),
+    )
   }
 
   // 404 тут не ошибка экрана: сессию закрыли, а видео доигрывает буфер
@@ -444,18 +463,21 @@ export function usePlayback(
       = addon && playback.value && !closed.has(playback.value.sessionId)
         ? playback.value.sessionId
         : undefined
+    let previousClose: ReturnType<typeof closeSessions> | undefined
     if (previousAddon) {
       if (pending.value && pending.value.sessionId !== previousAddon)
         closeSession(pending.value.sessionId)
     }
     else {
-      closeSessions()
+      previousClose = closeSessions()
     }
 
     let created: Playback | undefined
 
     try {
-      if (!isTitleViewer(viewer))
+      if (guestSession.value)
+        await previousClose
+      if (run !== generation || !isTitleViewer(viewer))
         return 'stale'
       if (
         addon
@@ -526,7 +548,7 @@ export function usePlayback(
         {
           ...(previousAddon ? { addonSessionId: previousAddon } : source),
           ...(addon && { addonOperationId: playbackIdentity() }),
-          addonSubtitles: true,
+          ...(!guestSession.value && { addonSubtitles: true }),
           title,
           device: deviceProfile(),
           language: i18n.global.locale.value as CreatePlaybackInput['language'],

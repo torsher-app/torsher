@@ -6,6 +6,7 @@ import type {
 import { effectScope } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { usePlayback } from './usePlayback.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import {
   restartScope,
   saveRestart,
@@ -102,7 +103,51 @@ it('keeps notification scope captured at player creation after A/B/A, even for l
   expect(mocks.save.mock.calls[1]![0]).toMatchObject({ profileId: 'A' })
   scope.stop()
 })
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  guestSession.value = undefined
+  vi.useRealTimers()
+})
+
+it('starts guest library playback without subtitle providers and waits for the old session on a track switch', async () => {
+  guestSession.value = {
+    id: 'guest',
+    username: 'guest',
+    profileId: 'A',
+    kind: 'tv',
+    canRequest: false,
+    profile: {
+      id: 'A',
+      name: 'Guest',
+      color: 'blue',
+      language: null,
+      ageLimit: null,
+      hasPin: false,
+      posterRatings: [],
+      player: { autoNext: true, subtitleSize: 'm', subtitleBackground: 'box' },
+    },
+  }
+  const closing = deferred<void>()
+  mocks.remove.mockReturnValueOnce(closing.promise)
+  mocks.post
+    .mockResolvedValueOnce(ready('first'))
+    .mockResolvedValueOnce(ready('second'))
+  const scope = effectScope()
+  const player = scope.run(() => usePlayback({ mediaFileId: 'file' }))!
+  expect(await player.start()).toBe('ready')
+  expect(mocks.post.mock.lastCall?.[0]).not.toHaveProperty('addonSubtitles')
+
+  const switching = player.start({ audioStream: 1 })
+  expect(mocks.remove).toHaveBeenCalledWith('first')
+  expect(mocks.post).toHaveBeenCalledOnce()
+  closing.resolve()
+  expect(await switching).toBe('ready')
+  expect(mocks.post.mock.lastCall?.[0]).toMatchObject({
+    mediaFileId: 'file',
+    audioStream: 1,
+  })
+  expect(mocks.post.mock.lastCall?.[0]).not.toHaveProperty('addonSubtitles')
+  scope.stop()
+})
 
 const zeroPeers: TorrentStats = {
   activity: 'downloading',

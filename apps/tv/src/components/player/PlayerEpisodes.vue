@@ -2,6 +2,7 @@
 import type {
   Episode,
   EpisodeProgress,
+  LibraryFile,
   TitleSeason,
 } from '@torsher/api-client'
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
@@ -11,6 +12,7 @@ import { useCatalogLanguage } from '../../composables/useCatalogLanguage.ts'
 import { useHeldLoading } from '../../composables/useHeldLoading.ts'
 import { useResumeLabels } from '../../composables/useResumeLabels.ts'
 import { seenEpisodeKeys } from '../../lib/episodeActions.ts'
+import { libraryFileFor } from '../../lib/library.ts'
 import { loadSeason } from '../../composables/useTitleSections.ts'
 import { NATIVE_WHEEL_ATTRIBUTE, useFocus } from '../../focus/index.ts'
 import AppLoader from '../AppLoader.vue'
@@ -30,6 +32,7 @@ const props = defineProps<{
   episode: number
   /** Раздача, которую смотрят: в ней отмечаем, какие серии уже есть; у файла библиотеки её нет */
   torrentId?: string
+  onlyLibraryFiles?: LibraryFile[]
 }>()
 
 const emit = defineEmits<{
@@ -62,7 +65,15 @@ const aired = computed(
 )
 
 const visible = computed(() =>
-  episodes.value.filter(item => item.number <= aired.value),
+  episodes.value.filter(
+    item =>
+      item.number <= aired.value
+      && (!props.onlyLibraryFiles
+        || libraryFileFor(props.onlyLibraryFiles, {
+          season: selected.value,
+          episode: item.number,
+        })),
+  ),
 )
 
 function isCurrent(item: Episode) {

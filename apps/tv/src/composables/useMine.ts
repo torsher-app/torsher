@@ -360,10 +360,10 @@ export function useMineItems(
 }
 
 /** Расписание загружается вместе с «Моё» для счётчика в меню. */
-export function useSchedule() {
+export function useSchedule(enabled = () => true) {
   const language = useCatalogLanguage()
   const { data, status, error, retry, refresh } = useResource<ScheduleResponse>(
-    language,
+    computed(() => (enabled() ? language.value : undefined)),
     (current, signal) =>
       api.schedule.getSchedule({ language: current }, { signal }),
   )
@@ -373,6 +373,11 @@ export function useSchedule() {
     status,
     error,
     retry,
-    refresh: () => (status.value === 'ready' ? refresh() : retry()),
+    refresh: () =>
+      enabled()
+        ? status.value === 'ready'
+          ? refresh()
+          : retry()
+        : Promise.resolve(true),
   }
 }

@@ -18,6 +18,7 @@ import {
   buildPlaylist,
   getSession,
   SegmentTimeoutError,
+  stopSession,
   TranscodeFailedError,
 } from '../services/media/index.ts'
 import { sessionAccessible } from '../services/profiles/playbackAccess.ts'
@@ -54,15 +55,19 @@ export const hlsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/:id/main.m3u8',
     {
+      config: { guest: true },
       schema: { hide: true, params: hlsParams, querystring: streamQuery },
     },
     async (request, reply) => {
+      if (request.guestStreamId && request.guestStreamId !== request.params.id)
+        return reply.code(404).send({ message: 'Playback not found' })
       const session = getSession(request.params.id, streamSubjectOf(request))
       const hls = session?.hls
 
       if (
         !session
         || !sessionAccessible(session, request.profileId)
+        || (request.guest && !session.library)
         || !hls
         || !session.media?.duration
       ) {
@@ -87,6 +92,7 @@ export const hlsRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/:id/:segment',
     {
+      config: { guest: true },
       schema: {
         hide: true,
         params: hlsSegmentParams,
@@ -94,11 +100,18 @@ export const hlsRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
+      if (request.guestStreamId && request.guestStreamId !== request.params.id)
+        return reply.code(404).send({ message: 'Playback not found' })
       const session = getSession(request.params.id, streamSubjectOf(request))
       const hls = session?.hls
       const index = Number.parseInt(request.params.segment, 10)
 
-      if (!session || !sessionAccessible(session, request.profileId) || !hls) {
+      if (
+        !session
+        || !sessionAccessible(session, request.profileId)
+        || (request.guest && !session.library)
+        || !hls
+      ) {
         logUnknownSession(request, request.params.id)
         return reply.code(404).send({ message: 'Segment not found' })
       }
@@ -145,6 +158,8 @@ export const hlsRoutes: FastifyPluginAsyncZod = async (app) => {
         }
 
         if (err instanceof TranscodeFailedError) {
+          if (request.guest)
+            await stopSession(session.id, 'client')
           recordFailure(
             'playback',
             'transcode_failed',
@@ -161,10 +176,10 @@ export const hlsRoutes: FastifyPluginAsyncZod = async (app) => {
       }
 
       if (
-        session.addonMedia
+        (session.addonMedia || request.guest)
         && (getSession(session.id, streamSubjectOf(request)) !== session
           || !sessionAccessible(session, request.profileId)
-          || (request.deviceId
+          || ((request.deviceId || request.guest)
             && !viewerStillOnProfile(request, request.profileId)))
       ) {
         await file.close()

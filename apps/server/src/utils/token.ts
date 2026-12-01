@@ -35,6 +35,7 @@ export const TOKEN_TTL = {
   // Адрес потока для `<video>`: он сам не обновит сессию, а access-cookie
   // истекает посреди фильма. Срок — с запасом на длинный фильм с паузами
   stream: 12 * 60 * 60,
+  guest_stream: 6 * 60 * 60,
 } as const
 
 export type TokenPurpose = keyof typeof TOKEN_TTL

@@ -20,7 +20,7 @@ import {
 import { profileIdParams } from '../dto/profiles.ts'
 import { requireOwner } from '../middleware/auth.ts'
 import { cardOf, summariesOf } from '../services/mine/cards.ts'
-import { getProfile } from '../services/profiles/index.ts'
+import { getHouseholdProfile } from '../services/profiles/index.ts'
 import { parseCatalogId } from '../services/tmdb/mappers.ts'
 import {
   ImportFormatError,
@@ -76,7 +76,7 @@ export const profileImportRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      if (!getProfile(request.params.id))
+      if (!getHouseholdProfile(request.params.id))
         return reply.code(404).send(profileNotFound)
 
       const overview = overviewOf(request.params.id)
@@ -109,7 +109,7 @@ export const profileImportRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      if (!getProfile(request.params.id))
+      if (!getHouseholdProfile(request.params.id))
         return reply.code(404).send(profileNotFound)
 
       const files = request.body.files.map(file => ({
@@ -150,7 +150,7 @@ export const profileImportRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      if (!getProfile(request.params.id))
+      if (!getHouseholdProfile(request.params.id))
         return reply.code(404).send(profileNotFound)
 
       const { offset, limit, language } = request.query

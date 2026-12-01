@@ -22,6 +22,7 @@ import {
   ACCESS_TOKEN_COOKIE,
   config,
   DEVICE_TOKEN_COOKIE,
+  GUEST_TOKEN_COOKIE,
   PROFILE_COOKIE,
 } from '../config.ts'
 import { getDb, migrateDb } from '../db/index.ts'
@@ -472,6 +473,160 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
     expect(segment.rawPayload.length).toBeGreaterThan(1000)
     // Пакеты MPEG-TS начинаются с синхробайта
     expect(segment.rawPayload[0]).toBe(0x47)
+  })
+
+  it('binds guest direct and HLS URLs to their library session and releases the shared encoder on revoke', async () => {
+    const db = getDb()
+    const library = db
+      .insert(libraries)
+      .values({ name: 'Guest test videos', kind: 'video' })
+      .returning()
+      .get()
+    const folder = db
+      .insert(libraryFolders)
+      .values({ path: dir, libraryId: library.id })
+      .returning()
+      .get()
+    const media = db
+      .insert(mediaFiles)
+      .values({
+        folderId: folder.id,
+        relPath: 'Guest fixture.avi',
+        size: avi.length,
+        mtime: new Date(),
+        titleId: 'tmdb:movie:615',
+        matchStatus: 'matched',
+      })
+      .returning()
+      .get()
+    writeFileSync(join(dir, media.relPath), avi)
+
+    async function signInGuest(username: string) {
+      const invitation = await app.inject({
+        method: 'POST',
+        url: '/api/guests/invitations',
+        cookies: owner,
+        payload: {
+          libraryIds: [library.id],
+          ageLimit: null,
+          canRequest: false,
+        },
+      })
+      expect(invitation.statusCode).toBe(201)
+      const signedIn = await app.inject({
+        method: 'POST',
+        url: '/api/guests/invitations/accept',
+        payload: {
+          token: invitation.json().token,
+          username,
+          password: 'fixture-password',
+        },
+      })
+      expect(signedIn.statusCode).toBe(200)
+      return {
+        [GUEST_TOKEN_COOKIE]: signedIn.cookies.find(
+          cookie => cookie.name === GUEST_TOKEN_COOKIE,
+        )!.value,
+      }
+    }
+    const first = await signInGuest('Guest encoder one')
+    const second = await signInGuest('Guest encoder two')
+    const encoded = await start(
+      { mediaFileId: media.id, device: chrome },
+      first,
+    )
+    expect(encoded).toMatchObject({
+      status: 'ready',
+      mode: 'hls',
+      externalUrl: null,
+    })
+    expect(encoded.transcode.video).toBeTruthy()
+
+    const blocked = await app.inject({
+      method: 'POST',
+      url: '/api/playback',
+      cookies: second,
+      payload: { mediaFileId: media.id, device: chrome },
+    })
+    expect(blocked.statusCode, blocked.body).toBe(429)
+    expect(blocked.json().message).toBe('guest_transcode_busy')
+
+    const direct = await start(
+      { mediaFileId: media.id, title: { id: 'tmdb:movie:615' } },
+      second,
+    )
+    expect(direct).toMatchObject({
+      status: 'ready',
+      mode: 'direct',
+      externalUrl: null,
+    })
+    expect(
+      (
+        await app.inject({
+          url: direct.streamUrl,
+          headers: { range: 'bytes=0-31' },
+        })
+      ).statusCode,
+    ).toBe(206)
+    expect(
+      (await app.inject({ method: 'HEAD', url: direct.streamUrl })).statusCode,
+    ).toBe(200)
+    expect(
+      (
+        await app.inject({
+          url: direct.streamUrl.replace(direct.sessionId, encoded.sessionId),
+        })
+      ).statusCode,
+    ).toBe(404)
+
+    const playlist = await app.inject({ url: encoded.streamUrl })
+    expect(playlist.statusCode, playlist.body).toBe(200)
+    const path = playlist.body
+      .split('\n')
+      .find(line => line.startsWith('0.ts?'))!
+    const segment = `/api/hls/${encoded.sessionId}/${path}`
+    const streamed = await app.inject({ url: segment })
+    expect(streamed.statusCode).toBe(200)
+    expect(streamed.rawPayload[0]).toBe(0x47)
+
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/api/guests/signout',
+          cookies: first,
+        })
+      ).statusCode,
+    ).toBe(200)
+    expect((await app.inject({ url: segment })).statusCode).toBe(401)
+    await vi.waitFor(
+      async () => {
+        const resumed = await app.inject({
+          method: 'POST',
+          url: '/api/playback',
+          cookies: second,
+          payload: { mediaFileId: media.id, device: chrome },
+        })
+        expect(resumed.statusCode, resumed.body).toBe(200)
+        await app.inject({
+          method: 'DELETE',
+          url: `/api/playback/${resumed.json().sessionId}`,
+          cookies: second,
+        })
+      },
+      { timeout: 3000 },
+    )
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/playback/${direct.sessionId}`,
+      cookies: second,
+    })
+    await app.inject({
+      method: 'POST',
+      url: '/api/guests/signout',
+      cookies: second,
+    })
+    expect((await app.inject({ url: direct.streamUrl })).statusCode).toBe(401)
   })
 
   it('uses the effective HLS duration in both playback state and playlist', async () => {
