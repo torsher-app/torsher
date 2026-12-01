@@ -1,3 +1,5 @@
+import { config } from '../../config.ts'
+import { findGuestBinding } from '../guests/index.ts'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { getDb } from '../../db/index.ts'
@@ -86,7 +88,23 @@ function authorizedJellyfinDevice(request: FastifyRequest) {
   return device
 }
 
+function authorizedJellyfinGuest(request: FastifyRequest) {
+  const token = config.guestJellyfinEnabled ? facadeToken(request) : undefined
+  const guest
+    = token && /^[\w-]{43}$/.test(token)
+      ? findGuestBinding({ token })
+      : undefined
+  return guest?.kind === 'jellyfin' ? guest : undefined
+}
+
 export function jellyfinStillOnProfile(request: FastifyRequest) {
+  if (request.guest) {
+    const active = authorizedJellyfinGuest(request)
+    return (
+      active?.sessionId === request.guest.sessionId
+      && active.profileId === request.profileId
+    )
+  }
   const device = authorizedJellyfinDevice(request)
   return (
     !!device
@@ -99,6 +117,14 @@ export async function requireJellyfin(
   request: FastifyRequest,
   reply: FastifyReply,
 ) {
+  const guest = authorizedJellyfinGuest(request)
+  if (guest) {
+    request.guest = guest
+    request.deviceId = guest.sessionId
+    request.profileId = guest.profileId
+    request.profileSelected = true
+    return
+  }
   const device = authorizedJellyfinDevice(request)
   if (!device)
     return reply.code(401).send({ message: 'Unauthorized' })

@@ -142,8 +142,12 @@ const tmdbResponses = {
 }
 
 /** Сезоны сериала с числом вышедших серий; у фильма и без TMDB — undefined */
-async function airedSeasons(titleId: string, language: string) {
-  const details = await getTitle(titleId, language)
+async function airedSeasons(
+  titleId: string,
+  language: string,
+  includeTracker = true,
+) {
+  const details = await getTitle(titleId, language, includeTracker)
 
   return details?.seasons?.map(season => ({
     number: season.number,
@@ -452,6 +456,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/:id/progress',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getTitleProgress',
         tags: ['Titles'],
@@ -489,14 +494,15 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
           : resume?.season && resume.episode
             ? { season: resume.season, episode: resume.episode }
             : undefined
-      const continuation = target
-        ? await continuationFor(
-            request.profileId,
-            id,
-            target,
-            diagnosticContext(request),
-          )
-        : undefined
+      const continuation
+        = !request.guest && target
+          ? await continuationFor(
+              request.profileId,
+              id,
+              target,
+              diagnosticContext(request),
+            )
+          : undefined
       if (
         resume?.next
         && !resume.addonHttp
@@ -507,7 +513,8 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
       ) {
         resume.file = continuation.preferredTorrent
       }
-      const lastSource = last ? await historySource(last) : null
+      const lastSource
+        = last && !request.guest ? await historySource(last) : null
       if (!viewerStillOnProfile(request, profileId))
         return reply.code(409).send({ kind: 'profileChanged' })
       if (!titleAllowedCached(profileId, id))
@@ -529,6 +536,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
                   ? continuation
                   : undefined,
               ...visibleResumeSource(request.profileId, resume),
+              ...(request.guest && { file: null, addonHttp: undefined }),
             }
           : null,
         last: last
@@ -552,16 +560,17 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
           }),
         ),
         seenEpisodes: seenEpisodesOf(profileId, id),
-        seasonReleases: seasonReleases(
-          request.profileId,
-          request.params.id,
-        ).map(release => ({
-          season: release.season,
-          torrentId: release.torrent.id,
-          quality: release.quality ?? null,
-          voice: release.voice ?? null,
-          episodes: release.episodes,
-        })),
+        seasonReleases: request.guest
+          ? []
+          : seasonReleases(request.profileId, request.params.id).map(
+              release => ({
+                season: release.season,
+                torrentId: release.torrent.id,
+                quality: release.quality ?? null,
+                voice: release.voice ?? null,
+                episodes: release.episodes,
+              }),
+            ),
       }
     },
   )
@@ -569,6 +578,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/:id/up-next',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getTitleUpNext',
         tags: ['Titles'],
@@ -592,7 +602,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
       const context = diagnosticContext(request)
       try {
         const skipped = episodeSkips()
-        const seasons = await airedSeasons(id, language)
+        const seasons = await airedSeasons(id, language, !request.guest)
         const next = nextEpisodeFor(
           request.profileId,
           id,
@@ -626,7 +636,9 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
           return { next: null }
 
         const episode = (
-          await getSeason(id, next.season, language).catch(() => undefined)
+          await getSeason(id, next.season, language, !request.guest).catch(
+            () => undefined,
+          )
         )?.episodes.find(item => item.number === next.episode)
 
         return {
@@ -636,13 +648,14 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
             still:
               episode?.still
               ?? localTitleImage(request.profileId, id, next.season, next.episode),
-            file: torrentId
-              ? episodeFileIn(torrentId, {
-                  profileId: request.profileId,
-                  titleId: id,
-                  ...next,
-                })
-              : null,
+            file:
+              torrentId && !request.guest
+                ? episodeFileIn(torrentId, {
+                    profileId: request.profileId,
+                    titleId: id,
+                    ...next,
+                  })
+                : null,
           },
         }
       }
@@ -761,6 +774,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/:id/library',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getTitleLibrary',
         tags: ['Titles'],
@@ -792,7 +806,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
 
       return {
         downloadedFile:
-          target && ref.type === 'tv' && !files.length
+          !request.guest && target && ref.type === 'tv' && !files.length
             ? await downloadedEpisode(id, target.season, target.episode)
             : undefined,
         files: files.map(file => ({
@@ -970,6 +984,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
   app.put(
     '/:id/watched',
     {
+      config: { guest: true },
       schema: {
         operationId: 'putTitleWatched',
         tags: ['Titles'],
@@ -1022,6 +1037,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/:id/mine',
     {
+      config: { guest: true },
       schema: {
         operationId: 'getTitleMine',
         tags: ['Titles'],
@@ -1045,6 +1061,7 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
   app.patch(
     '/:id/mine',
     {
+      config: { guest: true },
       schema: {
         operationId: 'patchTitleMine',
         tags: ['Titles'],

@@ -470,6 +470,9 @@ export function errorKeyOf(input: {
 }) {
   const { error } = input
 
+  if (error === 'guestTranscodeBusy')
+    return 'guest.transcodeBusy'
+
   if (error === 'engine')
     return `player.errors.engine.${input.engineKind ?? 'starting'}`
 

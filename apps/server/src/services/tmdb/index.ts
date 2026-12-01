@@ -323,13 +323,15 @@ export async function getTitleSummary(
 export async function getTitle(
   id: string,
   language: string,
+  includeTracker = true,
 ): Promise<TitleDetails | undefined> {
   const ref = parseCatalogId(id)
 
   if (!ref)
     return undefined
 
-  const { details, imdbId } = withTracker(await loadTitle(ref, language))
+  const title = await loadTitle(ref, language)
+  const { details, imdbId } = includeTracker ? withTracker(title) : title
 
   if (!details.overview && language !== FALLBACK_LANGUAGE) {
     try {
@@ -558,11 +560,15 @@ export async function getSeason(
   id: string,
   number: number,
   language: string,
+  includeTracker = true,
 ): Promise<SeasonDetails | undefined> {
   const ref = parseCatalogId(id)
 
   if (ref?.type !== 'tv')
     return undefined
+
+  if (!includeTracker)
+    return tmdbSeason(ref.tmdbId, number, language)
 
   const tracker = trackerEpisodesOf(id).filter(
     item => item.season === number,

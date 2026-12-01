@@ -18,6 +18,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api } from '../api.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import {
   mutateTitleMine,
   patchTitleMine,
@@ -79,7 +80,8 @@ async function load(item: ActionTarget) {
   download.value = undefined
   personal.value = undefined
   void loadPersonal(item.id, token)
-  void loadDownload(item.id, token, viewer)
+  if (!guestSession.value)
+    void loadDownload(item.id, token, viewer)
 
   try {
     const fresh = await api.titles.getTitleMine(item.id, {
@@ -385,7 +387,7 @@ const keepOptions = computed<PanelOption[]>(() => {
 const redownloadOptions = computed<PanelOption[]>(() => {
   const redownload = target.value?.redownload
 
-  if (!redownload)
+  if (guestSession.value || !redownload)
     return []
 
   return [
@@ -431,7 +433,7 @@ function openTitle() {
 
 const cycleOptions = computed<PanelOption[]>(() => {
   const item = target.value
-  if (!item)
+  if (guestSession.value || !item)
     return []
   const choices: PanelOption[] = []
   const state = personal.value?.continuation ?? item.continuation?.state
@@ -574,12 +576,16 @@ const mainOptions = computed<PanelOption[]>(() => {
       selected: false,
       detail: rating ? t('rating.own', { n: rating }) : '›',
     },
-    {
-      id: 'collections',
-      label: t('actions.collections'),
-      selected: false,
-      detail: '›',
-    },
+    ...(!guestSession.value
+      ? [
+          {
+            id: 'collections',
+            label: t('actions.collections'),
+            selected: false,
+            detail: '›',
+          },
+        ]
+      : []),
     {
       id: 'dropped',
       label: t('actions.dropped'),
@@ -595,7 +601,15 @@ const mainOptions = computed<PanelOption[]>(() => {
       selected: false,
       disabled: !personal.value,
     },
-    { id: 'logWatch', label: t('mine.personal.logWatch'), selected: false },
+    ...(!guestSession.value
+      ? [
+          {
+            id: 'logWatch',
+            label: t('mine.personal.logWatch'),
+            selected: false,
+          },
+        ]
+      : []),
     ...(personalError.value
       ? [
           {

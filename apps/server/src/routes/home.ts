@@ -4,6 +4,8 @@ import { diagnosticContext } from '../services/diagnostics/index.ts'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { messageResponse } from '../dto/common.ts'
 import { continueRow, homeQuery, homeResponse } from '../dto/home.ts'
+import { playableMediaFile } from '../services/library/folders.ts'
+import type { ContinueRow } from '../dto/home.ts'
 import { minePersonalError } from '../dto/minePersonal.ts'
 import {
   canManageLibrary,
@@ -23,10 +25,31 @@ import { getHomeRows, TmdbError } from '../services/tmdb/index.ts'
 import { sendTmdbError } from './catalog.ts'
 import { allowedTitleIds, hasAgeLimit } from '../services/profiles/access.ts'
 
+function libraryContinue(row: ContinueRow, profileId: string): ContinueRow {
+  return {
+    ...row,
+    items: row.items.flatMap((item) => {
+      if (!item.mediaFileId || !playableMediaFile(item.mediaFileId, profileId))
+        return []
+      return [
+        {
+          ...item,
+          file: null,
+          addonHttp: undefined,
+          continuation: undefined,
+          followNewEpisode: undefined,
+          followUpdate: undefined,
+        },
+      ]
+    }),
+  }
+}
+
 export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getHome',
@@ -47,9 +70,14 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
         = request.query
       const { profileId } = request
       const current = () =>
-        !personalContinue
-        || (!!expectedProfileId
-          && viewerStillOnProfile(request, expectedProfileId))
+        request.guest
+          ? viewerStillOnProfile(
+              request,
+              expectedProfileId ?? request.profileId,
+            )
+          : !personalContinue
+            || (!!expectedProfileId
+              && viewerStillOnProfile(request, expectedProfileId))
       if (!current())
         return reply.code(409).send({ kind: 'profileChanged' })
       // «Продолжить» и личные ряды (только на главной) собираются вместе с TMDB
@@ -59,10 +87,12 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
           mode === 'library' ? [] : getHomeRows(mode, language),
           getContinueRow(
             profileId,
-            mode,
+            request.guest ? 'library' : mode,
             language,
             diagnosticContext(request),
             !!personalContinue,
+          ).then(row =>
+            request.guest ? libraryContinue(row, profileId) : row,
           ),
           unmatchedHomeRow(
             mode,
@@ -70,7 +100,9 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
             canManageLibrary(request) && !hasAgeLimit(profileId),
           ),
           libraryHomeRows(mode, language, profileId),
-          mode === 'all' ? personalHomeRows(profileId, language) : [],
+          mode === 'all' && !request.guest
+            ? personalHomeRows(profileId, language)
+            : [],
         ])
       // Личные намерения выше свежих добавлений; подборки — после библиотеки.
       const personalRows
@@ -99,9 +131,10 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
 
       if (!current())
         return reply.code(409).send({ kind: 'profileChanged' })
-      const hasSources = hasSearchableIndexers()
-      const addonStreams = hasAddonStreams()
-      const addonCatalogs = mode !== 'library' && hasAddonCatalogs()
+      const hasSources = !request.guest && hasSearchableIndexers()
+      const addonStreams = !request.guest && hasAddonStreams()
+      const addonCatalogs
+        = !request.guest && mode !== 'library' && hasAddonCatalogs()
 
       if (catalog.status === 'fulfilled') {
         const allowed = await allowedTitleIds(
@@ -153,6 +186,7 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/continue',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getHomeContinue',
@@ -170,22 +204,27 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
       const { mode, language, personalContinue, expectedProfileId }
         = request.query
       const current = () =>
-        !personalContinue
-        || (!!expectedProfileId
-          && viewerStillOnProfile(request, expectedProfileId))
+        request.guest
+          ? viewerStillOnProfile(
+              request,
+              expectedProfileId ?? request.profileId,
+            )
+          : !personalContinue
+            || (!!expectedProfileId
+              && viewerStillOnProfile(request, expectedProfileId))
       if (!current())
         return reply.code(409).send({ kind: 'profileChanged' })
 
       const row = await getContinueRow(
         request.profileId,
-        mode,
+        request.guest ? 'library' : mode,
         language,
         diagnosticContext(request),
         !!personalContinue,
       )
       if (!current())
         return reply.code(409).send({ kind: 'profileChanged' })
-      return row
+      return request.guest ? libraryContinue(row, request.profileId) : row
     },
   )
 }

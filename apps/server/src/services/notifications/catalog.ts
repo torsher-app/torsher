@@ -16,6 +16,7 @@ export function groupOf(
       return 'problems'
     case 'update_available':
       return 'updates'
+    case 'guest_request_created':
     case 'download_completed':
       return 'downloads'
     case 'device_paired':

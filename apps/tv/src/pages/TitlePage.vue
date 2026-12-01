@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getErrorBody, getErrorStatus } from '@torsher/api-client'
 import { seenEpisodeKeys } from '../lib/episodeActions.ts'
 import { goBack } from '../lib/navigation.ts'
 import type {
@@ -43,6 +44,7 @@ import { useCatalogLanguage } from '../composables/useCatalogLanguage.ts'
 import { useCatalogTitle } from '../composables/useCatalogTitle.ts'
 import { useTitleMeta } from '../composables/useTitleMeta.ts'
 import { api } from '../api.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import { useSourceLabels } from '../composables/useSourceLabels.ts'
 import {
   forgetSeasons,
@@ -104,7 +106,7 @@ import {
   seasonAired,
 } from '../lib/titleInfo.ts'
 
-const props = defineProps<{ id: string }>()
+const props = defineProps<{ id: string, initialSeason?: string }>()
 
 const MAX_GENRES = 3
 // Пролёт пультом по чипам не запрашивает каждый сезон: ждём, пока фокус остановится
@@ -294,7 +296,7 @@ const {
   refreshFollow,
   save: saveFollow,
   stop: stopFollow,
-} = useTitleFollow(id)
+} = useTitleFollow(id, () => !guestSession.value)
 const followTexts = useFollowTexts()
 
 const { libraryFiles, libraryStatus, refreshLibrary } = useTitleLibrary(id)
@@ -314,7 +316,7 @@ const resume = computed(() => progress.value?.resume ?? null)
 const initialSeasonSelection = useInitialSeason(
   seasons,
   progressStatus,
-  () => resume.value?.season,
+  () => Number(props.initialSeason) || resume.value?.season,
   (number) => {
     clearTimeout(seasonTimer)
     selectedSeason.value = number
@@ -346,7 +348,12 @@ const episodeActions = useEpisodeActions(
   id,
   selectedSeason,
   progress,
-  () => progressStatus.value !== 'loading',
+  () =>
+    progressStatus.value !== 'loading'
+    && (!guestSession.value || libraryStatus.value === 'ready'),
+  (season, episode) =>
+    !guestSession.value
+    || !!libraryFileFor(libraryFiles.value, { season, episode }),
 )
 const episodeContext = episodeActions.context
 const usenetTarget = ref<{ season?: number, episode?: number }>()
@@ -1123,7 +1130,11 @@ useTitleChanges(
 
 // «Скачать фильм / сезон»: лучшая раздача по профилю и озвучке, закачка
 // целиком в библиотеку. Состояние — живое, пока качается и экран на виду
-const { download, refreshDownload } = useTitleDownload(id, () => active.value)
+const { download, refreshDownload } = useTitleDownload(
+  id,
+  () => active.value,
+  () => !guestSession.value,
+)
 
 // Вернулись на карточку (из «Источников», плеера) — состояние свежее
 let shownBefore = false
@@ -1334,6 +1345,97 @@ const offer = computed(() =>
     slot: slot.value.kind,
   }),
 )
+const followToast = ref('')
+const requestBusy = ref(false)
+const showGuestRequest = computed(() => {
+  const target = title.value
+  if (
+    !guestSession.value?.canRequest
+    || !target
+    || libraryStatus.value !== 'ready'
+  ) {
+    return false
+  }
+  if (!isSeries.value)
+    return libraryFiles.value.length === 0
+
+  const selected = selectedSeason.value
+  const season = currentSeason.value
+  if (
+    !selected
+    || !season
+    || seasonStatus.value !== 'ready'
+    || !episodes.value.length
+  ) {
+    return false
+  }
+  if (
+    episodesLoading.value
+    || new Set(episodes.value.map(item => item.number)).size
+    !== season.episodeCount
+  ) {
+    return false
+  }
+  const ended = target.status === 'ended' || target.status === 'canceled'
+  const hasLaterSeason
+    = (target.nextEpisode?.season ?? 0) > selected
+      || seasons.value.some(
+        item => item.number > selected && item.airedEpisodeCount > 0,
+      )
+  if (!ended && !hasLaterSeason)
+    return false
+  const today = new Date().toISOString().slice(0, 10)
+  if (
+    episodes.value.some(
+      item => item.number < 1 || !item.airDate || item.airDate > today,
+    )
+  ) {
+    return false
+  }
+  return episodes.value.some(
+    item =>
+      !libraryFileFor(libraryFiles.value, {
+        season: selected,
+        episode: item.number,
+      }),
+  )
+})
+
+async function requestTitle() {
+  if (requestBusy.value || !showGuestRequest.value)
+    return
+  requestBusy.value = true
+  try {
+    const result = await api.guestRequests.postGuestRequest({
+      titleId: props.id,
+      season: isSeries.value ? selectedSeason.value : undefined,
+      language: language.value,
+    })
+    const state = result.available
+      ? 'guest.available'
+      : result.state === 'approved'
+        ? 'guest.inProgress'
+        : 'guest.pending'
+    followToast.value = t(state)
+  }
+  catch (err) {
+    const problem = await getErrorBody<{ message: string }>(err)
+    if (problem?.message === 'request_already_available') {
+      followToast.value = t('guest.available')
+      void refreshLibrary()
+    }
+    else {
+      followToast.value = t(
+        getErrorStatus(err) === 429
+          ? 'guest.requestLimit'
+          : 'state.unknown.title',
+      )
+    }
+  }
+  finally {
+    requestBusy.value = false
+  }
+}
 const showDownload = computed(
   () => slot.value.kind !== 'none' && offer.value.download,
 )
@@ -1380,7 +1482,6 @@ const followPanelView = computed(() => {
 })
 const followPanel = ref(false)
 const followButton = ref<ComponentPublicInstance>()
-const followToast = ref('')
 
 // Состояния серий и локальные превью могли измениться, даже без слежения.
 function refreshSeasonStates() {
@@ -1751,7 +1852,7 @@ onBeforeUnmount(() => {
               @click="onDownload"
             />
             <ActionButton
-              v-if="title.hasUsenetSources && !isSeries"
+              v-if="!guestSession && title.hasUsenetSources && !isSeries"
               ref="usenetButton"
               v-focusable
               icon="download"
@@ -1770,6 +1871,17 @@ onBeforeUnmount(() => {
               class="title__secondary title__follow"
               :aria-pressed="followed"
               @click="onFollow"
+            />
+            <ActionButton
+              v-if="showGuestRequest"
+              v-focusable
+              icon="plus"
+              :label="
+                t(isSeries ? 'guest.requestSeason' : 'guest.requestMovie')
+              "
+              :aria-disabled="requestBusy"
+              class="title__secondary"
+              @click="requestTitle"
             />
             <!-- Остальное — значки: название кнопки в фокусе подписано под ней
                  отдельным слоем, ряд при смене фокуса не двигается -->

@@ -31,6 +31,9 @@ import { ACCESS_TOKEN_COOKIE, config, DEVICE_TOKEN_COOKIE } from '../config.ts'
 import { getDb, migrateDb } from '../db/index.ts'
 import {
   devices,
+  guestAccounts,
+  guestMediaRequests,
+  guestRequestRuns,
   mediaFiles,
   metaCache,
   profiles,
@@ -45,6 +48,8 @@ import {
   getMediaFile,
   syncLibrary,
 } from '../services/library/index.ts'
+import { managedFolder } from '../services/library/files.ts'
+import { forgetLibraryPasses } from '../services/library/linker.ts'
 import { linkDeps } from '../services/library/link.ts'
 import { installLogger } from '../services/logs/index.ts'
 import { signToken } from '../utils/token.ts'
@@ -327,6 +332,98 @@ describe('связыватель', () => {
     // Повторный проход ничего не дублирует
     await syncLibrary()
     expect(rows()).toHaveLength(1)
+  })
+
+  it('retains the approved placement boundary of a completed guest full pack after a rescan', async () => {
+    const db = getDb()
+    const titleId = 'tmdb:tv:1396'
+    const torrent = await seed(
+      'Example Show S01-S02',
+      [
+        { path: 'Example.Show.S01E01.mkv', size: 4000 },
+        { path: 'Example.Show.S02E01.mkv', size: 4000 },
+      ],
+      { titleId, fullDownload: true, selectedFiles: [0] },
+    )
+    const folder = managedFolder()
+    const profile = db
+      .insert(profiles)
+      .values({ name: 'Guest pack profile', color: 'rose' })
+      .returning()
+      .get()
+    const guest = db
+      .insert(guestAccounts)
+      .values({
+        username: 'Guest pack',
+        usernameKey: 'guest pack',
+        passwordHash: 'fixture',
+        profileId: profile.id,
+        createdAt: new Date(),
+      })
+      .returning()
+      .get()
+    const request = db
+      .insert(guestMediaRequests)
+      .values({
+        accountId: guest.id,
+        titleId,
+        title: 'Example Show',
+        season: 1,
+        episodes: [1],
+        state: 'approved',
+        createdAt: new Date(),
+      })
+      .returning()
+      .get()
+    const run = db
+      .insert(guestRequestRuns)
+      .values({
+        id: randomUUID(),
+        managed: true,
+        titleId,
+        season: 1,
+        requestId: request.id,
+        torrentId: torrent.id,
+        infoHash: torrent.infoHash,
+        files: [0],
+        maxBytes: 8000,
+        folderId: folder.id,
+        folderPath: folder.path,
+        state: 'running',
+      })
+      .returning()
+      .get()
+
+    progress = [4000, 4000]
+    selected = [0, 1] // The engine needs the whole package, the owner chose only file 0.
+    try {
+      await syncLibrary()
+      expect(rows().map(row => [row.fileIndex, row.linkMode])).toEqual([
+        [0, 'hardlink'],
+      ])
+      db.update(guestRequestRuns)
+        .set({ state: 'finished' })
+        .where(eq(guestRequestRuns.id, run.id))
+        .run()
+      forgetLibraryPasses()
+      await syncLibrary()
+      expect(rows().map(row => row.fileIndex)).toEqual([0])
+
+      db.update(torrents)
+        .set({ selectedFiles: [0, 1] })
+        .where(eq(torrents.id, torrent.id))
+        .run()
+      await syncLibrary()
+      expect(
+        rows()
+          .map(row => row.fileIndex)
+          .sort(),
+      ).toEqual([0, 1])
+    }
+    finally {
+      db.delete(guestAccounts).where(eq(guestAccounts.id, guest.id)).run()
+      db.delete(profiles).where(eq(profiles.id, profile.id)).run()
+    }
   })
 
   it('недокачанный файл и раздача без тайтла в библиотеку не попадают', async () => {

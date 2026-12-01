@@ -6203,6 +6203,385 @@ export interface ScheduleResponseInput {
   recent: ScheduleItemInput[];
 }
 
+export interface GuestRequestInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id: string;
+  titleId: string;
+  title: string;
+  season: number | null;
+  episodes: number[];
+  availableEpisodes: number[];
+  state: "pending" | "approved" | "declined" | "cancelled" | "fulfilled";
+  available: boolean;
+  /**
+   * @format date-time
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  createdAt: string;
+  account?: string;
+  hasExistingDownload?: boolean;
+  problem?: "space" | "review" | "manual";
+}
+
+export interface PlayerSettingsInput {
+  autoNext: boolean;
+  subtitleSize: "s" | "m" | "l";
+  subtitleBackground: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface UpdatePlayerSettingsInput {
+  autoNext?: boolean;
+  subtitleSize?: "s" | "m" | "l";
+  subtitleBackground?: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface ProfileInput {
+  id: string;
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language: "ru_RU" | "en_US" | null;
+  hasPin: boolean;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  posterRatings: ("tmdb" | "imdb")[];
+  player: PlayerSettingsInput;
+}
+
+export interface ProfileListInput {
+  items: ProfileInput[];
+  currentId: string;
+  selected: boolean;
+}
+
+export interface CreateProfileInput {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface UpdateProfileInput {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name?: string;
+  color?:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+}
+
+export interface SetProfilePinInput {
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SelectProfileInput {
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface ProfileMoveConflictInput {
+  kind: "personalMoveConflict";
+  reason: "originTitle" | "originEpisode" | "cycleIdentity";
+}
+
+export interface PinErrorResponseInput {
+  message: string;
+  kind: "wrong_pin" | "locked";
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  attemptsLeft: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  retryAfter: number | null;
+}
+
+export interface GuestPolicyInput {
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestAccountInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  active: boolean;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestInvitationInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  status: "pending" | "accepted" | "expired" | "revoked";
+  expiresAt: string;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestListInput {
+  accounts: GuestAccountInput[];
+  invitations: GuestInvitationInput[];
+}
+
+export interface GuestResetLinkInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+}
+
+export interface GuestInvitationLinkInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+}
+
+export interface GuestInvitationAcceptInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 2
+   * @maxLength 64
+   * @pattern ^\P{Cc}+$
+   */
+  username: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestResetAcceptInput {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestCredentialsInput {
+  /** @maxLength 256 */
+  username: string;
+  /** @maxLength 1024 */
+  password: string;
+}
+
+export interface GuestMeInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  profile: ProfileInput;
+  canRequest: boolean;
+  kind: "browser" | "tv" | "jellyfin";
+}
+
+export interface GuestDeviceInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  kind: "browser" | "tv" | "jellyfin";
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
+export interface GuestDevicesInput {
+  devices: GuestDeviceInput[];
+}
+
+export interface GuestPairingStartInput {
+  code: string;
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+  expiresAt: string;
+}
+
+export interface GuestPairingConfirmInput {
+  /**
+   * @minLength 1
+   * @maxLength 32
+   */
+  code: string;
+}
+
+export interface GuestPairingSecretInput {
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+}
+
+export interface GuestPairingClaimInput {
+  status: "pending" | "paired";
+}
+
+export interface TitleCollectionRefInput {
+  id: string;
+  name: string;
+  contains: boolean;
+}
+
+export interface TitleMineInput {
+  watchlist: boolean;
+  favorite: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating: number | null;
+  status: "watching" | "waiting" | "watched" | "dropped" | null;
+  collections: TitleCollectionRefInput[];
+}
+
+export interface UpdateTitleMineInput {
+  watchlist?: boolean;
+  favorite?: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating?: number | null;
+  dropped?: boolean;
+}
+
+export interface MineSectionInput {
+  id:
+    | "continue"
+    | "watchlist"
+    | "favorites"
+    | "ratings"
+    | "collection"
+    | "watched"
+    | "dropped";
+  collectionId?: string;
+  name?: string;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  count: number;
+}
+
+export interface MineResponseInput {
+  sections: MineSectionInput[];
+}
+
+export interface MineItemsInput {
+  items: CardInput[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
+export interface HistoryEntryInput {
+  title: CardInput;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  season: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  episode: number | null;
+  position: number;
+  duration: number | null;
+  watched: boolean;
+  watchedAt: string;
+}
+
+export interface ProfileHistoryInput {
+  items: HistoryEntryInput[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
 export interface SubtitleProviderStatusInput {
   kind: "ready" | "auth" | "unavailable" | "quota";
   /**
@@ -7006,93 +7385,6 @@ export interface WatchStateInput {
   updatedAt: string;
   accepted?: boolean;
   rejection?: "stale" | "viewingConflict";
-}
-
-export interface TitleCollectionRefInput {
-  id: string;
-  name: string;
-  contains: boolean;
-}
-
-export interface TitleMineInput {
-  watchlist: boolean;
-  favorite: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating: number | null;
-  status: "watching" | "waiting" | "watched" | "dropped" | null;
-  collections: TitleCollectionRefInput[];
-}
-
-export interface UpdateTitleMineInput {
-  watchlist?: boolean;
-  favorite?: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating?: number | null;
-  dropped?: boolean;
-}
-
-export interface MineSectionInput {
-  id:
-    | "continue"
-    | "watchlist"
-    | "favorites"
-    | "ratings"
-    | "collection"
-    | "watched"
-    | "dropped";
-  collectionId?: string;
-  name?: string;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  count: number;
-}
-
-export interface MineResponseInput {
-  sections: MineSectionInput[];
-}
-
-export interface MineItemsInput {
-  items: CardInput[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
-}
-
-export interface HistoryEntryInput {
-  title: CardInput;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  season: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  episode: number | null;
-  position: number;
-  duration: number | null;
-  watched: boolean;
-  watchedAt: string;
-}
-
-export interface ProfileHistoryInput {
-  items: HistoryEntryInput[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
 }
 
 export interface MinePersonalErrorInput {
@@ -8749,6 +9041,7 @@ export interface NotificationItemInput {
     | "download_completed"
     | "maintenance_completed"
     | "device_paired"
+    | "guest_request_created"
     | "channel_failing"
     | "follow_downloaded"
     | "follow_ready"
@@ -9361,121 +9654,6 @@ export interface MatchImportRowInput {
 export interface HistoryMatchConflictInput {
   kind: "historyMatchConflict";
   reason: "titleKind" | "sourceIdentity";
-}
-
-export interface PlayerSettingsInput {
-  autoNext: boolean;
-  subtitleSize: "s" | "m" | "l";
-  subtitleBackground: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface UpdatePlayerSettingsInput {
-  autoNext?: boolean;
-  subtitleSize?: "s" | "m" | "l";
-  subtitleBackground?: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface ProfileInput {
-  id: string;
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language: "ru_RU" | "en_US" | null;
-  hasPin: boolean;
-  ageLimit: 6 | 12 | 16 | 18 | null;
-  posterRatings: ("tmdb" | "imdb")[];
-  player: PlayerSettingsInput;
-}
-
-export interface ProfileListInput {
-  items: ProfileInput[];
-  currentId: string;
-  selected: boolean;
-}
-
-export interface CreateProfileInput {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface UpdateProfileInput {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name?: string;
-  color?:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-}
-
-export interface SetProfilePinInput {
-  /** @pattern ^\d{4}$ */
-  pin: string;
-}
-
-export interface SelectProfileInput {
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface ProfileMoveConflictInput {
-  kind: "personalMoveConflict";
-  reason: "originTitle" | "originEpisode" | "cycleIdentity";
-}
-
-export interface PinErrorResponseInput {
-  message: string;
-  kind: "wrong_pin" | "locked";
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  attemptsLeft: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  retryAfter: number | null;
 }
 
 export interface JellyfinImportErrorInput {
@@ -17394,6 +17572,385 @@ export interface ScheduleResponse {
   recent: ScheduleItem[];
 }
 
+export interface GuestRequest {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id: string;
+  titleId: string;
+  title: string;
+  season: number | null;
+  episodes: number[];
+  availableEpisodes: number[];
+  state: "pending" | "approved" | "declined" | "cancelled" | "fulfilled";
+  available: boolean;
+  /**
+   * @format date-time
+   * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+   */
+  createdAt: string;
+  account?: string;
+  hasExistingDownload?: boolean;
+  problem?: "space" | "review" | "manual";
+}
+
+export interface PlayerSettings {
+  autoNext: boolean;
+  subtitleSize: "s" | "m" | "l";
+  subtitleBackground: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface UpdatePlayerSettings {
+  autoNext?: boolean;
+  subtitleSize?: "s" | "m" | "l";
+  subtitleBackground?: "none" | "shadow" | "box";
+  subtitlePosition?: "default" | "higher";
+  subtitleColor?: "default" | "dimmed";
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language: "ru_RU" | "en_US" | null;
+  hasPin: boolean;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  posterRatings: ("tmdb" | "imdb")[];
+  player: PlayerSettings;
+}
+
+export interface ProfileList {
+  items: Profile[];
+  currentId: string;
+  selected: boolean;
+}
+
+export interface CreateProfile {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name: string;
+  color:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface UpdateProfile {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name?: string;
+  color?:
+    | "violet"
+    | "green"
+    | "orange"
+    | "blue"
+    | "rose"
+    | "teal"
+    | "amber"
+    | "slate";
+  language?: "ru_RU" | "en_US" | null;
+  ageLimit?: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 10 */
+  posterRatings?: ("tmdb" | "imdb")[];
+}
+
+export interface SetProfilePin {
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SelectProfile {
+  /** @pattern ^\d{4}$ */
+  pin?: string;
+}
+
+export interface ProfileMoveConflict {
+  kind: "personalMoveConflict";
+  reason: "originTitle" | "originEpisode" | "cycleIdentity";
+}
+
+export interface PinErrorResponse {
+  message: string;
+  kind: "wrong_pin" | "locked";
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  attemptsLeft: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  retryAfter: number | null;
+}
+
+export interface GuestPolicy {
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestAccount {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  active: boolean;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestInvitation {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  status: "pending" | "accepted" | "expired" | "revoked";
+  expiresAt: string;
+  createdAt: string;
+  ageLimit: 6 | 12 | 16 | 18 | null;
+  /** @maxItems 100 */
+  libraryIds: string[];
+  canRequest: boolean;
+}
+
+export interface GuestList {
+  accounts: GuestAccount[];
+  invitations: GuestInvitation[];
+}
+
+export interface GuestResetLink {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+}
+
+export interface GuestInvitationLink {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  expiresAt: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+}
+
+export interface GuestInvitationAccept {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 2
+   * @maxLength 64
+   * @pattern ^\P{Cc}+$
+   */
+  username: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestResetAccept {
+  /** @pattern ^[\w-]{43}$ */
+  token: string;
+  /**
+   * @minLength 8
+   * @maxLength 1024
+   */
+  password: string;
+}
+
+export interface GuestCredentials {
+  /** @maxLength 256 */
+  username: string;
+  /** @maxLength 1024 */
+  password: string;
+}
+
+export interface GuestMe {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  profileId: string;
+  profile: Profile;
+  canRequest: boolean;
+  kind: "browser" | "tv" | "jellyfin";
+}
+
+export interface GuestDevice {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  id: string;
+  kind: "browser" | "tv" | "jellyfin";
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
+export interface GuestDevices {
+  devices: GuestDevice[];
+}
+
+export interface GuestPairingStart {
+  code: string;
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+  expiresAt: string;
+}
+
+export interface GuestPairingConfirm {
+  /**
+   * @minLength 1
+   * @maxLength 32
+   */
+  code: string;
+}
+
+export interface GuestPairingSecret {
+  /** @pattern ^[\w-]{43}$ */
+  secret: string;
+}
+
+export interface GuestPairingClaim {
+  status: "pending" | "paired";
+}
+
+export interface TitleCollectionRef {
+  id: string;
+  name: string;
+  contains: boolean;
+}
+
+export interface TitleMine {
+  watchlist: boolean;
+  favorite: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating: number | null;
+  status: "watching" | "waiting" | "watched" | "dropped" | null;
+  collections: TitleCollectionRef[];
+}
+
+export interface UpdateTitleMine {
+  watchlist?: boolean;
+  favorite?: boolean;
+  /**
+   * @min 1
+   * @max 10
+   */
+  rating?: number | null;
+  dropped?: boolean;
+}
+
+export interface MineSection {
+  id:
+    | "continue"
+    | "watchlist"
+    | "favorites"
+    | "ratings"
+    | "collection"
+    | "watched"
+    | "dropped";
+  collectionId?: string;
+  name?: string;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  count: number;
+}
+
+export interface MineResponse {
+  sections: MineSection[];
+}
+
+export interface MineItems {
+  items: Card[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
+export interface HistoryEntry {
+  title: Card;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  season: number | null;
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  episode: number | null;
+  position: number;
+  duration: number | null;
+  watched: boolean;
+  watchedAt: string;
+}
+
+export interface ProfileHistory {
+  items: HistoryEntry[];
+  /**
+   * @min -9007199254740991
+   * @max 9007199254740991
+   */
+  total: number;
+}
+
 export interface SubtitleProviderStatus {
   kind: "ready" | "auth" | "unavailable" | "quota";
   /**
@@ -18197,93 +18754,6 @@ export interface WatchState {
   updatedAt: string;
   accepted?: boolean;
   rejection?: "stale" | "viewingConflict";
-}
-
-export interface TitleCollectionRef {
-  id: string;
-  name: string;
-  contains: boolean;
-}
-
-export interface TitleMine {
-  watchlist: boolean;
-  favorite: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating: number | null;
-  status: "watching" | "waiting" | "watched" | "dropped" | null;
-  collections: TitleCollectionRef[];
-}
-
-export interface UpdateTitleMine {
-  watchlist?: boolean;
-  favorite?: boolean;
-  /**
-   * @min 1
-   * @max 10
-   */
-  rating?: number | null;
-  dropped?: boolean;
-}
-
-export interface MineSection {
-  id:
-    | "continue"
-    | "watchlist"
-    | "favorites"
-    | "ratings"
-    | "collection"
-    | "watched"
-    | "dropped";
-  collectionId?: string;
-  name?: string;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  count: number;
-}
-
-export interface MineResponse {
-  sections: MineSection[];
-}
-
-export interface MineItems {
-  items: Card[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
-}
-
-export interface HistoryEntry {
-  title: Card;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  season: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  episode: number | null;
-  position: number;
-  duration: number | null;
-  watched: boolean;
-  watchedAt: string;
-}
-
-export interface ProfileHistory {
-  items: HistoryEntry[];
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  total: number;
 }
 
 export interface MinePersonalError {
@@ -19940,6 +20410,7 @@ export interface NotificationItem {
     | "download_completed"
     | "maintenance_completed"
     | "device_paired"
+    | "guest_request_created"
     | "channel_failing"
     | "follow_downloaded"
     | "follow_ready"
@@ -20552,121 +21023,6 @@ export interface MatchImportRow {
 export interface HistoryMatchConflict {
   kind: "historyMatchConflict";
   reason: "titleKind" | "sourceIdentity";
-}
-
-export interface PlayerSettings {
-  autoNext: boolean;
-  subtitleSize: "s" | "m" | "l";
-  subtitleBackground: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface UpdatePlayerSettings {
-  autoNext?: boolean;
-  subtitleSize?: "s" | "m" | "l";
-  subtitleBackground?: "none" | "shadow" | "box";
-  subtitlePosition?: "default" | "higher";
-  subtitleColor?: "default" | "dimmed";
-}
-
-export interface Profile {
-  id: string;
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language: "ru_RU" | "en_US" | null;
-  hasPin: boolean;
-  ageLimit: 6 | 12 | 16 | 18 | null;
-  posterRatings: ("tmdb" | "imdb")[];
-  player: PlayerSettings;
-}
-
-export interface ProfileList {
-  items: Profile[];
-  currentId: string;
-  selected: boolean;
-}
-
-export interface CreateProfile {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name: string;
-  color:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface UpdateProfile {
-  /**
-   * @minLength 1
-   * @maxLength 40
-   */
-  name?: string;
-  color?:
-    | "violet"
-    | "green"
-    | "orange"
-    | "blue"
-    | "rose"
-    | "teal"
-    | "amber"
-    | "slate";
-  language?: "ru_RU" | "en_US" | null;
-  ageLimit?: 6 | 12 | 16 | 18 | null;
-  /** @maxItems 10 */
-  posterRatings?: ("tmdb" | "imdb")[];
-}
-
-export interface SetProfilePin {
-  /** @pattern ^\d{4}$ */
-  pin: string;
-}
-
-export interface SelectProfile {
-  /** @pattern ^\d{4}$ */
-  pin?: string;
-}
-
-export interface ProfileMoveConflict {
-  kind: "personalMoveConflict";
-  reason: "originTitle" | "originEpisode" | "cycleIdentity";
-}
-
-export interface PinErrorResponse {
-  message: string;
-  kind: "wrong_pin" | "locked";
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  attemptsLeft: number | null;
-  /**
-   * @min -9007199254740991
-   * @max 9007199254740991
-   */
-  retryAfter: number | null;
 }
 
 export interface JellyfinImportError {
@@ -22512,6 +22868,22 @@ export type TestNotificationChannelDraftError =
 
 export type FindTelegramChatsError = MessageResponse;
 
+export type GetMyGuestRequestsError = MessageResponse;
+
+export type PostGuestRequestError = MessageResponse;
+
+export type DeleteMyGuestRequestError = MessageResponse;
+
+export type GetGuestRequestsError = MessageResponse;
+
+export type DeclineGuestRequestError = MessageResponse;
+
+export type ObserveGuestDownloadError = MessageResponse;
+
+export type PreviewGuestRequestDownloadError = MessageResponse;
+
+export type StartGuestRequestDownloadError = MessageResponse;
+
 export type PostAuthSignupError = MessageResponse;
 
 export type PostAuthSigninError = MessageResponse | TooManyAttemptsResponse;
@@ -22525,6 +22897,50 @@ export type PutUsersMePasswordError =
 
 export type PutUsersMeUsernameError =
   MessageResponse | WrongPasswordResponse | TooManyAttemptsResponse;
+
+export type GetGuestsError = MessageResponse | TooManyAttemptsResponse;
+
+export type PostGuestInvitationError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type DeleteGuestInvitationError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type PutGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type DisableGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type ResetGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type GetGuestDevicesError = MessageResponse | TooManyAttemptsResponse;
+
+export type RevokeGuestSessionsError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type DeleteGuestDeviceError = MessageResponse | TooManyAttemptsResponse;
+
+export type AcceptGuestInvitationError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type AcceptGuestResetError = MessageResponse | TooManyAttemptsResponse;
+
+export type SigninGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type GetGuestMeError = MessageResponse | TooManyAttemptsResponse;
+
+export type SignoutGuestError = MessageResponse | TooManyAttemptsResponse;
+
+export type GetMyGuestDevicesError = MessageResponse | TooManyAttemptsResponse;
+
+export type DeleteMyGuestDeviceError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type StartGuestPairingError = MessageResponse | TooManyAttemptsResponse;
+
+export type ConfirmGuestPairingError =
+  MessageResponse | TooManyAttemptsResponse;
+
+export type ClaimGuestPairingError = MessageResponse | TooManyAttemptsResponse;
 
 export type GetCatalogSearchError = MessageResponse;
 
@@ -23916,6 +24332,217 @@ export class Api<
         ...params,
       }),
   };
+  guestRequests = {
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name GetMyGuestRequests
+     * @request GET:/api/guest-requests
+     */
+    getMyGuestRequests: (params: RequestParams = {}) =>
+      this.request<
+        {
+          items: GuestRequest[];
+        },
+        GetMyGuestRequestsError
+      >({
+        path: `/api/guest-requests`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name PostGuestRequest
+     * @request POST:/api/guest-requests
+     */
+    postGuestRequest: (
+      data: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        titleId: string;
+        /**
+         * @min 1
+         * @max 9999
+         */
+        season?: number;
+        /**
+         * @default "en-US"
+         * @pattern ^[a-z]{2}-[A-Z]{2}$
+         */
+        language?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestRequest, PostGuestRequestError>({
+        path: `/api/guest-requests`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name DeleteMyGuestRequest
+     * @request DELETE:/api/guest-requests/{id}
+     */
+    deleteMyGuestRequest: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteMyGuestRequestError>({
+        path: `/api/guest-requests/${id}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name GetGuestRequests
+     * @request GET:/api/guest-requests/owner
+     */
+    getGuestRequests: (params: RequestParams = {}) =>
+      this.request<
+        {
+          items: GuestRequest[];
+        },
+        GetGuestRequestsError
+      >({
+        path: `/api/guest-requests/owner`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name DeclineGuestRequest
+     * @request POST:/api/guest-requests/owner/{id}/decline
+     */
+    declineGuestRequest: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeclineGuestRequestError>({
+        path: `/api/guest-requests/owner/${id}/decline`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name ObserveGuestDownload
+     * @request POST:/api/guest-requests/owner/{id}/observe
+     */
+    observeGuestDownload: (id: string, params: RequestParams = {}) =>
+      this.request<GuestRequest, ObserveGuestDownloadError>({
+        path: `/api/guest-requests/owner/${id}/observe`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name PreviewGuestRequestDownload
+     * @request POST:/api/guest-requests/owner/{id}/preview
+     */
+    previewGuestRequestDownload: (
+      id: string,
+      data: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        torrentId: string;
+        /**
+         * @maxItems 500
+         * @minItems 1
+         */
+        files: number[];
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          /**
+           * @min 0
+           * @max 9007199254740991
+           */
+          maxBytes: number;
+          folderId: string;
+          folderPath: string;
+          fullDownload: boolean;
+          targetRevision: string;
+        },
+        PreviewGuestRequestDownloadError
+      >({
+        path: `/api/guest-requests/owner/${id}/preview`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags GuestRequests
+     * @name StartGuestRequestDownload
+     * @request POST:/api/guest-requests/owner/{id}/start
+     */
+    startGuestRequestDownload: (
+      id: string,
+      data: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        torrentId: string;
+        /**
+         * @maxItems 500
+         * @minItems 1
+         */
+        files: number[];
+        /**
+         * @min 0
+         * @max 9007199254740991
+         */
+        maxBytes: number;
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        folderId: string;
+        /** @pattern ^[a-f0-9]{64}$ */
+        targetRevision: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestRequest, StartGuestRequestDownloadError>({
+        path: `/api/guest-requests/owner/${id}/start`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
   auth = {
     /**
      * No description
@@ -24046,6 +24673,326 @@ export class Api<
       this.request<MeResponse, PutUsersMeUsernameError>({
         path: `/api/users/me/username`,
         method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  guests = {
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetGuests
+     * @request GET:/api/guests
+     */
+    getGuests: (params: RequestParams = {}) =>
+      this.request<GuestList, GetGuestsError>({
+        path: `/api/guests`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name PostGuestInvitation
+     * @request POST:/api/guests/invitations
+     */
+    postGuestInvitation: (data: GuestPolicyInput, params: RequestParams = {}) =>
+      this.request<GuestInvitationLink, PostGuestInvitationError>({
+        path: `/api/guests/invitations`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DeleteGuestInvitation
+     * @request DELETE:/api/guests/invitations/{id}
+     */
+    deleteGuestInvitation: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteGuestInvitationError>({
+        path: `/api/guests/invitations/${id}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name PutGuest
+     * @request PUT:/api/guests/{id}
+     */
+    putGuest: (
+      id: string,
+      data: GuestPolicyInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestAccount, PutGuestError>({
+        path: `/api/guests/${id}`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DisableGuest
+     * @request POST:/api/guests/{id}/disable
+     */
+    disableGuest: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DisableGuestError>({
+        path: `/api/guests/${id}/disable`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name ResetGuest
+     * @request POST:/api/guests/{id}/reset
+     */
+    resetGuest: (id: string, params: RequestParams = {}) =>
+      this.request<GuestResetLink, ResetGuestError>({
+        path: `/api/guests/${id}/reset`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetGuestDevices
+     * @request GET:/api/guests/{id}/devices
+     */
+    getGuestDevices: (id: string, params: RequestParams = {}) =>
+      this.request<GuestDevices, GetGuestDevicesError>({
+        path: `/api/guests/${id}/devices`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name RevokeGuestSessions
+     * @request DELETE:/api/guests/{id}/devices
+     */
+    revokeGuestSessions: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, RevokeGuestSessionsError>({
+        path: `/api/guests/${id}/devices`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DeleteGuestDevice
+     * @request DELETE:/api/guests/{id}/devices/{deviceId}
+     */
+    deleteGuestDevice: (
+      id: string,
+      deviceId: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, DeleteGuestDeviceError>({
+        path: `/api/guests/${id}/devices/${deviceId}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name AcceptGuestInvitation
+     * @request POST:/api/guests/invitations/accept
+     */
+    acceptGuestInvitation: (
+      data: GuestInvitationAcceptInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestMe, AcceptGuestInvitationError>({
+        path: `/api/guests/invitations/accept`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name AcceptGuestReset
+     * @request POST:/api/guests/reset/accept
+     */
+    acceptGuestReset: (
+      data: GuestResetAcceptInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestMe, AcceptGuestResetError>({
+        path: `/api/guests/reset/accept`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name SigninGuest
+     * @request POST:/api/guests/signin
+     */
+    signinGuest: (data: GuestCredentialsInput, params: RequestParams = {}) =>
+      this.request<GuestMe, SigninGuestError>({
+        path: `/api/guests/signin`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetGuestMe
+     * @request GET:/api/guests/me
+     */
+    getGuestMe: (params: RequestParams = {}) =>
+      this.request<GuestMe, GetGuestMeError>({
+        path: `/api/guests/me`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name SignoutGuest
+     * @request POST:/api/guests/signout
+     */
+    signoutGuest: (params: RequestParams = {}) =>
+      this.request<MessageResponse, SignoutGuestError>({
+        path: `/api/guests/signout`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name GetMyGuestDevices
+     * @request GET:/api/guests/me/devices
+     */
+    getMyGuestDevices: (params: RequestParams = {}) =>
+      this.request<GuestDevices, GetMyGuestDevicesError>({
+        path: `/api/guests/me/devices`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name DeleteMyGuestDevice
+     * @request DELETE:/api/guests/me/devices/{deviceId}
+     */
+    deleteMyGuestDevice: (deviceId: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteMyGuestDeviceError>({
+        path: `/api/guests/me/devices/${deviceId}`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name StartGuestPairing
+     * @request POST:/api/guests/pairing
+     */
+    startGuestPairing: (params: RequestParams = {}) =>
+      this.request<GuestPairingStart, StartGuestPairingError>({
+        path: `/api/guests/pairing`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name ConfirmGuestPairing
+     * @request POST:/api/guests/pairing/confirm
+     */
+    confirmGuestPairing: (
+      data: GuestPairingConfirmInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, ConfirmGuestPairingError>({
+        path: `/api/guests/pairing/confirm`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name ClaimGuestPairing
+     * @request POST:/api/guests/pairing/claim
+     */
+    claimGuestPairing: (
+      data: GuestPairingSecretInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<GuestPairingClaim, ClaimGuestPairingError>({
+        path: `/api/guests/pairing/claim`,
+        method: "POST",
         body: data,
         type: ContentType.Json,
         format: "json",

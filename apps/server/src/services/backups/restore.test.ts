@@ -251,6 +251,57 @@ describe('восстановление', () => {
     restored.close()
   })
 
+  it('восстановление сохраняет гостевой профиль и отзывает его сохранённый доступ', async () => {
+    const { dbPath, backups, paths } = server()
+    const backup = await backupOf(MIGRATIONS_DIR, backups, (db) => {
+      db.exec(`
+        INSERT INTO profiles (id, name, color, poster_rating, created_at)
+        VALUES ('private-profile', 'Guest', 'violet', '["tmdb"]', 1);
+        INSERT INTO guest_accounts
+          (id, username, username_key, password_hash, profile_id, active, version, can_request, created_at)
+        VALUES ('guest', 'Guest', 'guest', 'hash', 'private-profile', 1, 4, 1, 1);
+        INSERT INTO guest_sessions (id, account_id, version, kind, token_hash, created_at, expires_at)
+        VALUES ('session', 'guest', 4, 'browser', 'session-hash', 1, 9999999999999);
+        INSERT INTO guest_pairings (secret_hash, code, expires_at, account_id, profile_id, browser_session_id, version)
+        VALUES ('pairing-hash', 'ABCDEF', 9999999999999, 'guest', 'private-profile', 'session', 4);
+        INSERT INTO guest_invitations (id, kind, token_hash, account_id, created_at, expires_at)
+        VALUES ('reset', 'reset', 'reset-hash', 'guest', 1, 9999999999999);
+      `)
+    })
+
+    await request(backup, paths)
+    expect(await applyPendingRestore(paths)).toMatchObject({ applied: true })
+
+    const restored = new Database(dbPath, { readonly: true })
+    try {
+      expect(
+        restored
+          .prepare(
+            'SELECT active, version, profile_id, can_request FROM guest_accounts',
+          )
+          .get(),
+      ).toEqual({
+        active: 0,
+        version: 5,
+        profile_id: 'private-profile',
+        can_request: 1,
+      })
+      expect(
+        restored
+          .prepare('SELECT name FROM profiles WHERE id = ?')
+          .get('private-profile'),
+      ).toEqual({ name: 'Guest' })
+      expect(count(restored, 'guest_sessions')).toBe(0)
+      expect(count(restored, 'guest_pairings')).toBe(0)
+      expect(
+        restored.prepare('SELECT revoked_at FROM guest_invitations').get(),
+      ).toEqual({ revoked_at: expect.any(Number) })
+    }
+    finally {
+      restored.close()
+    }
+  })
+
   it('старая копия на новой схеме: миграции догоняют, данные и аккаунт на месте', async () => {
     const { dbPath, backups, paths } = server()
     const old = migrationsBefore(OLD_COUNT)

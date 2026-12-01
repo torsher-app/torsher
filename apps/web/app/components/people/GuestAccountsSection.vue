@@ -1,0 +1,300 @@
+<script setup lang="ts">
+import type {
+  GuestAccount,
+  GuestDevice,
+  GuestList,
+  Library,
+} from '@torsher/api-client'
+import { toast } from 'vue-sonner'
+import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import ListGroup from '~/components/ListGroup.vue'
+import { copyText } from '~/lib/clipboard'
+import { formatDateTime } from '~/lib/format'
+import { api } from '~/services/api'
+import GuestPolicyDialog from './GuestPolicyDialog.vue'
+import GuestRequestsSection from './GuestRequestsSection.vue'
+
+const { t, locale } = useI18n()
+const { tvUrl } = useRuntimeConfig().public
+const guests = shallowRef<GuestList>()
+const libraries = shallowRef<Library[]>([])
+const editing = ref<GuestAccount>()
+const policyOpen = ref(false)
+const resetMode = ref(false)
+const failure = ref(false)
+const pending = ref(false)
+const link = ref('')
+const linkLabel = ref('guest.copyLink')
+const origin = ref('')
+const devicesFor = ref<GuestAccount>()
+const devices = shallowRef<GuestDevice[]>([])
+const revoke = ref<GuestAccount>()
+
+const invitationStates = {
+  pending: 'guest.invitePending',
+  expired: 'guest.inviteExpired',
+  revoked: 'guest.accessRevoked',
+} as const
+
+async function load() {
+  failure.value = false
+  try {
+    const [accounts, available] = await Promise.all([
+      withErrorMode('silent', () => api.guests.getGuests()),
+      withErrorMode('silent', () => api.libraries.getLibraries()),
+    ])
+    guests.value = accounts
+    libraries.value = available.items
+  }
+  catch {
+    failure.value = true
+  }
+}
+
+function edit(account?: GuestAccount) {
+  resetMode.value = false
+  editing.value = account
+  policyOpen.value = true
+}
+
+function onInvite(url: string, host: string, kind: 'invite' | 'reset') {
+  link.value = url
+  linkLabel.value = kind === 'reset' ? 'guest.resetLink' : 'guest.copyLink'
+  origin.value = host
+}
+
+async function copy() {
+  try {
+    await copyText(link.value)
+    toast.success(t('guest.linkCopied'))
+  }
+  catch {
+    toast.error(t('state.unknown.title'))
+  }
+}
+
+async function refreshDevices(account: GuestAccount) {
+  const result = await withErrorMode('silent', () =>
+    api.guests.getGuestDevices(account.id))
+  if (devicesFor.value?.id === account.id)
+    devices.value = result.devices
+}
+
+async function perform(action: () => Promise<unknown>) {
+  pending.value = true
+  try {
+    await action()
+  }
+  catch {
+    toast.error(t('state.unknown.title'))
+  }
+  finally {
+    pending.value = false
+  }
+}
+
+function passwordReset(account: GuestAccount) {
+  editing.value = account
+  resetMode.value = true
+  policyOpen.value = true
+}
+
+function disable(account: GuestAccount) {
+  return perform(async () => {
+    await withErrorMode('silent', () => api.guests.disableGuest(account.id))
+    revoke.value = undefined
+    await load()
+  })
+}
+
+function revokeDevice(account: GuestAccount, device: GuestDevice) {
+  return perform(async () => {
+    await withErrorMode('silent', () =>
+      api.guests.deleteGuestDevice(account.id, device.id))
+    await refreshDevices(account)
+  })
+}
+
+function revokeInvitation(id: string) {
+  return perform(async () => {
+    await withErrorMode('silent', () => api.guests.deleteGuestInvitation(id))
+    link.value = ''
+    await load()
+  })
+}
+
+function showDevices(account: GuestAccount) {
+  if (devicesFor.value?.id === account.id) {
+    devicesFor.value = undefined
+    return
+  }
+  devices.value = []
+  devicesFor.value = account
+  void perform(() => refreshDevices(account))
+}
+
+onMounted(() => {
+  origin.value = new URL(tvUrl, window.location.href).origin
+  void load()
+})
+</script>
+
+<template>
+  <section :aria-label="t('guest.group')">
+    <ListGroup :title="t('guest.group')">
+      <template #actions>
+        <Button
+          variant="ghost"
+          size="sm"
+          class="h-7"
+          :disabled="!guests"
+          @click="edit()"
+        >
+          {{ t("guest.invite") }}
+        </Button>
+      </template>
+    </ListGroup>
+    <div
+      v-if="failure"
+      class="flex items-center gap-3 border-b px-4 py-3"
+      role="alert"
+    >
+      <span>{{ t("state.unknown.title") }}</span>
+      <Button variant="outline" size="sm" @click="load">
+        {{ t("panel.common.retry") }}
+      </Button>
+    </div>
+    <div v-if="link" class="flex flex-wrap items-end gap-2 border-b px-4 py-3">
+      <div class="grid min-w-0 flex-1 gap-2">
+        <Label for="guest-share-link">{{ t(linkLabel) }}</Label>
+        <Input id="guest-share-link" :model-value="link" readonly />
+      </div>
+      <Button variant="outline" size="sm" @click="copy">
+        {{ t("guest.copyLink") }}
+      </Button>
+      <Button variant="ghost" size="sm" @click="link = ''">
+        {{ t("panel.common.close") }}
+      </Button>
+    </div>
+    <ul v-if="guests">
+      <li
+        v-for="account in guests.accounts"
+        :key="account.id"
+        class="border-b px-4 py-3"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <strong class="mr-auto break-all">{{ account.username }}</strong>
+          <span v-if="!account.active" class="text-muted-foreground">{{
+            t("guest.accessRevoked")
+          }}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            :disabled="pending"
+            @click="edit(account)"
+          >
+            {{ t("panel.people.profiles.edit") }}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            :disabled="pending"
+            @click="showDevices(account)"
+          >
+            {{ t("panel.people.devices.group") }}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            :disabled="pending"
+            @click="passwordReset(account)"
+          >
+            {{ t("guest.resetPassword") }}
+          </Button>
+          <Button
+            v-if="account.active"
+            variant="outline"
+            size="sm"
+            :disabled="pending"
+            @click="revoke = account"
+          >
+            {{ t("guest.revokeAccess") }}
+          </Button>
+        </div>
+        <div v-if="revoke?.id === account.id" class="mt-3 flex flex-wrap gap-2">
+          <Button
+            variant="destructive"
+            size="sm"
+            :disabled="pending"
+            @click="disable(account)"
+          >
+            {{ t("guest.revokeAccess") }}
+          </Button>
+          <Button variant="ghost" size="sm" @click="revoke = undefined">
+            {{ t("panel.common.cancel") }}
+          </Button>
+        </div>
+        <ul v-if="devicesFor?.id === account.id" class="mt-3 grid gap-2">
+          <li
+            v-for="device in devices"
+            :key="device.id"
+            class="flex flex-wrap items-center gap-3"
+          >
+            <span>{{ t(`panel.people.devices.types.${device.kind}`) }}</span>
+            <time :datetime="device.createdAt">{{
+              formatDateTime(device.createdAt, locale)
+            }}</time>
+            <Button
+              variant="ghost"
+              size="sm"
+              :disabled="pending"
+              @click="revokeDevice(account, device)"
+            >
+              {{ t("panel.people.devices.revoke") }}
+            </Button>
+          </li>
+        </ul>
+      </li>
+      <li
+        v-for="invitation in guests.invitations.filter(
+          (item) => item.status !== 'accepted',
+        )"
+        :key="invitation.id"
+        class="flex flex-wrap items-center gap-3 border-b px-4 py-3"
+      >
+        <span>{{
+          t(
+            invitationStates[
+              invitation.status as keyof typeof invitationStates
+            ],
+          )
+        }}</span>
+        <time :datetime="invitation.expiresAt">{{
+          formatDateTime(invitation.expiresAt, locale)
+        }}</time>
+        <Button
+          v-if="invitation.status === 'pending'"
+          variant="outline"
+          size="sm"
+          :disabled="pending"
+          @click="revokeInvitation(invitation.id)"
+        >
+          {{ t("guest.revokeInvitation") }}
+        </Button>
+      </li>
+    </ul>
+    <GuestPolicyDialog
+      v-model:open="policyOpen"
+      :account="editing"
+      :reset="resetMode"
+      :libraries="libraries"
+      :origin="origin"
+      @saved="load"
+      @invite="onInvite"
+    />
+  </section>
+  <GuestRequestsSection />
+</template>

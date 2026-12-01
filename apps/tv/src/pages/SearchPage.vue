@@ -26,6 +26,7 @@ import { useStackScroll } from '../composables/useStackScroll.ts'
 import { useTrending } from '../composables/useTrending.ts'
 import { useFocus } from '../focus/index.ts'
 import { returnedBack } from '../lib/navigation.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import { addRecent, loadRecent, saveRecent } from '../lib/recentSearches.ts'
 import { stackOffset } from '../lib/rowStack.ts'
 import { noteReleaseOutcome, setReleaseTitle } from '../releaseMatch.ts'
@@ -53,7 +54,7 @@ const { t } = useI18n()
 const router = useRouter()
 const focus = useFocus()
 const query = ref('')
-const recent = ref(loadRecent())
+const recent = ref(guestSession.value ? [] : loadRecent())
 const isPick = computed(() => !!props.pick)
 const releaseTexts = useReleaseTexts()
 const pickToast = ref('')
@@ -194,7 +195,8 @@ function pickRecent(text: string) {
 function rememberQuery() {
   if (hasQuery.value && !isEmpty.value && !isPick.value) {
     recent.value = addRecent(recent.value, query.value)
-    saveRecent(recent.value)
+    if (!guestSession.value)
+      saveRecent(recent.value)
   }
 }
 

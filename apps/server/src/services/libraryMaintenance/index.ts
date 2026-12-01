@@ -1,3 +1,4 @@
+import { getHouseholdProfile } from '../profiles/index.ts'
 import { isVideoFile } from '../torrents/media.ts'
 import { getTorrentSettings } from '../torrents/settings.ts'
 import {
@@ -75,6 +76,7 @@ export function maintenanceConfig(titleId: string) {
     .select({ id: profiles.id, name: profiles.name })
     .from(profiles)
     .all()
+    .filter(row => getHouseholdProfile(row.id))
   const local = titleId === DEFAULT_RULE ? undefined : titlePolicy(titleId)
   const inherited = titleId !== DEFAULT_RULE && (!local || local.inherits)
   const row = local && !local.inherits ? local : defaultPolicy()
@@ -105,6 +107,7 @@ export function validRule(titleId: string, rule: Rule) {
     .select({ id: profiles.id })
     .from(profiles)
     .all()
+    .filter(row => getHouseholdProfile(row.id))
     .map(row => row.id)
   return (
     (!titleId.startsWith('tmdb:movie:') || rule.keepLast === null)
@@ -226,6 +229,7 @@ export function maintenanceStatus() {
       .select({ id: profiles.id })
       .from(profiles)
       .all()
+      .filter(row => getHouseholdProfile(row.id))
       .map(profile => profile.id),
   )
   const rules = db
@@ -539,7 +543,7 @@ export async function previewMaintenance(
       rosterChanged: options.rosterChanged ?? config.rule.rosterChanged,
       profiles: config.profiles.map(row => row.id),
       favorite: !!db
-        .select()
+        .select({ profileId: profileTitles.profileId })
         .from(profileTitles)
         .where(
           and(
@@ -547,7 +551,8 @@ export async function previewMaintenance(
             isNotNull(profileTitles.favoriteAt),
           ),
         )
-        .get(),
+        .all()
+        .some(row => getHouseholdProfile(row.profileId)),
       followState:
         db.select().from(follows).where(eq(follows.titleId, titleId)).get()?.state ?? null,
       available: (
@@ -594,11 +599,13 @@ export async function previewMaintenance(
           .from(cyclePlaybackFacts)
           .where(eq(cyclePlaybackFacts.titleId, titleId))
           .all(),
-      ].map(row => ({
-        ...row,
-        watchedAt: row.watchedAt?.getTime() ?? null,
-        lastPlayedAt: row.lastPlayedAt?.getTime() ?? null,
-      })),
+      ]
+        .filter(row => getHouseholdProfile(row.profileId))
+        .map(row => ({
+          ...row,
+          watchedAt: row.watchedAt?.getTime() ?? null,
+          lastPlayedAt: row.lastPlayedAt?.getTime() ?? null,
+        })),
       groups,
     }),
     executorAvailable: executorAvailable(),

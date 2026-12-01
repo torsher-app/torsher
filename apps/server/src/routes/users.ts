@@ -18,6 +18,7 @@ import {
   passwordConfirmLimiter,
   updatePassword,
   updateUsername,
+  UsernameTakenError,
 } from '../services/users/index.ts'
 import { hashPassword, verifyPassword } from '../utils/password.ts'
 import { setSession } from './sessionCookies.ts'
@@ -153,6 +154,7 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
           200: meResponse,
           401: messageResponse,
           403: wrongPasswordResponse,
+          409: messageResponse,
           429: tooManyAttemptsResponse,
         },
       },
@@ -170,12 +172,17 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
       if (!user)
         return reply.code(403).send(WRONG_PASSWORD)
 
-      const updated = updateUsername(user.id, request.body.username)
-
-      setSession(reply, updated)
-      logFor('auth').info({ userId: user.id }, 'Username changed')
-
-      return toMeResponse(updated)
+      try {
+        const updated = updateUsername(user.id, request.body.username)
+        setSession(reply, updated)
+        logFor('auth').info({ userId: user.id }, 'Username changed')
+        return toMeResponse(updated)
+      }
+      catch (error) {
+        if (error instanceof UsernameTakenError)
+          return reply.code(409).send({ message: error.message })
+        throw error
+      }
     },
   )
 }

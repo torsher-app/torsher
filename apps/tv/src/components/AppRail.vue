@@ -18,6 +18,8 @@ export type RailItemId
     | 'catalog'
     | 'mine'
     | 'library'
+    | 'guestDevices'
+    | 'guestRequests'
     | 'settings'
     | 'about'
 
@@ -57,16 +59,37 @@ const main = computed<RailItem[]>(() => [
   },
 ])
 
-// Внизу, под профилем: настройки этого устройства и «О программе»
-const bottom = computed<RailItem[]>(() => [
-  {
-    id: 'settings',
-    icon: 'settings',
-    label: t('nav.settings'),
-    path: '/settings',
-  },
-  { id: 'about', icon: 'about', label: t('common.about'), path: '/about' },
-])
+// Внизу — действия аккаунта и сведения о витрине
+const bottom = computed<RailItem[]>(() => {
+  const actions: RailItem[] = session.guest
+    ? [
+        {
+          id: 'guestRequests',
+          icon: 'mine',
+          label: t('guest.myRequests'),
+          path: '/guest/requests',
+        },
+        {
+          id: 'guestDevices',
+          icon: 'settings',
+          label: t('panel.people.devices.group'),
+          path: '/guest/devices',
+        },
+      ]
+    : [
+        {
+          id: 'settings',
+          icon: 'settings',
+          label: t('nav.settings'),
+          path: '/settings',
+        },
+      ]
+
+  return [
+    ...actions,
+    { id: 'about', icon: 'about', label: t('common.about'), path: '/about' },
+  ]
+})
 
 // Разделы переключаются заменой записи, как вкладки: история не копится, и
 // Back с любого раздела ведёт на главную, а не по кругу через прошлые разделы.
@@ -174,7 +197,7 @@ onBeforeUnmount(stopFocus)
       <div class="rail__spacer" />
       <!-- «Сменить профиль»: аватар и имя зрителя, OK — экран выбора -->
       <button
-        v-if="session.profile"
+        v-if="session.profile && !session.guest"
         v-focusable
         class="rail__item"
         type="button"

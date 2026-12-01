@@ -56,3 +56,9 @@ In <Ui k="panel.nav.people" />, open the device's menu under <Ui k="panel.people
 ## Next
 
 [Watching](/docs/watch/showcase): the showcase and the remote.
+
+## Connect a guest TV
+
+On the TV connection screen, select <Ui k="guest.guestTvSetup" /> to display a code. On a phone or computer, sign in to the showcase as the guest and open <Ui k="guest.connectTv" /> from <Ui k="panel.people.devices.group" />. Enter the code from the TV. Both devices need to reach the same Torsher server. With VPN access, the TV needs a network route through that VPN as well.
+
+Once the TV is connected, the guest's personal profile opens and uses the same progress as their browser. You can disconnect the TV from your device list. If the TV's code expires, use the new code on the screen.

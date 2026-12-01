@@ -9,7 +9,13 @@ import {
   homeVideosQuery,
 } from '../dto/home.ts'
 import { libraryStreamParams, streamQuery } from '../dto/playback.ts'
-import { requireStream, requireViewer } from '../middleware/auth.ts'
+import {
+  requireStream,
+  requireViewer,
+  streamSubjectOf,
+  viewerStillOnProfile,
+} from '../middleware/auth.ts'
+import { getSession } from '../services/media/index.ts'
 import { playableMediaFile } from '../services/library/folders.ts'
 import {
   fileCardsOf,
@@ -29,6 +35,7 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/files/:id/stream',
     {
+      config: { guest: true },
       onRequest: requireStream,
       schema: {
         // Бинарный ответ: в OpenAPI и generated-клиенте роут не нужен
@@ -38,12 +45,23 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      return sendLibraryFile(
-        request,
-        reply,
-        request.params.id,
-        request.profileId,
-      )
+      const { id } = request.params
+      const { playback } = request.query
+      const { profileId } = request
+      const current = request.guest
+        ? () =>
+            !!playback
+            && (!request.guestStreamId || request.guestStreamId === playback)
+            && viewerStillOnProfile(request, profileId)
+            && getSession(playback, streamSubjectOf(request))?.library?.id
+            === id
+            && !!playableMediaFile(id, profileId)
+        : undefined
+
+      if (current && !current())
+        return reply.code(404).send({ message: 'File not found' })
+
+      return sendLibraryFile(request, reply, id, profileId, current)
     },
   )
 
@@ -51,6 +69,7 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/files/:id/thumb',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         hide: true,
@@ -71,8 +90,14 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
           ))
       const path = found && available && (await cachedThumb(found.file))
 
-      if (!path)
+      if (
+        !path
+        || (request.guest
+          && (!viewerStillOnProfile(request, request.profileId)
+            || !playableMediaFile(request.params.id, request.profileId)))
+      ) {
         return reply.code(404).send({ message: 'Thumbnail not found' })
+      }
 
       return reply
         .header('Content-Type', 'image/jpeg')
@@ -85,6 +110,7 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/home',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getHomeVideo',
@@ -99,6 +125,7 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/home/videos',
     {
+      config: { guest: true },
       onRequest: requireViewer,
       schema: {
         operationId: 'getHomeVideos',

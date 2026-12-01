@@ -19,6 +19,7 @@ export const notificationKinds = [
   'download_completed',
   'maintenance_completed',
   'device_paired',
+  'guest_request_created',
   'channel_failing',
   ...followNotificationKinds,
 ] as const
@@ -59,6 +60,7 @@ export function feedGroupOf(kind: NotificationKind): FeedGroup {
     case 'channel_failing':
     case 'follow_missing':
       return 'problems'
+    case 'guest_request_created':
     case 'download_completed':
     case 'maintenance_completed':
       return 'downloads'

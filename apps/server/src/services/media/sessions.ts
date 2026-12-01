@@ -95,6 +95,11 @@ export interface LibrarySource {
   storedEvidence?: { probeKey: string, video?: SourceEvidence['video'] }
 }
 
+class GuestTranscodeBusyError extends Error {}
+
+let guestTranscodeSession: string | undefined
+const guestGuards = new Map<string, ReturnType<typeof setInterval>>()
+
 export interface PlaybackSession {
   diagnosticContext?: DiagnosticContext
   id: string
@@ -108,6 +113,7 @@ export interface PlaybackSession {
   library: LibrarySource | null
   addonMedia?: AddonMedia
   addonMediaFailed?: boolean
+  guestTranscodeBusy?: boolean
   addonSubtitles?: boolean
   fileIndex: number
   fileName: string
@@ -142,6 +148,7 @@ export interface SessionInput {
   diagnosticContext?: DiagnosticContext
   subject: string
   owner?: boolean
+  guestCurrent?: () => boolean
   progressRef?: TitleRef
   launchSelection?: LaunchSelection
   torrent?: Torrent
@@ -891,6 +898,12 @@ async function prepare(
 
     const window = streamWindowOf(fileSizeOf(session), media.duration)
 
+    if (input.guestCurrent && encode) {
+      if (guestTranscodeSession)
+        throw new GuestTranscodeBusyError()
+      guestTranscodeSession = session.id
+    }
+
     session.hls = new HlsTranscode(
       join(config.transcodesPath, session.id),
       {
@@ -907,6 +920,7 @@ async function prepare(
         firstVideoTime: cues?.[0],
         duration,
         encode,
+        waitForEncoderExit: !!(input.guestCurrent && encode),
         encodeTimeline: starts.length > 1 ? encodeTimeline : undefined,
         session: session.id,
       },
@@ -1058,6 +1072,10 @@ export function createSession(input: SessionInput) {
 
   session.ready = prepare(session, input, closer.signal)
     .catch((err: Error) => {
+      if (err instanceof GuestTranscodeBusyError) {
+        session.guestTranscodeBusy = true
+        return
+      }
       recordFailure('playback', 'probe_failed', session.diagnosticContext, {
         session: id,
       })
@@ -1130,6 +1148,15 @@ export function createSession(input: SessionInput) {
 
   maintenanceReleases.set(session.id, maintenanceRelease)
   sessions.set(session.id, session)
+  if (input.guestCurrent) {
+    const current = input.guestCurrent
+    const guard = setInterval(() => {
+      if (!current())
+        void stopSession(session.id, 'client').catch(() => {})
+    }, 1000)
+    guard.unref()
+    guestGuards.set(session.id, guard)
+  }
   closers.set(session.id, closer)
   // Пока сессия открыта, раздачу не вытесняют и не ставят на паузу — и до
   // конца пробы, и в прямом режиме, где плеер переоткрывает поток при перемотке
@@ -1184,6 +1211,8 @@ export async function stopSession(
     })
   }
   sessions.delete(id)
+  clearInterval(guestGuards.get(id))
+  guestGuards.delete(id)
   clearAddonSubtitleTracks(session)
   recordDecision(
     'playback',
@@ -1208,6 +1237,8 @@ export async function stopSession(
     await session.hls?.stop()
   }
   finally {
+    if (guestTranscodeSession === id)
+      guestTranscodeSession = undefined
     // Закрытие клиента не ждёт общей пробы, но maintenance аренда живёт
     // до закрытия всех её чтений. Это также покрывает abort во время prepare.
     void session.ready.finally(() => {

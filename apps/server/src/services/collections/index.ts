@@ -1,3 +1,4 @@
+import { guestByProfile } from '../guests/index.ts'
 import type { Collection } from '../../db/schema.ts'
 import { and, desc, eq, inArray, notExists, sql } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
@@ -96,6 +97,8 @@ export function listCollections() {
 
 /** Подборки, которые профиль видит, по названию */
 export function visibleCollections(profileId: string) {
+  if (guestByProfile(profileId))
+    return []
   return withCounts(
     getDb()
       .select()

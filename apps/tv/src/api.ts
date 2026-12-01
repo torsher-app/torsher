@@ -5,6 +5,7 @@ import {
 } from '@torsher/api-client'
 import { observeDiagnosticRequest } from './diagnostics/index.ts'
 import { toLoadError } from './lib/loadError.ts'
+import { guestSession } from './lib/guestSession.ts'
 
 let sessionExpired = () => {}
 let profileRequired = () => {}
@@ -33,7 +34,8 @@ export const api = createApiClient({
   getErrorMode: () => 'toast',
   // Old servers may keep this optional check owner-only; its 401 must not unpair the TV.
   shouldRefreshSession: url =>
-    !/^\/api\/speedtest\/internet(?:\/|$)/.test(url),
+    !guestSession.value
+    && !/^\/api\/(?:speedtest\/internet|guests)(?:\/|$)/.test(url),
   onRequestResult: observeDiagnosticRequest,
   onSessionExpired: () => sessionExpired(),
   onError: (message, status) => {

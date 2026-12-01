@@ -8,11 +8,9 @@ import type {
 import type { ProfileTitle } from '../../db/schema.ts'
 import type { CurrentProfile } from './personalAccess.ts'
 import type { ProgressPoint } from './status.ts'
-import { and, eq, notExists, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import {
-  collectionHiddenProfiles,
-  collections,
   mineProfilePreferences,
   mineTitlePreferences,
   profileTitles,
@@ -90,23 +88,8 @@ export function getMineBootstrap(current: CurrentProfile) {
   const profile = getProfile(profileId)!
   const tz = ensureDiaryTimeZone()
   const db = getDb()
-  const visible = db
-    .select({ id: collections.id, name: collections.name })
-    .from(collections)
-    .where(
-      notExists(
-        db
-          .select()
-          .from(collectionHiddenProfiles)
-          .where(
-            and(
-              eq(collectionHiddenProfiles.collectionId, collections.id),
-              eq(collectionHiddenProfiles.profileId, profileId),
-            ),
-          ),
-      ),
-    )
-    .all()
+  const visible = visibleCollections(profileId)
+    .map(({ id, name }) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name))
   const simple
     = profile.ageLimit === null

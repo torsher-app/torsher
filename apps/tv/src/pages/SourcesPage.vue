@@ -35,6 +35,7 @@ const props = defineProps<{
   id: string
   // Открыли с «Скачать»: выбранная раздача откроет «Файлы» с отметками
   download?: boolean
+  guestRequest?: string
   season?: string
   episode?: string
   addonSeason?: string
@@ -162,6 +163,7 @@ async function open(candidate: SourceCandidate, choice: SourceChoice) {
         query: {
           season,
           download: props.download ? '1' : undefined,
+          guestRequest: props.guestRequest,
           cycleId: props.cycleId,
         },
       },

@@ -251,6 +251,11 @@ export function sanitizeDb(
 
       // Состояние провайдеров и привязки к реальным файлам не переносятся на стенд.
       for (const table of [
+        'guest_request_runs',
+        'guest_media_requests',
+        'guest_pairings',
+        'guest_sessions',
+        'guest_invitations',
         'subtitle_jobs',
         'subtitle_offsets',
         'downloaded_subtitles',
@@ -260,6 +265,12 @@ export function sanitizeDb(
       ]) {
         if (hasTable(db, table))
           db.prepare(`DELETE FROM ${table}`).run()
+      }
+
+      if (hasTable(db, 'guest_accounts')) {
+        db.prepare(
+          'UPDATE guest_accounts SET active = 0, version = version + 1',
+        ).run()
       }
 
       if (hasTable(db, 'external_lists'))

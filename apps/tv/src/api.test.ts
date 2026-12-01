@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, loadErrorOf, onProfileRequired } from './api.ts'
+import {
+  api,
+  loadErrorOf,
+  onProfileRequired,
+  onSessionExpired,
+} from './api.ts'
+import { guestSession } from './lib/guestSession.ts'
 
 function respond(status: number, body: object) {
   vi.stubGlobal(
@@ -18,6 +24,8 @@ describe('api of the showcase', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     onProfileRequired(() => {})
+    onSessionExpired(() => {})
+    guestSession.value = undefined
   })
 
   it('reports that the server wants a profile chosen', async () => {
@@ -28,6 +36,38 @@ describe('api of the showcase', () => {
 
     await expect(api.mine.getMine()).rejects.toThrow()
     expect(handler).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a guest signed in when an owner-only endpoint returns 401', async () => {
+    const expired = vi.fn()
+    onSessionExpired(expired)
+    guestSession.value = {
+      id: 'guest',
+      username: 'guest',
+      profileId: 'guest-profile',
+      kind: 'browser',
+      canRequest: true,
+      profile: {
+        id: 'guest-profile',
+        name: 'Guest',
+        color: 'blue',
+        language: null,
+        ageLimit: null,
+        hasPin: false,
+        posterRatings: [],
+        player: {
+          autoNext: true,
+          subtitleSize: 'm',
+          subtitleBackground: 'box',
+        },
+      },
+    }
+    respond(401, { message: 'Unauthorized' })
+
+    await expect(api.profiles.getProfiles()).rejects.toThrow()
+    expect(fetch).toHaveBeenCalledOnce()
+    expect(expired).not.toHaveBeenCalled()
+    expect(guestSession.value?.profileId).toBe('guest-profile')
   })
 
   it('leaves other refusals to the screen', async () => {

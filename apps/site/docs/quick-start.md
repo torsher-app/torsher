@@ -53,7 +53,7 @@ hostname -I
 
 On macOS and Windows, it's in the network settings of the system.
 
-Open `http://<server-address>:8080/panel/` in a browser, for example `http://192.168.1.10:8080/panel/`. Create the owner account: it signs in to the control panel. There is one account per server; the household watches through profiles.
+Open `http://<server-address>:8080/panel/` in a browser, for example `http://192.168.1.10:8080/panel/`. Create the owner account: it signs in to the control panel. The household watches through profiles. [Invited guests](/docs/panel/profiles-devices#guests-and-requests) sign in to the showcase with their own accounts.
 
 ## 3. Pass the setup wizard
 

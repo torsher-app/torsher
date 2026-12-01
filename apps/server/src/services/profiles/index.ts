@@ -9,6 +9,7 @@ import { getDb } from '../../db/index.ts'
 import {
   followProfiles,
   follows,
+  guestAccounts,
   profiles,
   profileTitles,
   titleProgress,
@@ -40,16 +41,34 @@ export class LastProfileError extends Error {
 
 const DEFAULT_COLOR: ProfileColor = 'violet'
 
+function isHouseholdProfile() {
+  return notExists(
+    getDb()
+      .select({ id: guestAccounts.id })
+      .from(guestAccounts)
+      .where(eq(guestAccounts.profileId, profiles.id)),
+  )
+}
+
 export function listProfiles() {
   return getDb()
     .select()
     .from(profiles)
+    .where(isHouseholdProfile())
     .orderBy(asc(profiles.position), asc(profiles.createdAt))
     .all()
 }
 
 export function getProfile(id: string) {
   return getDb().select().from(profiles).where(eq(profiles.id, id)).get()
+}
+
+export function getHouseholdProfile(id: string) {
+  return getDb()
+    .select()
+    .from(profiles)
+    .where(and(eq(profiles.id, id), isHouseholdProfile()))
+    .get()
 }
 
 /**
@@ -77,6 +96,7 @@ export function ensureDefaultProfile(name: string) {
     const existing = tx
       .select()
       .from(profiles)
+      .where(isHouseholdProfile())
       .orderBy(asc(profiles.position), asc(profiles.createdAt))
       .get()
 
@@ -97,6 +117,7 @@ export function createProfile(input: ProfileInput & { pinHash?: string }) {
   const last = getDb()
     .select({ position: profiles.position })
     .from(profiles)
+    .where(isHouseholdProfile())
     .orderBy(desc(profiles.position))
     .get()
 
@@ -140,7 +161,7 @@ export function updateProfile(id: string, input: Partial<ProfileInput>) {
   return getDb()
     .update(profiles)
     .set(input)
-    .where(eq(profiles.id, id))
+    .where(and(eq(profiles.id, id), isHouseholdProfile()))
     .returning()
     .get()
 }
@@ -151,7 +172,7 @@ export async function setPin(id: string, pin: string | null) {
   return getDb()
     .update(profiles)
     .set({ pinHash })
-    .where(eq(profiles.id, id))
+    .where(and(eq(profiles.id, id), isHouseholdProfile()))
     .returning()
     .get()
 }
@@ -169,6 +190,9 @@ export function verifyPin(profile: Profile, pin: string | undefined) {
  * удаляются вместе с профилем (каскад).
  */
 export function deleteProfile(id: string, moveTo?: string) {
+  if (!getHouseholdProfile(id) || (moveTo && !getHouseholdProfile(moveTo)))
+    return
+
   assertMaintenancePolicyChange({ global: true })
   const simklConnection = simklConnectionOf(id)
 
@@ -176,6 +200,7 @@ export function deleteProfile(id: string, moveTo?: string) {
     const count = tx
       .select({ count: sql<number>`count(*)` })
       .from(profiles)
+      .where(isHouseholdProfile())
       .get()
 
     if ((count?.count ?? 0) <= 1)

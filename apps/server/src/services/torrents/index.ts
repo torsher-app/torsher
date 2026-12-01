@@ -615,7 +615,7 @@ function withFiles(selected: number[] | null, added: number[]) {
  * библиотеке ложатся рядом с серией. Дорожки не добавляются — их выбирают
  * руками: у раздачи их бывает на десятки гигабайт.
  */
-function withSubtitles(torrent: Torrent, files: number[]) {
+export function withSubtitles(torrent: Torrent, files: number[]) {
   const all = torrent.files ?? []
   const subtitles = files.flatMap(index =>
     isVideoFile(all[index]?.path ?? '')

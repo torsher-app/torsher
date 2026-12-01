@@ -246,9 +246,13 @@ export function useDownloadTexts() {
  * или ждёт библиотеки и экран на виду (`isActive`), перечитывается раз в 5 с
  * без лоадера.
  */
-export function useTitleDownload(id: Ref<string>, isActive: () => boolean) {
+export function useTitleDownload(
+  id: Ref<string>,
+  isActive: () => boolean,
+  enabled = () => true,
+) {
   const { data, refresh } = useResource<TitleDownload>(
-    computed(() => id.value),
+    computed(() => (enabled() ? id.value : undefined)),
     (key, signal) => api.titles.getTitleDownload(key, { signal }),
   )
 

@@ -28,7 +28,7 @@ import {
   checkPinAttempt,
   createProfile,
   deleteProfile,
-  getProfile,
+  getHouseholdProfile,
   LastProfileError,
   listProfiles,
   PinLockedError,
@@ -92,7 +92,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
   app.put(
     '/current/player',
     {
-      config: { viewer: true },
+      config: { viewer: true, guest: true },
       schema: {
         operationId: 'putCurrentPlayerSettings',
         tags: ['Profiles'],
@@ -154,14 +154,14 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      if (!getProfile(request.params.id))
+      if (!getHouseholdProfile(request.params.id))
         return reply.code(404).send(notFound)
 
       // Drizzle пропускает поля `undefined`, а пустой набор — ошибка:
       // пустой PATCH просто отвечает профилем
       const updated = Object.values(request.body).some(v => v !== undefined)
         ? updateProfile(request.params.id, request.body)
-        : getProfile(request.params.id)
+        : getHouseholdProfile(request.params.id)
 
       return toProfileResponse(updated!)
     },
@@ -185,7 +185,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      if (!getProfile(request.params.id))
+      if (!getHouseholdProfile(request.params.id))
         return reply.code(404).send(notFound)
 
       return profileHistory(request.params.id, request.query)
@@ -213,10 +213,10 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       const { id } = request.params
       const { moveTo } = request.query
 
-      if (!getProfile(id))
+      if (!getHouseholdProfile(id))
         return reply.code(404).send(notFound)
 
-      if (moveTo && (moveTo === id || !getProfile(moveTo))) {
+      if (moveTo && (moveTo === id || !getHouseholdProfile(moveTo))) {
         return reply
           .code(400)
           .send({ message: 'The target profile does not exist' })
@@ -306,7 +306,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (request, reply) => {
-      const found = getProfile(request.params.id)
+      const found = getHouseholdProfile(request.params.id)
 
       if (!found)
         return reply.code(404).send(notFound)

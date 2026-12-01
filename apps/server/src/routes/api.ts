@@ -13,6 +13,8 @@ import { deviceRoutes } from './devices.ts'
 import { engineRoutes } from './engine.ts'
 import { externalListRoutes } from './externalLists.ts'
 import { followRoutes } from './follow.ts'
+import { guestRequestRoutes } from './guestRequests.ts'
+import { guestRoutes } from './guests.ts'
 import { hlsRoutes } from './hls.ts'
 import { homeRoutes } from './home.ts'
 import { imageRoutes } from './images.ts'
@@ -71,8 +73,10 @@ export const apiRoutes: FastifyPluginAsyncZod = async (app) => {
   app.register(overviewRoutes, { prefix: '/overview' })
   app.register(updateRoutes, { prefix: '/updates' })
   app.register(notificationRoutes, { prefix: '/notifications' })
+  app.register(guestRequestRoutes, { prefix: '/guest-requests' })
   app.register(authRoutes, { prefix: '/auth' })
   app.register(userRoutes, { prefix: '/users' })
+  app.register(guestRoutes, { prefix: '/guests' })
   app.register(catalogRoutes, { prefix: '/catalog' })
   app.register(homeRoutes, { prefix: '/home' })
   app.register(imageRoutes, { prefix: '/img' })

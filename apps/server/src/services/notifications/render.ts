@@ -156,6 +156,15 @@ export function renderNotification(
     return { ...base, event: row.kind, ...text }
   }
 
+  if (row.kind === 'guest_request_created') {
+    return {
+      ...base,
+      event: row.kind,
+      title: t(language, 'guest.newRequest'),
+      text: params.name ?? '',
+    }
+  }
+
   const key = `notifications.events.${row.kind}`
   // В строки подставляются только простые значения
   const values: MessageParams = Object.fromEntries(

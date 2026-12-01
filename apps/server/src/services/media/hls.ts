@@ -202,6 +202,7 @@ export interface HlsInput {
   firstVideoTime?: number
   /** Перекодирование видео; без него — видео копией */
   encode?: EncodePlan | null
+  waitForEncoderExit?: boolean
   /** Start of decoded video and container origin, on their respective clocks. */
   encodeTimeline?: { videoStart: number, sourceOrigin: number, mov: boolean }
   /** Запас перепаковки впереди плеера; меньше — только в тестах */
@@ -243,6 +244,7 @@ export class TranscodeFailedError extends Error {
 interface Run {
   id: number
   process: ChildProcess
+  closed: Promise<void>
   from: number
   /** Последний сегмент, который запуск внёс в свой список */
   head: number
@@ -516,6 +518,8 @@ export class HlsTranscode {
     await this.queue
     this.run?.controller.abort()
     this.kill()
+    if (this.input.waitForEncoderExit)
+      await this.run?.closed
     await rm(this.dir, { recursive: true, force: true })
   }
 
@@ -660,6 +664,8 @@ export class HlsTranscode {
     }
 
     this.kill()
+    if (this.input.waitForEncoderExit)
+      await this.run?.closed
     await mkdir(this.dir, { recursive: true })
 
     if (this.stopped)
@@ -686,6 +692,7 @@ export class HlsTranscode {
     const run: Run = {
       id,
       process: child,
+      closed: new Promise(resolve => child.once('close', () => resolve())),
       from,
       head: from - 1,
       superseded: false,

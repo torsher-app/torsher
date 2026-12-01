@@ -13,7 +13,7 @@ Backups on a disk that survives a failure of the server's disk, and a tested way
 
 ## What a backup holds
 
-A backup is one file with the database: the account, profiles, watch positions, diary entries, notes, rewatch cycles, ratings, lists, collections, sources and settings. It also holds the key that encrypts saved secrets (indexer API keys, proxy passwords, notification tokens), unless you protect backups with a password.
+A backup includes the owner and guest accounts, profiles, watch positions, diary entries, notes, rewatch cycles, ratings, lists, collections, media requests, sources and settings. It also holds the key that encrypts saved secrets (indexer API keys, proxy passwords, notification tokens), unless you protect backups with a password.
 
 Videos, downloads, the cache and the log are not in it. Protect your library with disk or NAS snapshots or your own backup tool.
 
@@ -80,6 +80,8 @@ Restoring replaces all the server's data with the data from the backup. Everythi
 Automatic library changes, including follow downloads and [library cleanup](/docs/panel/follow#library-maintenance), pause after a restore, including a restore made with the command below. Review the restored state in <Ui k="panel.nav.settings panel.settings.nav.storage" /> and select <Ui k="panel.maintenance.acknowledge" /> after reviewing operations and files. Cleanup remains switched off after that review and needs separate enabling. An unfinished cleanup operation may need attention first. Restoring a database does not bring back deleted video files.
 
 An older backup can also lose the record that an episode was deliberately removed. The review shows cleanup history still known to the server. Once you confirm the review and resume automation, following may download those episodes again. Review this warning before resuming; watch history and cleanup decisions made after the backup are not restored by that backup.
+
+Guest profiles and request history are restored. The server disables the guest accounts, invalidates their existing sign-ins and unused links, and holds unfinished placement from guest requests for manual review. In [Profiles and devices](/docs/panel/profiles-devices#guests-and-requests), make a fresh password reset link for each guest you want to give access again.
 
 ### In the panel
 

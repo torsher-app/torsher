@@ -1,6 +1,7 @@
 import type { AttentionItem } from '../../dto/overview.ts'
 import type { ReleaseInfo } from '../updates/index.ts'
 import { performance } from 'node:perf_hooks'
+import { reconcileGuestRequests } from '../guestRequests/index.ts'
 import { checkIndexers, listIndexers } from '../indexers/index.ts'
 import { logFor } from '../logs/index.ts'
 import { startCheck, waitForCheck } from '../net/check.ts'
@@ -73,6 +74,12 @@ export function startNotificationMonitor() {
       // Время до сбора «Требует внимания»: перепроверка, закончившаяся
       // позже, в этом списке ещё не видна
       const now = Date.now()
+      await reconcileGuestRequests().catch(err =>
+        logFor('notifications').warn(
+          { err },
+          'Guest request reconciliation failed',
+        ),
+      )
       const live = await liveTorrents()
 
       downloads.tick(live)
