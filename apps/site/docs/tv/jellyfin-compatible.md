@@ -44,7 +44,7 @@ Open <Ui k="panel.nav.people" /> and disconnect its entry in the device list. Ac
 - **The library opens but playback fails.** The player must support the original format. Try the same file in Torsher's own player, which has separate conversion capabilities.
 - **A client feature is missing.** This interface supports local-library browsing, direct play and progress. It does not provide the complete Jellyfin API, live TV, remote control, transcoding or torrent playback before download completion.
 
-Library visibility settings apply to the connected profile. Age limits are not enforced by this interface; do not use it as a parental-control boundary.
+Library visibility and age limits apply to the connected profile. With an age limit, the player shows matched movies and episodes that pass the profile's rating filter.
 
 The device checks above apply to macOS. iPhone and iPad still need separate testing. Android Jellyfin clients, Swiftfin and Findroid are outside this initial compatibility scope.
 
@@ -53,3 +53,11 @@ The device checks above apply to macOS. iPhone and iPad still need separate test
 - [Library and home videos](/docs/watch/library).
 - [Profiles and devices](/docs/panel/profiles-devices).
 - [Other devices](/docs/tv/other-devices).
+
+## Guest accounts
+
+The owner can explicitly enable guest direct play with `GUEST_JELLYFIN_ENABLED=true`. This uses the guest's own username and password and issues a token for the Jellyfin-compatible interface. It shows their permitted library files and shares playback progress with their showcase profile. Create requests and manage devices in the showcase. Transcoding remains unavailable through this interface.
+
+Guest access through Jellyfin is off by default. On December 1, 2026, we tested guest sign-in, library visibility, direct play, seeking and resuming an Infuse playback position in the Torsher showcase. We used Infuse 8.5.9 on macOS 27.0.1 with synthetic H.264/AAC MP4 home videos.
+
+Disconnecting a guest device revokes its current session and stops sending data on open streams. The player may still play video it has already buffered. Infuse can sign in again automatically with saved credentials. Use <Ui k="guest.revokeAccess" /> in <Ui k="panel.nav.people" /> to block subsequent sign-ins for that guest. To keep the account and invalidate the saved password, use <Ui k="guest.resetPassword" /> and give the guest a fresh reset link.
