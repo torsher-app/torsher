@@ -1,3 +1,5 @@
+import { RoomFile } from '../services/media/roomFile.ts'
+import { roomPlaybackAccess } from '../services/watchTogether/registry.ts'
 import {
   addonSubtitleTrack,
   addonSubtitleTracks,
@@ -282,6 +284,14 @@ async function toPlaybackResponse(
   }
   const ready = session.status === 'ready'
   const { media, decision } = session
+  if (
+    session.library?.roomFile
+    && (!session.library.roomFile.current()
+      || (ready && !session.library.roomFile.ready))
+  ) {
+    return undefined
+  }
+
   const actualDuration = session.hls?.duration ?? media?.duration
   const startPosition = resume.verifyAddonPosition
     ? ready
@@ -299,7 +309,9 @@ async function toPlaybackResponse(
         request.guest.version,
         session.id,
       )
-    : streamTokenOf(request)
+    : session.library?.roomFile
+      ? signToken(session.subject, 'room_stream', 0, session.id)
+      : streamTokenOf(request)
   const revision = session.playedEvidence?.probeKey
   const offsets
     = media && revision && session.subtitleKeys.size
@@ -316,6 +328,7 @@ async function toPlaybackResponse(
 
   return {
     sessionId: session.id,
+    roomMediaGeneration: session.library?.roomMediaGeneration,
     viewing: sessionViewings.has(session)
       ? sessionViewingResponse(session.id)
       : undefined,
@@ -324,13 +337,14 @@ async function toPlaybackResponse(
     mode: ready ? decision.mode : null,
     streamUrl: !ready
       ? null
-      : request.guest && session.decision.mode !== 'hls'
-        ? `/api/library/files/${session.library!.id}/stream?playback=${session.id}&token=${token}`
-        : streamUrlOf(session, token),
+      : (request.guest || session.library?.roomFile)
+        && session.decision.mode !== 'hls'
+          ? `/api/library/files/${session.library!.id}/stream?playback=${session.id}&token=${token}`
+          : streamUrlOf(session, token),
     ...(session.hls ? { hlsTimestampOffset: TS_OFFSET_SECONDS } : {}),
     // Внешний плеер читает файл сам: перепаковка закрывается вместе с плеером
     externalUrl:
-      session.addonMedia || request.guest
+      session.addonMedia || request.guest || session.library?.roomFile
         ? null
         : streamUrlOf(session, token, 'direct'),
     title: session.torrent?.name ?? fileName,
@@ -721,6 +735,18 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.code(404).send({ message: 'Playback not found' })
       }
 
+      const binding = request.body.room
+      const roomAccess = binding && roomPlaybackAccess(request, binding)
+      if (
+        binding
+        && (!roomAccess
+          || request.body.mediaFileId !== roomAccess.source.mediaFileId
+          || request.body.viewing?.cycleId
+          || request.body.addonSubtitles)
+      ) {
+        return reply.code(404).send({ message: 'Playback not found' })
+      }
+
       const { addonLaunchId, addonSessionId, addonOperationId } = request.body
       if (addonLaunchId || addonSessionId) {
         await requireSameOrigin(request, reply)
@@ -906,7 +932,7 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         : undefined
       if (cycleId && revisionAtStart === undefined)
         return reply.code(404).send({ message: 'Playback not found' })
-      const { title: requestedTitle } = request.body
+      const requestedTitle = roomAccess?.source.title ?? request.body.title
       const actual = mediaFileId ? getMediaFile(mediaFileId) : undefined
       const torrent = torrentId ? getTorrent(torrentId) : undefined
       const entry = torrent && playableFile(torrent, fileIndex!)
@@ -922,6 +948,16 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
       let fileName: string
       let libraryAtStart: ReturnType<typeof playableMediaFile>
       let viewingSource: { source: CycleSource, revision: string } | undefined
+      let roomAttempt: ReturnType<typeof beginViewing>
+      const roomCurrent = () => {
+        if (!roomAccess?.current())
+          return false
+        if (roomAttempt && !isCurrentViewing(roomAttempt)) {
+          roomAccess.invalidate()
+          return false
+        }
+        return true
+      }
 
       if (mediaFileId) {
         if (
@@ -947,11 +983,15 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         if (
           !found
           || !available?.isFile()
-          || (request.guest && !guestTitleMatches(found.file, requestedTitle))
-          || (requestedTitle
-            && (!parseCatalogId(requestedTitle.id)
-              || (hasAgeLimit(request.profileId)
-                && requestedTitle.id !== found.file.titleId)))
+          || (roomAccess
+            && (!roomAccess.current()
+              || libraryProbeKey(found.file.id, available)
+              !== roomAccess.source.revision))
+            || (request.guest && !guestTitleMatches(found.file, requestedTitle))
+            || (requestedTitle
+              && (!parseCatalogId(requestedTitle.id)
+                || (hasAgeLimit(request.profileId)
+                  && requestedTitle.id !== found.file.titleId)))
         ) {
           logRejection(request, 'file not found', { libraryId: mediaFileId })
           return reply.code(404).send({ message: 'File not found' })
@@ -964,7 +1004,16 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
           library: {
             id: found.file.id,
             path: found.path,
-            size: found.file.size,
+            size: available.size,
+            ...(roomAccess && {
+              roomFile: new RoomFile(
+                found.path,
+                found.file.id,
+                roomAccess.source.revision,
+                roomCurrent,
+              ),
+              roomProfileId: profileId,
+            }),
             origin: request.guest
               ? undefined
               : {
@@ -1097,7 +1146,8 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
       }
       const sourceAccessible = () =>
         libraryAtStart
-          ? libraryFileStillPlayable(libraryAtStart, profileId, title?.id)
+          ? (!roomAccess || roomAccess.current())
+          && libraryFileStillPlayable(libraryAtStart, profileId, title?.id)
           : torrentFileStillPlayable(
               source.torrent!,
               source.fileIndex,
@@ -1187,6 +1237,14 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         session.ready,
         new Promise(resolve => setTimeout(resolve, PROBE_WAIT_MS)),
       ])
+      if (
+        session.library?.roomFile
+        && session.status === 'ready'
+        && !session.library.roomFile.ready
+      ) {
+        await stopSession(session.id, 'client')
+        return reply.code(404).send({ message: 'Playback not found' })
+      }
       if (session.guestTranscodeBusy) {
         await stopSession(session.id, 'client')
         return reply.code(429).send({ message: 'guest_transcode_busy' })
@@ -1221,6 +1279,15 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         })
       }
 
+      if (roomAccess && session.library) {
+        const generation = roomAccess.activate()
+        if (generation === undefined) {
+          await stopSession(session.id, 'client')
+          return reply.code(404).send({ message: 'Playback not found' })
+        }
+        session.library.roomMediaGeneration = generation
+      }
+
       let attempt: ReturnType<typeof beginViewing>
       try {
         if (viewing && viewingRef && viewingSource) {
@@ -1230,6 +1297,7 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
               viewing,
               viewingSource.source,
               revisionAtStart,
+              !!roomAccess,
             )
             if (attempt) {
               bindViewing(
@@ -1257,6 +1325,7 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         })
       }
 
+      roomAttempt = attempt
       const cycleCursor
         = cycleId && viewingRef ? getCycleCursor(viewingRef, cycleId) : undefined
       // Прогресс серии сильнее позиции файла: раздачу могли сменить. Отметка
@@ -1778,7 +1847,10 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.code(404).send({ message: 'Playback not found' })
 
       const addon = request.params.trackId.startsWith('a')
-      const scoped = addon || request.params.trackId.startsWith('m')
+      const scoped
+        = addon
+          || request.params.trackId.startsWith('m')
+          || !!session.library?.roomFile
       const current = () =>
         getSession(session.id, subject) === session
         && viewerStillOnProfile(request, profileId)
@@ -1816,7 +1888,7 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
       }
 
       const from = Number(request.query.from ?? 0)
-      if (addon)
+      if (scoped)
         reply.header('Cache-Control', 'no-store')
 
       return {

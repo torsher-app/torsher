@@ -10,9 +10,11 @@ import {
   isNull,
   lte,
   notExists,
+  placeholder,
   sql,
 } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
+import { prepareForDb } from '../../db/prepare.ts'
 import {
   guestAccounts,
   guestInvitations,
@@ -81,29 +83,27 @@ export function newGuestSecret() {
   return randomBytes(32).toString('base64url')
 }
 
-export function guestByProfile(profileId: string) {
-  return getDb()
+const guestAccountByProfile = prepareForDb(db =>
+  db
     .select()
     .from(guestAccounts)
-    .where(eq(guestAccounts.profileId, profileId))
-    .get()
+    .where(eq(guestAccounts.profileId, placeholder('profileId')))
+    .prepare(),
+)
+
+export function guestByProfile(profileId: string) {
+  return guestAccountByProfile().get({ profileId })
 }
 
-export function guestAccessibleLibraryIds(profileId: string) {
-  const account = guestByProfile(profileId)
-  if (!account)
-    return null
-  if (!account.active)
-    return []
-
-  const db = getDb()
+const visibleLibrariesByGuest = prepareForDb((db) => {
+  const profile = placeholder('profileId')
   return db
     .select({ id: guestLibraries.libraryId })
     .from(guestLibraries)
     .innerJoin(guestAccounts, eq(guestAccounts.id, guestLibraries.accountId))
     .where(
       and(
-        eq(guestAccounts.profileId, profileId),
+        eq(guestAccounts.profileId, profile),
         eq(guestAccounts.active, true),
         notExists(
           db
@@ -112,13 +112,24 @@ export function guestAccessibleLibraryIds(profileId: string) {
             .where(
               and(
                 eq(libraryHiddenProfiles.libraryId, guestLibraries.libraryId),
-                eq(libraryHiddenProfiles.profileId, profileId),
+                eq(libraryHiddenProfiles.profileId, profile),
               ),
             ),
         ),
       ),
     )
-    .all()
+    .prepare()
+})
+
+export function guestAccessibleLibraryIds(profileId: string) {
+  const account = guestByProfile(profileId)
+  if (!account)
+    return null
+  if (!account.active)
+    return []
+
+  return visibleLibrariesByGuest()
+    .all({ profileId })
     .map(row => row.id)
 }
 

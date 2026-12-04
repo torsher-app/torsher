@@ -1,3 +1,4 @@
+import { getSession } from '../services/media/sessions.ts'
 import {
   logCrossSite,
   logDeviceTokenRejected,
@@ -44,6 +45,7 @@ declare module 'fastify' {
     /** Пропущен без входа: аккаунта ещё не было (`requireOwnerOrFirstRun`) */
     firstRun?: boolean
     guestStreamId?: string
+    roomStreamId?: string
   }
 
   interface FastifyContextConfig {
@@ -51,6 +53,7 @@ declare module 'fastify' {
     viewer?: boolean
     /** Explicitly reviewed native guest route. */
     guest?: boolean
+    roomStream?: boolean
     /** Роут витрины открыт устройству без профиля: список и выбор профиля */
     allowNoProfile?: boolean
   }
@@ -396,6 +399,47 @@ export async function requireStream(
       return
     }
   }
+  if (token && request.routeOptions.config.roomStream) {
+    let verified: ReturnType<typeof verifyTokenFor> | undefined
+    try {
+      verified = verifyTokenFor(token, 'room_stream')
+    }
+    catch {}
+    if (verified) {
+      const session
+        = verified.profileId && getSession(verified.profileId, verified.userId)
+      const library = session && session.library
+      if (
+        !session
+        || !library
+        || !library.roomFile?.current()
+        || !library.roomProfileId
+        || request.cookies[GUEST_TOKEN_COOKIE]
+      ) {
+        return unauthorized(reply)
+      }
+      if (verified.userId.startsWith(DEVICE_SUBJECT_PREFIX)) {
+        const device = getDevice(
+          verified.userId.slice(DEVICE_SUBJECT_PREFIX.length),
+        )
+        if (device?.purpose !== 'viewer')
+          return unauthorized(reply)
+        asDevice(request, device)
+        markStreaming(device.id)
+      }
+      else {
+        const selected = request.cookies[PROFILE_COOKIE]
+        if (selected && selected !== library.roomProfileId)
+          return unauthorized(reply)
+        request.userId = verified.userId
+        request.profileId = library.roomProfileId
+        request.profileSelected = true
+      }
+      request.roomStreamId = session.id
+      return
+    }
+  }
+
   if (token && request.cookies[GUEST_TOKEN_COOKIE])
     return unauthorized(reply)
 

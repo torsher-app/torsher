@@ -1,3 +1,4 @@
+import { watchTogetherBinding } from './watchTogether.ts'
 import { subtitleSearchContext } from './subtitles.ts'
 import { z } from 'zod'
 import { profileLanguages } from '../db/schema.ts'
@@ -80,6 +81,7 @@ export const createPlayback = z
     // Студия, которую слушали в прошлой раздаче: при смене раздачи — её дорожка
     voiceStudio: z.string().min(1).max(200).optional(),
     viewing: viewingStart.optional(),
+    room: watchTogetherBinding.optional(),
     profileId: z.string().min(1).max(100).optional(),
   })
   .refine(
@@ -167,6 +169,7 @@ const mediaInfo = z
 export const playback = z
   .object({
     sessionId: z.string(),
+    roomMediaGeneration: z.number().int().nonnegative().optional(),
     viewing: viewingAttempt.optional(),
     skipSegments: z
       .array(

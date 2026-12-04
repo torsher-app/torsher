@@ -207,6 +207,7 @@ export function usePlayback(
   context: DiagnosticContext = currentDiagnosticContext(),
   viewerProfileId?: string,
   cycleId?: string,
+  room?: CreatePlaybackInput['room'],
 ) {
   const viewer = captureTitleViewer()
   const addon = 'addonLaunchId' in source
@@ -548,7 +549,8 @@ export function usePlayback(
         {
           ...(previousAddon ? { addonSessionId: previousAddon } : source),
           ...(addon && { addonOperationId: playbackIdentity() }),
-          ...(!guestSession.value && { addonSubtitles: true }),
+          ...(!guestSession.value && !room && { addonSubtitles: true }),
+          room,
           title,
           device: deviceProfile(),
           language: i18n.global.locale.value as CreatePlaybackInput['language'],

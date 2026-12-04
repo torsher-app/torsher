@@ -30,6 +30,19 @@ Near the bottom are your avatar and name (OK switches the profile, see [Profiles
 
 <Ui k="nav.settings" /> holds settings of this device, the same for every profile. Today it's <Ui k="settings.screensaver" />: movie stills and a clock when the TV is idle, so OLED screens don't burn in. Pick <Ui k="settings.screensaverOff" /> or 2 to 30 minutes, 5 by default. Any key wakes the TV without doing anything else.
 
+## Watch Together
+
+A room has one host and up to three other viewers. Everyone uses a different profile on the same Torsher server. If a viewer needs an account, ask the owner for a [guest invitation](/docs/panel/profiles-devices#guests-and-requests) first.
+
+1. Open a movie or a single episode from the library. In the player, choose <Ui k="watchTogether.create" />.
+2. Share the six-digit <Ui k="watchTogether.code" /> or use <Ui k="watchTogether.copy" />. The invitation expires after 10 minutes. If the other viewer can't reach the address you used, enter an address of the same showcase they can reach in <Ui k="watchTogether.address" />. Use the full `https://` or `http://` address.
+3. The other viewer opens the link or chooses <Ui k="watchTogether.join" /> in the side menu and enters the code. Confirm the request in <Ui k="watchTogether.watch" />. Each viewer needs access to the same library file.
+4. The host starts, pauses and seeks. Everyone selects their own audio and subtitles. Torsher saves each profile's playback progress separately.
+
+The room can wait up to 15 seconds for a buffering participant. A temporarily disconnected host can reconnect within 30 seconds and start playback again. <Ui k="watchTogether.end" />, a server restart or a replacement of the library file ends the room. Open the title again to continue alone.
+
+Watch Together runs in the browser showcase with direct play or hls.js. A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
+
 ## Home
 
 The top of the screen shows the focused title: its backdrop, ratings, year, genres and description, with a hint of what OK does. <Ui k="nav.home" />, <Ui k="nav.movies" />, <Ui k="nav.series" /> and <Ui k="nav.library" /> share a compact layout, leaving room for the rows below. In <Ui k="home.rows.continue" />, it shows the remaining time when known, or the next episode, and the episode title when available instead of the plot. Your own rows on home come first, in this order, and only when they have something:

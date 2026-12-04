@@ -4,8 +4,19 @@ import { cancelJellyfinProfileImports } from '../transfer/jellyfinImport.ts'
 import { assertMaintenancePolicyChange } from '../libraryMaintenance/admission.ts'
 import type { PlayerSettings, Profile } from '../../db/schema.ts'
 import { movePersonalSpace } from '../transfer/personalSpace.ts'
-import { and, asc, desc, eq, inArray, lt, notExists, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  lt,
+  notExists,
+  placeholder,
+  sql,
+} from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
+import { prepareForDb } from '../../db/prepare.ts'
 import {
   followProfiles,
   follows,
@@ -41,9 +52,9 @@ export class LastProfileError extends Error {
 
 const DEFAULT_COLOR: ProfileColor = 'violet'
 
-function isHouseholdProfile() {
+function isHouseholdProfile(db = getDb()) {
   return notExists(
-    getDb()
+    db
       .select({ id: guestAccounts.id })
       .from(guestAccounts)
       .where(eq(guestAccounts.profileId, profiles.id)),
@@ -59,16 +70,28 @@ export function listProfiles() {
     .all()
 }
 
+const profileById = prepareForDb(db =>
+  db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.id, placeholder('id')))
+    .prepare(),
+)
+
+const householdProfileById = prepareForDb(db =>
+  db
+    .select()
+    .from(profiles)
+    .where(and(eq(profiles.id, placeholder('id')), isHouseholdProfile(db)))
+    .prepare(),
+)
+
 export function getProfile(id: string) {
-  return getDb().select().from(profiles).where(eq(profiles.id, id)).get()
+  return profileById().get({ id })
 }
 
 export function getHouseholdProfile(id: string) {
-  return getDb()
-    .select()
-    .from(profiles)
-    .where(and(eq(profiles.id, id), isHouseholdProfile()))
-    .get()
+  return householdProfileById().get({ id })
 }
 
 /**

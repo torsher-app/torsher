@@ -41,6 +41,8 @@ type ShellMessage
     | PlayerCommand
 
 function bridge(): ShellBridge | undefined {
+  if (typeof window === 'undefined')
+    return undefined
   const shell = window.TorsherShell
 
   if (shell?.platform !== 'android')

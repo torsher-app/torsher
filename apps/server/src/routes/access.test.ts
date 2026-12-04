@@ -48,7 +48,23 @@ const GUEST_ONLY = new Set([
   'POST /api/guests/pairing/confirm',
 ])
 
+const WATCH_TOGETHER_VIEWER = [
+  'POST /api/watch-together/rooms',
+  'POST /api/watch-together/join',
+  'POST /api/watch-together/join/status',
+  'POST /api/watch-together/admission',
+  'POST /api/watch-together/invitation',
+  'POST /api/watch-together/status',
+  'POST /api/watch-together/clock',
+  'POST /api/watch-together/command',
+  'POST /api/watch-together/report',
+  'POST /api/watch-together/leave',
+  'POST /api/watch-together/kick',
+  'GET /api/watch-together/:roomEpoch/:memberId/events',
+]
+
 const GUEST_VIEWER = new Set([
+  ...WATCH_TOGETHER_VIEWER,
   'GET /api/catalog/search',
   'GET /api/catalog/titles/:id',
   'GET /api/catalog/titles/:id/seasons/:number',
@@ -92,6 +108,7 @@ const GUEST_VIEWER = new Set([
 ])
 
 const VIEWER = new Set([
+  ...WATCH_TOGETHER_VIEWER,
   'POST /api/speedtest/internet',
   'GET /api/speedtest/internet/:id',
   'POST /api/speedtest/internet/:id/heartbeat',

@@ -45,8 +45,15 @@ import { transferRoutes } from './transfer.ts'
 import { updateRoutes } from './updates.ts'
 import { usenetOwnerRoutes, usenetViewerRoutes } from './usenet.ts'
 import { userRoutes } from './users.ts'
+import { watchTogetherRoutes } from './watchTogether.ts'
+import { WatchTogetherRegistry } from '../services/watchTogether/registry.ts'
 
 export const apiRoutes: FastifyPluginAsyncZod = async (app) => {
+  const rooms = new WatchTogetherRegistry()
+  app.decorate('watchTogether', rooms)
+  app.addHook('preClose', async () => rooms.close())
+  app.register(watchTogetherRoutes, { prefix: '/watch-together' })
+
   app.get(
     '/health',
     {
