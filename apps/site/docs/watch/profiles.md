@@ -59,6 +59,8 @@ On the TV, type the four digits with the remote's number keys or on the keypad o
 
 Five wrong attempts lock the profile on that TV for 5 minutes. Other devices are not affected.
 
+In [For Two](/docs/watch/mine#for-two), a protected profile uses its PIN once to allow matching Watch later movies with a specific household profile. You can revoke permission in that section. Changing the PIN clears existing permissions involving this profile.
+
 ## Profile language
 
 The showcase language sets the interface and the descriptions of titles on the TV: English or Russian. With <Ui k="panel.people.profiles.deviceLanguage" />, the TV uses its own language if Torsher has it, and English otherwise.

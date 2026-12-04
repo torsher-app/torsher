@@ -788,6 +788,32 @@ export const profileTitles = sqliteTable(
 
 export type ProfileTitle = typeof profileTitles.$inferSelect
 
+/** A protected profile shares live watchlist matches with this specific recipient. */
+export const sharedWatchlistPermissions = sqliteTable(
+  'shared_watchlist_permissions',
+  {
+    sourceProfileId: text('source_profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    recipientProfileId: text('recipient_profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+    revision: text('revision')
+      .notNull()
+      .$defaultFn(() => randomUUID()),
+  },
+  table => [
+    primaryKey({ columns: [table.sourceProfileId, table.recipientProfileId] }),
+    index('shared_watchlist_permissions_recipient_idx').on(
+      table.recipientProfileId,
+    ),
+    check(
+      'shared_watchlist_permissions_distinct_profiles',
+      sql`${table.sourceProfileId} <> ${table.recipientProfileId}`,
+    ),
+  ],
+)
+
 export const externalLists = sqliteTable(
   'external_lists',
   {

@@ -9,7 +9,10 @@ import { chooseProfile } from '../session.ts'
 import FocusSection from './FocusSection.vue'
 import ProfileAvatar from './ProfileAvatar.vue'
 
-const props = defineProps<{ profile: Profile }>()
+const props = defineProps<{
+  profile: Pick<Profile, 'id' | 'name' | 'color'>
+  verify?: (pin: string) => Promise<void>
+}>()
 
 const emit = defineEmits<{
   cancel: []
@@ -80,7 +83,9 @@ async function submit() {
   busy.value = true
 
   try {
-    await chooseProfile(props.profile.id, pin.value)
+    if (props.verify)
+      await props.verify(pin.value)
+    else await chooseProfile(props.profile.id, pin.value)
     emit('done')
   }
   catch (err) {

@@ -14,6 +14,7 @@ import {
   withPosterRatings,
 } from '../services/mine/index.ts'
 import { minePersonalRoutes } from './minePersonal.ts'
+import { sharedWatchlistRoutes } from './sharedWatchlist.ts'
 
 const guardResponses = {
   401: messageResponse,
@@ -23,6 +24,7 @@ const guardResponses = {
 export const mineRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', requireViewer)
   app.register(minePersonalRoutes, { prefix: '/v1' })
+  app.register(sharedWatchlistRoutes, { prefix: '/shared-watchlist' })
 
   app.get(
     '',

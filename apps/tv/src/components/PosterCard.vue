@@ -6,6 +6,7 @@ import FollowBadge from './FollowBadge.vue'
 import PosterRatingBadge from './PosterRatingBadge.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useCachedPoster } from '../composables/useCachedPoster.ts'
 import { useImageError } from '../composables/useImageError.ts'
 import WatchedMark from './WatchedMark.vue'
 
@@ -16,6 +17,8 @@ const props = withDefaults(
     caption?: boolean
     // Далёкие от фокуса ряды не держат картинки в памяти ТВ
     loadImage?: boolean
+    cachedImageOnly?: boolean
+    badges?: boolean
     // Профиль смотрел этот тайтл
     watched?: boolean
     // Карточка того тайтла, на чьей странице ряд: части франшизы
@@ -27,6 +30,7 @@ const props = withDefaults(
   {
     caption: false,
     loadImage: true,
+    badges: true,
     watched: false,
     current: false,
     actions: true,
@@ -51,7 +55,13 @@ function openActions() {
 
 const { t } = useI18n()
 
-const broken = useImageError(() => props.card.poster)
+const cached = useCachedPoster(() =>
+  props.cachedImageOnly && props.loadImage ? props.card.poster : undefined,
+)
+const poster = computed(() =>
+  props.cachedImageOnly ? cached.value : props.card.poster,
+)
+const broken = useImageError(() => poster.value)
 
 // Подпись в сетке поиска: «2024 · фильм»
 const meta = computed(() => {
@@ -76,21 +86,21 @@ const meta = computed(() => {
   >
     <span class="poster-card__frame">
       <img
-        v-if="card.poster && loadImage && !broken"
+        v-if="poster && loadImage && !broken"
         class="poster-card__image"
-        :src="card.poster"
+        :src="poster"
         alt=""
         decoding="async"
         @error="broken = true"
       >
-      <span v-else-if="!card.poster || broken" class="poster-card__placeholder">
+      <span v-else-if="!poster || broken" class="poster-card__placeholder">
         {{ card.title }}
       </span>
       <span v-if="current" class="poster-card__current" />
-      <PosterRatingBadge :card="card" />
-      <DownloadBadge :card="card" />
-      <WatchedMark v-if="watched" class="poster-card__watched" />
-      <FollowBadge :card="card" :shifted="watched" />
+      <PosterRatingBadge v-if="badges" :card="card" />
+      <DownloadBadge v-if="badges" :card="card" />
+      <WatchedMark v-if="badges && watched" class="poster-card__watched" />
+      <FollowBadge v-if="badges" :card="card" :shifted="watched" />
       <span class="card__ring" />
     </span>
     <template v-if="caption">

@@ -180,6 +180,7 @@ async function migrateRestored(paths: BackupPaths) {
       db.exec(`
         DELETE FROM guest_pairings;
         DELETE FROM guest_sessions;
+        DELETE FROM shared_watchlist_permissions;
         UPDATE guest_accounts SET active = 0, version = version + 1;
         UPDATE guest_request_runs SET state = 'manual'
         WHERE managed = 1 AND state IN ('starting', 'running', 'review');

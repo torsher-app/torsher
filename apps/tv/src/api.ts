@@ -35,7 +35,9 @@ export const api = createApiClient({
   // Old servers may keep this optional check owner-only; its 401 must not unpair the TV.
   shouldRefreshSession: url =>
     !guestSession.value
-    && !/^\/api\/(?:speedtest\/internet|guests)(?:\/|$)/.test(url),
+    && !/^\/api\/(?:speedtest\/internet|guests|mine\/shared-watchlist\/profiles)(?:[/?]|$)/.test(
+      url,
+    ),
   onRequestResult: observeDiagnosticRequest,
   onSessionExpired: () => sessionExpired(),
   onError: (message, status) => {

@@ -4317,6 +4317,17 @@
     }
   },
   "mine": {
+    "sharedWatchlist": {
+      "title": "For Two",
+      "chooseProfile": "Choose a profile",
+      "changeProfile": "Change matching profile",
+      "empty": "No movies in both watchlists yet",
+      "allow": "Allow matches",
+      "revoke": "Revoke permission",
+      "needsPermission": "Permission from {name} is required",
+      "futureMatches": "This permission includes future watchlist matches",
+      "openProfile": "If {name} has no PIN, anyone who can select that profile can see the matches"
+    },
     "sections": {
       "continue": "Continue",
       "schedule": "Schedule",

@@ -8998,6 +8998,53 @@ export interface MineRecommendationExclusionsInput {
   items: CardInput[];
 }
 
+export interface SharedWatchlistGrantInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  expectedProfileId: string;
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SharedWatchlistProfilesInput {
+  profiles: {
+    id: string;
+    name: string;
+    hasPin: boolean;
+  }[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  count?: number;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlistAccessInput {
+  allowed: boolean;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlistInput {
+  allowed: boolean;
+  policyVersion?: string;
+  canGrant: boolean;
+  canRevoke: boolean;
+  needsPartnerPermission: boolean;
+  items: {
+    id: string;
+    title: string;
+    /**
+     * @min -9007199254740991
+     * @max 9007199254740991
+     */
+    year?: number;
+    poster?: string;
+  }[];
+}
+
 export interface NetRouteErrorResponseInput {
   message: string;
   field: "match" | "proxy" | "dohUrl";
@@ -20751,6 +20798,53 @@ export interface MineRecommendationExclusions {
   items: Card[];
 }
 
+export interface SharedWatchlistGrant {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  expectedProfileId: string;
+  /** @pattern ^\d{4}$ */
+  pin: string;
+}
+
+export interface SharedWatchlistProfiles {
+  profiles: {
+    id: string;
+    name: string;
+    hasPin: boolean;
+  }[];
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  count?: number;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlistAccess {
+  allowed: boolean;
+  policyVersion?: string;
+}
+
+export interface SharedWatchlist {
+  allowed: boolean;
+  policyVersion?: string;
+  canGrant: boolean;
+  canRevoke: boolean;
+  needsPartnerPermission: boolean;
+  items: {
+    id: string;
+    title: string;
+    /**
+     * @min -9007199254740991
+     * @max 9007199254740991
+     */
+    year?: number;
+    poster?: string;
+  }[];
+}
+
 export interface NetRouteErrorResponse {
   message: string;
   field: "match" | "proxy" | "dohUrl";
@@ -24047,6 +24141,17 @@ export type GetMineRecommendationsError =
 
 export type GetMineRecommendationExclusionsError =
   (MessageResponse | MinePersonalError) | MessageResponse | MinePersonalError;
+
+export type GetSharedWatchlistProfilesError = MessageResponse;
+
+export type GetSharedWatchlistError = MessageResponse;
+
+export type GetSharedWatchlistAccessError = MessageResponse;
+
+export type PutSharedWatchlistPermissionError =
+  MessageResponse | (PinErrorResponse | MessageResponse) | PinErrorResponse;
+
+export type DeleteSharedWatchlistPermissionError = MessageResponse;
 
 export type GetCollectionsError = MessageResponse;
 
@@ -28371,6 +28476,135 @@ export class Api<
       >({
         path: `/api/mine/v1/recommendation-exclusions`,
         method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name GetSharedWatchlistProfiles
+     * @request GET:/api/mine/shared-watchlist/profiles
+     */
+    getSharedWatchlistProfiles: (
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<SharedWatchlistProfiles, GetSharedWatchlistProfilesError>({
+        path: `/api/mine/shared-watchlist/profiles`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name GetSharedWatchlist
+     * @request GET:/api/mine/shared-watchlist/{partnerId}
+     */
+    getSharedWatchlist: (
+      partnerId: string,
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+        /**
+         * @default "en-US"
+         * @pattern ^[a-z]{2}-[A-Z]{2}$
+         */
+        language?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<SharedWatchlist, GetSharedWatchlistError>({
+        path: `/api/mine/shared-watchlist/${partnerId}`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name GetSharedWatchlistAccess
+     * @request GET:/api/mine/shared-watchlist/{partnerId}/access
+     */
+    getSharedWatchlistAccess: (
+      partnerId: string,
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<SharedWatchlistAccess, GetSharedWatchlistAccessError>({
+        path: `/api/mine/shared-watchlist/${partnerId}/access`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name PutSharedWatchlistPermission
+     * @request PUT:/api/mine/shared-watchlist/{partnerId}/permission
+     */
+    putSharedWatchlistPermission: (
+      partnerId: string,
+      data: SharedWatchlistGrantInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<null, PutSharedWatchlistPermissionError>({
+        path: `/api/mine/shared-watchlist/${partnerId}/permission`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Mine
+     * @name DeleteSharedWatchlistPermission
+     * @request DELETE:/api/mine/shared-watchlist/{partnerId}/permission
+     */
+    deleteSharedWatchlistPermission: (
+      partnerId: string,
+      query: {
+        /**
+         * @minLength 1
+         * @maxLength 100
+         */
+        expectedProfileId: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<null, DeleteSharedWatchlistPermissionError>({
+        path: `/api/mine/shared-watchlist/${partnerId}/permission`,
+        method: "DELETE",
         query: query,
         format: "json",
         ...params,
