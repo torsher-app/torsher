@@ -79,13 +79,12 @@ export function readMetaCache<T>(
     : undefined
 }
 
-/** Indexed cache reads for a list of public keys, without one statement per key. */
-export function readMetaCacheBatch<T>(keys: string[], now: number) {
-  const values = new Map<string, { value: T, fetchedAt: number }>()
+/** Indexed cache reads for a list of public keys, including malformed rows. */
+export function readMetaCacheBatchRows(keys: string[], now: number) {
   if (!keys.length)
-    return values
+    return []
 
-  const rows = getDb().all<{
+  return getDb().all<{
     key: string
     json: string
     fetched_at: number
@@ -95,7 +94,11 @@ export function readMetaCacheBatch<T>(keys: string[], now: number) {
     JOIN meta_cache cache ON cache.key = requested.value
     WHERE cache.fetched_at > ${now - TMDB_MAX_CACHE_AGE_MS}
   `)
-  for (const row of rows) {
+}
+
+export function readMetaCacheBatch<T>(keys: string[], now: number) {
+  const values = new Map<string, { value: T, fetchedAt: number }>()
+  for (const row of readMetaCacheBatchRows(keys, now)) {
     try {
       values.set(row.key, {
         value: JSON.parse(row.json) as T,

@@ -347,6 +347,35 @@ describe('восстановление', { timeout: 15_000 }, () => {
     }
   })
 
+  it('восстановление очищает разрешения общего «Позже» и сохраняет личные списки', async () => {
+    const { dbPath, backups, paths } = server()
+    const backup = await backupOf(MIGRATIONS_DIR, backups, (db) => {
+      db.exec(`
+        INSERT INTO profiles (id, name, color, poster_rating, created_at, pin_hash)
+        VALUES ('protected', 'A', 'violet', '["tmdb"]', 1, 'old-hash'),
+               ('recipient', 'B', 'violet', '["tmdb"]', 1, NULL);
+        INSERT INTO shared_watchlist_permissions
+          (source_profile_id, recipient_profile_id, revision)
+        VALUES ('protected', 'recipient', 'previously-granted');
+        INSERT INTO profile_titles (profile_id, title_id, watchlist_at, updated_at)
+        VALUES ('protected', 'tmdb:movie:1', 1, 1),
+               ('recipient', 'tmdb:movie:1', 2, 2);
+      `)
+    })
+
+    await request(backup, paths)
+    expect(await applyPendingRestore(paths)).toMatchObject({ applied: true })
+
+    const restored = new Database(dbPath, { readonly: true })
+    try {
+      expect(count(restored, 'shared_watchlist_permissions')).toBe(0)
+      expect(count(restored, 'profile_titles')).toBe(2)
+    }
+    finally {
+      restored.close()
+    }
+  })
+
   it('старая копия на новой схеме: миграции догоняют, данные и аккаунт на месте', async () => {
     const { dbPath, backups, paths } = server()
     const old = migrationsBefore(OLD_COUNT)

@@ -12,6 +12,7 @@ import {
   inArray,
   lt,
   notExists,
+  or,
   placeholder,
   sql,
 } from 'drizzle-orm'
@@ -23,11 +24,13 @@ import {
   guestAccounts,
   profiles,
   profileTitles,
+  sharedWatchlistPermissions,
   titleProgress,
   users,
   watchStates,
 } from '../../db/schema.ts'
 import { hashPassword, verifyPassword } from '../../utils/password.ts'
+import { cancelPendingSharedWatchlistGrants } from '../mine/sharedWatchlistPending.ts'
 
 export { checkPinAttempt, PinLockedError, resetPinAttempts } from './pin.ts'
 
@@ -192,12 +195,32 @@ export function updateProfile(id: string, input: Partial<ProfileInput>) {
 export async function setPin(id: string, pin: string | null) {
   const pinHash = pin === null ? null : await hashPassword(pin)
 
-  return getDb()
-    .update(profiles)
-    .set({ pinHash })
-    .where(and(eq(profiles.id, id), isHouseholdProfile()))
-    .returning()
-    .get()
+  const updated = getDb().transaction((tx) => {
+    const row = tx
+      .update(profiles)
+      .set({ pinHash })
+      .where(and(eq(profiles.id, id), isHouseholdProfile()))
+      .returning()
+      .get()
+
+    if (row) {
+      tx.delete(sharedWatchlistPermissions)
+        .where(
+          or(
+            eq(sharedWatchlistPermissions.sourceProfileId, id),
+            eq(sharedWatchlistPermissions.recipientProfileId, id),
+          ),
+        )
+        .run()
+    }
+
+    return row
+  })
+
+  if (updated)
+    cancelPendingSharedWatchlistGrants({ profileId: id })
+
+  return updated
 }
 
 export function verifyPin(profile: Profile, pin: string | undefined) {
@@ -313,6 +336,7 @@ export function deleteProfile(id: string, moveTo?: string) {
     }
 
     tx.delete(profiles).where(eq(profiles.id, id)).run()
+    cancelPendingSharedWatchlistGrants({ profileId: id })
 
     // Профиль был последним подписчиком — слежение останавливается, как при отписке
     if (subscribed.length) {

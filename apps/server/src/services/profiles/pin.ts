@@ -46,15 +46,14 @@ export async function checkPinAttempt(
   const failures = (entry && entry.lockedUntil === 0 ? entry.failures : 0) + 1
   const locks = failures >= MAX_FAILURES
 
-  attempts.set(
-    key,
-    locks
-      ? { failures: 0, lockedUntil: now + LOCK_MS }
-      : { failures, lockedUntil: 0 },
-  )
+  const reservation = locks
+    ? { failures: 0, lockedUntil: now + LOCK_MS }
+    : { failures, lockedUntil: 0 }
+  attempts.set(key, reservation)
 
   if (await verify()) {
-    attempts.delete(key)
+    if (attempts.get(key) === reservation)
+      attempts.delete(key)
     return { ok: true }
   }
 

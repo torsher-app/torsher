@@ -5,6 +5,7 @@ import { and, asc, desc, eq, gt, lt } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { devicePairings, devices } from '../../db/schema.ts'
 import { createRateLimiter } from '../../utils/rateLimit.ts'
+import { cancelPendingSharedWatchlistGrants } from '../mine/sharedWatchlistPending.ts'
 
 // Код живёт 10 минут: хватает дойти до компьютера, а подбирать его некогда
 export const PAIRING_TTL_MS = 10 * 60 * 1000
@@ -327,12 +328,14 @@ export function renameDevice(id: string, name: string) {
 
 export function selectDeviceProfile(id: string, profileId: string) {
   getDb().update(devices).set({ profileId }).where(eq(devices.id, id)).run()
+  cancelPendingSharedWatchlistGrants({ deviceId: id })
 }
 
 /** Отзыв — удаление строки: токен больше ни с чем не совпадёт */
 export function revokeDevice(id: string) {
   stopSpeedtest('revoked', `device:${id}`)
   streamWrites.delete(id)
+  cancelPendingSharedWatchlistGrants({ deviceId: id })
 
   return getDb().delete(devices).where(eq(devices.id, id)).returning().get()
 }

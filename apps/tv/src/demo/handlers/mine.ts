@@ -31,6 +31,7 @@ import {
   patch,
   post,
   put,
+  unavailable,
 } from '@torsher/demo/router'
 import { DAY } from '@torsher/demo/state'
 import { seasonOf, TITLES } from '@torsher/demo/titles'
@@ -236,6 +237,13 @@ get<ScheduleResponse>('/api/schedule', () => {
 })
 
 const MINE = '/api/mine/v1'
+const SHARED_WATCHLIST = '/api/mine/shared-watchlist'
+
+get(`${SHARED_WATCHLIST}/profiles`, () => ({ profiles: [] }))
+get(`${SHARED_WATCHLIST}/:p`, unavailable)
+get(`${SHARED_WATCHLIST}/:p/access`, unavailable)
+put(`${SHARED_WATCHLIST}/:p/permission`, unavailable)
+del(`${SHARED_WATCHLIST}/:p/permission`, unavailable)
 type DiaryCreate = Parameters<Api<unknown>['mine']['postMineDiary']>[0]
 type DiaryPatch = Parameters<Api<unknown>['mine']['patchMineDiaryEntry']>[1]
 type TitlePatch = Parameters<Api<unknown>['mine']['patchMineTitlePersonal']>[1]

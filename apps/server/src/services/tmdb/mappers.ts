@@ -136,6 +136,10 @@ function imageUrl(size: string, path: string | null | undefined) {
   return path ? `/api/img/${size}${path}` : undefined
 }
 
+export function posterUrl(path: string | null | undefined) {
+  return imageUrl(POSTER_SIZE, path)
+}
+
 /** Та же картинка прокси другой ширины: бэкдроп на карточке 16:9 — `w780` */
 export function withImageSize(url: string, size: string) {
   return url.replace(/^\/api\/img\/[^/]+\//, `/api/img/${size}/`)
@@ -402,7 +406,7 @@ export function movieToDetails(
     title: movie.title,
     originalTitle: movie.original_title,
     year: yearOf(movie.release_date),
-    poster: imageUrl(POSTER_SIZE, movie.poster_path),
+    poster: posterUrl(movie.poster_path),
     backdrop: imageUrl(BACKDROP_SIZE, movie.backdrop_path),
     logo: pickLogo(movie.images?.logos, language),
     overview: movie.overview,

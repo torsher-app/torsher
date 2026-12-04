@@ -51,6 +51,7 @@ const mocks = vi.hoisted(() => ({
   readRecommendations: vi.fn(),
   readSchedule: vi.fn<() => Promise<ScheduleResponse>>(),
   readSectionCounts: vi.fn<() => Promise<MineSectionCounts>>(),
+  readSharedProfiles: vi.fn(),
   patchMine: vi.fn(),
   patchPersonal: vi.fn(),
   query: {} as Record<string, string>,
@@ -59,6 +60,8 @@ const mocks = vi.hoisted(() => ({
   selectGridItem: (_item: object, _event: object) => {},
   selectedKey: () => '',
   sectionCount: (_key: string) => undefined as number | undefined,
+  hasSection: (_key: string) => false,
+  isSharedShown: () => false,
 }))
 vi.mock('../titleActions.ts', async () => {
   const { reactive } = await import('vue')
@@ -125,6 +128,7 @@ vi.mock('../api.ts', () => ({
       getMineRecommendations: mocks.readRecommendations,
       patchMineTitlePersonal: mocks.patchPersonal,
       getMineSectionCounts: mocks.readSectionCounts,
+      getSharedWatchlistProfiles: mocks.readSharedProfiles,
     },
     titles: { patchTitleMine: mocks.patchMine },
     schedule: { getSchedule: mocks.readSchedule },
@@ -141,6 +145,7 @@ vi.mock('../composables/useContinuePlayback.ts', async () => {
   }
 })
 vi.mock('../components/mine/MinePersonalSections.vue', () => ({ default: {} }))
+vi.mock('../components/mine/MineSharedWatchlist.vue', () => ({ default: {} }))
 vi.mock('../components/ContinueCard.vue', () => ({ default: {} }))
 vi.mock('../components/LibraryVersionPicker.vue', () => ({ default: {} }))
 vi.mock('../components/ScreenState.vue', () => ({ default: {} }))
@@ -383,6 +388,11 @@ async function mount(key = 'favorites', renderPersonal = false) {
           .find(entry => entry.key === key)
         return entry?.count
       }
+      mocks.hasSection = key =>
+        setup.menuGroups.some((group: { entries: { key: string }[] }) =>
+          group.entries.some(entry => entry.key === key),
+        )
+      mocks.isSharedShown = () => setup.sharedShown
       mocks.continueState = () => setup.continueState
       mocks.chooseContinueState = (state) => {
         setup.openPanel('state')
@@ -462,6 +472,7 @@ beforeEach(() => {
   )
   vi.stubGlobal('window', {
     setTimeout,
+    clearTimeout,
     innerWidth: 1920,
     addEventListener() {},
     removeEventListener() {},
@@ -472,6 +483,7 @@ beforeEach(() => {
   personal = []
   scroller.scrollTop = 0
   mocks.putStart.mockClear()
+  mocks.readSharedProfiles.mockReset().mockResolvedValue({ profiles: [] })
   mocks.push.mockClear()
   mocks.resume.mockClear()
   mocks.readDiary.mockReset()
@@ -543,6 +555,67 @@ afterEach(() => {
   cleanup?.()
   vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+it('offers For Two to a paired viewer and immediately hides it on selecting another section', async () => {
+  mocks.readSharedProfiles.mockResolvedValue({
+    profiles: [{ id: 'partner', name: 'Partner', hasPin: false }],
+    count: 0,
+    policyVersion: 'open-pair',
+  })
+  await mount()
+  expect(mocks.hasSection('shared-watchlist')).toBe(true)
+  expect(mocks.sectionCount('shared-watchlist')).toBe(0)
+  mocks.selectFromMenu('shared-watchlist')
+  await settle()
+  expect(mocks.selectedKey()).toBe('shared-watchlist')
+  expect(mocks.isSharedShown()).toBe(true)
+  expect(mocks.putStart).not.toHaveBeenCalled()
+
+  mocks.mine.status.value = 'loading'
+  mocks.selectFromMenu('favorites')
+  expect(mocks.isSharedShown()).toBe(false)
+})
+
+it('keeps the normal Mine menu if the server does not support For Two', async () => {
+  mocks.readSharedProfiles.mockRejectedValue(new Error('Old server'))
+  await mount()
+  expect(mocks.hasSection('shared-watchlist')).toBe(false)
+  expect(mocks.hasSection('watchlist')).toBe(true)
+})
+
+it('drops For Two on return if the other household profile was removed', async () => {
+  mocks.readSharedProfiles.mockResolvedValue({
+    profiles: [{ id: 'partner', name: 'Partner', hasPin: false }],
+  })
+  await mount()
+  mocks.selectFromMenu('shared-watchlist')
+  await settle()
+  expect(mocks.isSharedShown()).toBe(true)
+
+  visible.value = false
+  await settle()
+  mocks.readSharedProfiles.mockResolvedValue({ profiles: [] })
+  visible.value = true
+  await settle()
+  expect(mocks.hasSection('shared-watchlist')).toBe(false)
+  expect(mocks.selectedKey()).toBe('watchlist')
+})
+
+it('refreshes the shared count after a watchlist change while another Mine section is open', async () => {
+  const pair = {
+    profiles: [{ id: 'partner', name: 'Partner', hasPin: false }],
+    policyVersion: 'open-pair',
+  }
+  mocks.readSharedProfiles
+    .mockResolvedValueOnce({ ...pair, count: 1 })
+    .mockResolvedValueOnce({ ...pair, count: 0 })
+  await mount('watchlist')
+  expect(mocks.sectionCount('shared-watchlist')).toBe(1)
+
+  actions.version++
+  await settle()
+  expect(mocks.sectionCount('shared-watchlist')).toBe(0)
 })
 
 it('keeps an explicit selection when an earlier focus selection is pending', async () => {
