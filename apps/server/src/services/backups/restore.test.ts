@@ -1,6 +1,7 @@
 import type { BackupPaths } from './paths.ts'
 import { Buffer } from 'node:buffer'
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -9,9 +10,17 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import Database from 'better-sqlite3'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import {
   migrationsBefore,
   migrationsWithExtra,
@@ -46,18 +55,45 @@ const OLD_COUNT = 12
 const backupKey = Buffer.alloc(32, 9)
 const currentKey = Buffer.alloc(32, 1)
 const temp: string[] = []
+let templateDir: string | undefined
+let templateDbPath: string
+let plainBackupPath: string | undefined
 
 function track<T extends string>(dir: T) {
   temp.push(dir)
   return dir
 }
 
-afterEach(() => {
-  vi.restoreAllMocks()
-
+function removeTestData() {
   for (const dir of temp.splice(0))
     rmSync(dir, { recursive: true, force: true })
+}
+
+beforeAll(async () => {
+  // Каждый сценарий получает копии готовой схемы и исходного бэкапа.
+  templateDir = tempDataDir()
+  const { db, dbPath } = createFileDb(templateDir)
+  db.close()
+  templateDbPath = dbPath
+  plainBackupPath = await backupOf(MIGRATIONS_DIR, templateDir)
 })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  removeTestData()
+})
+
+afterAll(() => {
+  removeTestData()
+  if (templateDir)
+    rmSync(templateDir, { recursive: true, force: true })
+})
+
+function currentDb(dataDir: string) {
+  const dbPath = join(dataDir, 'torsher.db')
+  copyFileSync(templateDbPath, dbPath)
+  return { db: openFileDb(dbPath), dbPath }
+}
 
 /** Копия базы, созданной миграциями `migrationsFolder` */
 async function backupOf(
@@ -65,8 +101,16 @@ async function backupOf(
   target: string,
   prepare?: (db: Database.Database) => void,
 ) {
+  if (plainBackupPath && migrationsFolder === MIGRATIONS_DIR && !prepare) {
+    const path = join(target, basename(plainBackupPath))
+    copyFileSync(plainBackupPath, path)
+    return path
+  }
   const source = track(tempDataDir())
-  const { db, dbPath } = createFileDb(source, migrationsFolder)
+  const { db, dbPath }
+    = migrationsFolder === MIGRATIONS_DIR
+      ? currentDb(source)
+      : createFileDb(source, migrationsFolder)
 
   seedData(db)
   prepare?.(db)
@@ -87,7 +131,7 @@ async function backupOf(
 /** Сервер со своей базой, ключом секретов и каталогом копий */
 function server() {
   const dataDir = track(tempDataDir())
-  const { db, dbPath } = createFileDb(dataDir)
+  const { db, dbPath } = currentDb(dataDir)
   const now = Date.now()
 
   db.prepare(
@@ -133,11 +177,12 @@ function files(dbPath: string) {
   }
 }
 
-describe('восстановление', () => {
+// Восстановление запускает реальные worker threads и ждёт записи SQLite и fsync.
+describe('восстановление', { timeout: 15_000 }, () => {
   it('omits external integrations from a plain backup and restores only their encrypted settings without LAN approval', async () => {
     const { dbPath, backups, paths } = server()
     const source = track(tempDataDir())
-    const { db, dbPath: sourcePath } = createFileDb(source)
+    const { db, dbPath: sourcePath } = currentDb(source)
     seedData(db)
     const encryptedUrl = encryptWith(
       backupKey,
@@ -628,7 +673,7 @@ describe('восстановление', () => {
   it('копия без аккаунта — not_torsher уже на проверке', async () => {
     const { dataDir, backups } = server()
     const source = track(tempDataDir())
-    const { db, dbPath } = createFileDb(source)
+    const { db, dbPath } = currentDb(source)
 
     db.close()
 

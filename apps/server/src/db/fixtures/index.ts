@@ -1,4 +1,10 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { MIGRATIONS_DIR } from '../index.ts'
@@ -17,11 +23,21 @@ export function readMigrationsJournal(): Journal {
   ) as Journal
 }
 
-function copyMigrations(entries: Journal['entries']) {
+function copyMigrations(
+  entries: Journal['entries'],
+  extra?: { tag: string, sql: string },
+) {
   const dir = mkdtempSync(join(tmpdir(), 'torsher-migrations-'))
   const journal = readMigrationsJournal()
 
-  cpSync(MIGRATIONS_DIR, dir, { recursive: true })
+  // Drizzle's migrator reads the journal and the SQL files it references.
+  mkdirSync(join(dir, 'meta'))
+  for (const { tag } of entries) {
+    const file = `${tag}.sql`
+    if (extra?.tag === tag)
+      writeFileSync(join(dir, file), extra.sql)
+    else copyFileSync(join(MIGRATIONS_DIR, file), join(dir, file))
+  }
   writeFileSync(
     join(dir, 'meta/_journal.json'),
     JSON.stringify({ ...journal, entries }),
@@ -40,12 +56,8 @@ export function migrationsWithExtra(sql: string) {
   const { entries } = readMigrationsJournal()
   const last = entries.at(-1)!
   const tag = '9999_extra'
-  const dir = copyMigrations([
-    ...entries,
-    { ...last, idx: last.idx + 1, when: last.when + 1000, tag },
-  ])
-
-  writeFileSync(join(dir, `${tag}.sql`), sql)
-
-  return dir
+  return copyMigrations(
+    [...entries, { ...last, idx: last.idx + 1, when: last.when + 1000, tag }],
+    { tag, sql },
+  )
 }
