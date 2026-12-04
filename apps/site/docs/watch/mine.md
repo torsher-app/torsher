@@ -21,6 +21,7 @@ Sections are on the left. Lists have counts; the overview and recommendations do
 - **<Ui k="mine.preview.sections.diary" />**: individual watches, including rewatches and entries without a known date.
 - **<Ui k="mine.sections.schedule" />**: upcoming and recent episodes of the series you follow or watch. See [Follow](/docs/watch/follow#check).
 - **<Ui k="mine.sections.watchlist" />** and **<Ui k="mine.sections.favorites" />**.
+- **<Ui k="mine.sharedWatchlist.title" />**: movies in both household profiles’ Watch later lists.
 - **<Ui k="mine.sections.ratings" />**: every movie and series you rated, including series without viewing progress. Sort by <Ui k="mine.sort.rated" /> or by your rating.
 - **<Ui k="mine.collections" />**: one section per collection your profile can see.
 - **<Ui k="mine.sections.watched" />**: finished or marked titles and rated movies. Rating a series does not mark its episodes as watched.
@@ -61,6 +62,18 @@ The preview above the posters explains the focused suggestion using a real signa
 The preview stays visible while rows of four posters scroll below it. <Ui k="mine.preview.recommendations.random" /> focuses one of the candidates already shown; it does not request a different catalog batch. <Ui k="mine.preview.recommendations.actions.hide" /> removes a suggestion from this profile's results. You can restore it from <Ui k="mine.preview.recommendations.source.hidden" />.
 
 Your own marks and exclusions take effect when the selection is read again. New catalog candidates are refreshed in a limited background queue; repeatedly focusing a poster or changing a rating does not start an unlimited set of requests. During a catalog outage, local Watch later choices can still be useful, but new suggestions may be unavailable.
+
+## For Two
+
+On a paired TV or browser showcase with at least two household profiles, open <Ui k="nav.mine" /> → <Ui k="mine.sharedWatchlist.title" />. With two profiles, the other profile is selected automatically. With more profiles, choose whose list to match. The number beside the section counts visible matches. It shows zero when the pair has no matches.
+
+- With two profiles without PINs, matches appear straight away.
+- A PIN-protected profile needs to allow matches with the specific profile once. In your own profile, select <Ui k="mine.sharedWatchlist.allow" /> and enter your PIN.
+- If both profiles use PINs, each person allows matches from their own profile. They can do this at different times.
+
+Both profiles can see movies that appear in both Watch later lists, including future matches. Anyone who can select a profile without a PIN can see its matches. A protected profile can select <Ui k="mine.sharedWatchlist.revoke" /> to stop sharing with the selected profile. Changing a PIN or restoring a backup clears affected permissions.
+
+The list follows both profiles’ age limits. A movie can appear even if you have no local copy yet. Open a movie to see the usual title page and playback options for your active profile.
 
 ## Rewatches and continuation
 
