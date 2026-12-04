@@ -33,6 +33,7 @@ import type {
 } from './decide.ts'
 import type { HlsLog } from './hls.ts'
 import type { MediaInfo } from './probe.ts'
+import type { RoomFile } from './roomFile.ts'
 import type { ExternalSubtitle } from './subtitles.ts'
 import type { Cue } from './webvtt.ts'
 import { randomUUID } from 'node:crypto'
@@ -93,6 +94,9 @@ export interface LibrarySource {
   size: number
   origin?: Pick<SourceRef, 'torrentId' | 'fileIndex'>
   storedEvidence?: { probeKey: string, video?: SourceEvidence['video'] }
+  roomFile?: RoomFile
+  roomProfileId?: string
+  roomMediaGeneration?: number
 }
 
 class GuestTranscodeBusyError extends Error {}
@@ -499,6 +503,10 @@ async function prepare(
   signal: AbortSignal,
 ) {
   const { torrent, library, addonMedia, fileIndex, device } = input
+  const roomFile = library?.roomFile
+  await roomFile?.prepare(signal)
+  if (roomFile && !isOpen(session))
+    return
   if (addonMedia) {
     await addonMedia.prepare(signal, input.previousAddonSession?.addonMedia)
     if (!isOpen(session))
@@ -507,7 +515,8 @@ async function prepare(
   const mediaInput = (window?: ReturnType<typeof streamWindowOf>) =>
     addonMedia
       ? addonMedia.url
-      : (library?.path
+      : (roomFile?.url
+        ?? library?.path
         ?? engineStreamUrl(torrent!.infoHash, fileIndex, window))
   const libraryStat = library ? await stat(library.path) : undefined
   const probeKey = addonMedia
@@ -516,7 +525,11 @@ async function prepare(
       ? libraryProbeKey(library.id, libraryStat!)
       : `${torrent!.infoHash}:${fileIndex}`
   const confirmRevision = library
-    ? () => libraryRevisionMatches(library.path, library.id, probeKey)
+    ? () =>
+        Promise.resolve(
+          roomFile?.current()
+          ?? libraryRevisionMatches(library.path, library.id, probeKey),
+        )
     : undefined
   const evidence: SourceEvidence = library
     ? {
@@ -568,11 +581,13 @@ async function prepare(
   for (let attempt = 0; ; attempt++) {
     try {
       const media = await probeMedia(
-        probeKey,
+        roomFile ? `${probeKey}:room:${session.id}` : probeKey,
         mediaInput(),
         addonMedia ? `video.${addonMedia.container}` : session.fileName,
         confirmRevision,
-        addonMedia && AbortSignal.any([signal, addonMedia.signal]),
+        addonMedia
+          ? AbortSignal.any([signal, addonMedia.signal])
+          : roomFile && signal,
       )
       if (addonMedia) {
         if (media.container !== addonMedia.container || !media.video)
@@ -591,7 +606,9 @@ async function prepare(
     catch (err) {
       if (addonMedia)
         throw new AddonMediaError()
-      const message = (err as Error).message
+      const message = roomFile
+        ? 'room source probe failed'
+        : (err as Error).message
 
       if (attempt >= PROBE_RETRIES || !isRetryableProbeError(err)) {
         log.warn(`playback ${session.id}: probe failed: ${message}`)
@@ -768,21 +785,30 @@ async function prepare(
           measureEndpoints,
           media.video?.index,
         )
-      : library
-        ? await loadLibraryCues(
-            { ...library, size: libraryStat!.size },
-            probeKey,
+      : roomFile
+        ? await loadAddonCues(
+            `${probeKey}:room:${session.id}`,
+            libraryStat!.size,
+            roomFile.read.bind(roomFile),
             signal,
             measureEndpoints,
             media.video?.index,
           )
-        : await loadTorrentCues(
-            torrent!,
-            fileIndex,
-            signal,
-            measureEndpoints,
-            media.video?.index,
-          )
+        : library
+          ? await loadLibraryCues(
+              { ...library, size: libraryStat!.size },
+              probeKey,
+              signal,
+              measureEndpoints,
+              media.video?.index,
+            )
+          : await loadTorrentCues(
+              torrent!,
+              fileIndex,
+              signal,
+              measureEndpoints,
+              media.video?.index,
+            )
     if (!isOpen(session))
       return
     timing = hlsTiming(media, session.audioStream, prepared?.packetEnds)
@@ -909,7 +935,7 @@ async function prepare(
       {
         // Порт движка меняется после его перезапуска: адрес берётся на каждый запуск ffmpeg
         url: () => mediaInput(window),
-        privateInput: !!addonMedia,
+        privateInput: !!(addonMedia || roomFile),
         videoStream: media.video.index,
         audioStream: session.audioStream,
         audio: decision.audio ?? 'aac',
@@ -1087,7 +1113,9 @@ export function createSession(input: SessionInput) {
         )
       }
       else {
-        session.log.warn(`playback ${session.id}: ${err.message}`)
+        session.log.warn(
+          `playback ${session.id}: ${session.library?.roomFile ? 'room source preparation failed' : err.message}`,
+        )
       }
       session.decision = { ...DIRECT, reasons: ['ProbeFailed'] }
     })
@@ -1148,11 +1176,14 @@ export function createSession(input: SessionInput) {
 
   maintenanceReleases.set(session.id, maintenanceRelease)
   sessions.set(session.id, session)
-  if (input.guestCurrent) {
-    const current = input.guestCurrent
+  if (input.guestCurrent || input.library?.roomFile) {
     const guard = setInterval(() => {
-      if (!current())
+      if (
+        input.guestCurrent?.() === false
+        || input.library?.roomFile?.current() === false
+      ) {
         void stopSession(session.id, 'client').catch(() => {})
+      }
     }, 1000)
     guard.unref()
     guestGuards.set(session.id, guard)
@@ -1237,6 +1268,9 @@ export async function stopSession(
     await session.hls?.stop()
   }
   finally {
+    void session.ready
+      .finally(() => session.library?.roomFile?.close())
+      .catch(() => {})
     if (guestTranscodeSession === id)
       guestTranscodeSession = undefined
     // Закрытие клиента не ждёт общей пробы, но maintenance аренда живёт
@@ -1503,13 +1537,18 @@ export async function sessionCues(
         const addonMedia = session.addonMedia
         const read = addonMedia
           ? (start: number, end: number) => addonMedia.read(start, end, signal)
-          : session.library
-            ? fileRangeReader(session.library.path)
-            : (start: number, end: number) =>
-                rangeReader(
-                  engineStreamUrl(session.torrent!.infoHash, session.fileIndex),
-                  signal,
-                )(start, end)
+          : session.library?.roomFile
+            ? session.library.roomFile.read.bind(session.library.roomFile)
+            : session.library
+              ? fileRangeReader(session.library.path)
+              : (start: number, end: number) =>
+                  rangeReader(
+                    engineStreamUrl(
+                      session.torrent!.infoHash,
+                      session.fileIndex,
+                    ),
+                    signal,
+                  )(start, end)
         pending = readSubtitleIndex(read)
         subtitleIndexes.set(session, pending)
       }

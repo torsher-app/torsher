@@ -12,8 +12,19 @@ import type {
 } from '../../db/schema.ts'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { and, desc, eq, gte, inArray, isNotNull, lte, or } from 'drizzle-orm'
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lte,
+  or,
+  placeholder,
+} from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
+import { prepareForDb } from '../../db/prepare.ts'
 import {
   libraries,
   libraryFolders,
@@ -99,7 +110,10 @@ export function managedFolders(): LibraryFolder[] {
     .map(row => row.folder)
 }
 
-export function absolutePathOf(folder: LibraryFolder, file: MediaFile) {
+export function absolutePathOf(
+  folder: Pick<LibraryFolder, 'path'>,
+  file: Pick<MediaFile, 'relPath'>,
+) {
   return join(folder.path, ...file.relPath.split('/'))
 }
 
@@ -401,15 +415,23 @@ export function fileProgressId(mediaFileId: string) {
   return `file:${mediaFileId}`
 }
 
-/** Файл библиотеки, который лежит на месте, и его путь на диске */
-export function getMediaFile(id: string) {
-  const found = getDb()
+const mediaFileById = prepareForDb(db =>
+  db
     .select({ file: mediaFiles, folder: libraryFolders })
     .from(mediaFiles)
     .innerJoin(libraryFolders, eq(libraryFolders.id, mediaFiles.folderId))
-    .where(and(eq(mediaFiles.id, id), eq(mediaFiles.state, 'present')))
-    .get()
+    .where(
+      and(
+        eq(mediaFiles.id, placeholder('id')),
+        eq(mediaFiles.state, 'present'),
+      ),
+    )
+    .prepare(),
+)
 
+/** Файл библиотеки, который лежит на месте, и его путь на диске */
+export function getMediaFile(id: string) {
+  const found = mediaFileById().get({ id })
   return found && { ...found, path: absolutePathOf(found.folder, found.file) }
 }
 

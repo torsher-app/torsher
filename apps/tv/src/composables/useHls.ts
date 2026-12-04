@@ -23,11 +23,13 @@ export function useHls(onFatal: (kind: HlsFailure, detail?: string) => void) {
   let hls: Hls | undefined
   let generation = 0
   let timeOffset = 0
+  let clockReady = false
   let diagnosticState: DiagnosticMediaSnapshot['hls'] = 'idle'
 
   function detach() {
     generation++
     timeOffset = 0
+    clockReady = false
     hls?.destroy()
     hls = undefined
     diagnosticState = 'idle'
@@ -98,8 +100,10 @@ export function useHls(onFatal: (kind: HlsFailure, detail?: string) => void) {
         return
       // hls.js shifts DTS to zero; B-frame presentation time keeps that delay.
       // Translate both seek targets and progress using the same source clock.
-      if (Number.isFinite(data.initPTS) && data.timescale > 0)
+      if (Number.isFinite(data.initPTS) && data.timescale > 0) {
         timeOffset = timestampOffset - data.initPTS / data.timescale
+        clockReady = true
+      }
     })
 
     player.on(HlsPlayer.Events.ERROR, (_event, data) => {
@@ -166,6 +170,8 @@ export function useHls(onFatal: (kind: HlsFailure, detail?: string) => void) {
     attach,
     detach,
     diagnosticState: () => diagnosticState,
+    clockReady: () => clockReady,
+    usesHlsJs: () => !!hls,
     sourceTime: (time: number) => Math.max(0, time - timeOffset),
     mediaTime: (time: number) => Math.max(0, time + timeOffset),
   }

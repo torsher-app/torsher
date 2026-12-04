@@ -21,8 +21,14 @@ export function sessionAccessible(session: PlaybackSession, profileId: string) {
       && titleAllowedCached(profileId, target.titleId)
     )
   }
-  if (session.library)
-    return !!playableMediaFile(session.library.id, profileId)
+  if (session.library) {
+    return (
+      (!session.library.roomFile
+        || (session.library.roomProfileId === profileId
+          && session.library.roomFile.current()))
+        && !!playableMediaFile(session.library.id, profileId)
+    )
+  }
   const torrent = session.torrent && getTorrent(session.torrent.id)
   return !!torrent && titleAllowedCached(profileId, torrent.titleId)
 }

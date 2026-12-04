@@ -1,3 +1,5 @@
+import WatchTogetherPage from './pages/WatchTogetherPage.vue'
+import { roomSupported, watchTogetherEntry } from './lib/watchTogether.ts'
 import { diagnostic, diagnosticAction } from './diagnostics/index.ts'
 import type {
   DiagnosticContext,
@@ -174,6 +176,24 @@ export const router = createRouter({
     },
     { path: '/guest/devices', component: GuestDevicesPage },
     { path: '/guest/requests', component: GuestRequestsPage },
+    { path: '/watch-together', component: WatchTogetherPage },
+    {
+      path: '/play/library/room',
+      component: PlayerPage,
+      props: () => {
+        const entry = watchTogetherEntry.value
+        return (
+          entry && {
+            mediaFileId: entry.source.mediaFileId,
+            titleId: entry.source.title.id,
+            season: entry.source.title.season?.toString(),
+            episode: entry.source.title.episode?.toString(),
+            start: entry.snapshot.anchorPositionSec.toString(),
+            roomEntry: entry,
+          }
+        )
+      },
+    },
     // Файл библиотеки играется с диска сервера, без раздачи
     {
       path: '/play/addon/:instance',
@@ -245,6 +265,11 @@ router.beforeEach(async (to) => {
   const gate = await guardSession(to)
   if (gate !== true)
     return gate
+
+  if (to.path === '/watch-together' && !roomSupported())
+    return '/'
+  if (to.path === '/play/library/room' && !watchTogetherEntry.value)
+    return '/watch-together'
 
   if (
     session.guest

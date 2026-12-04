@@ -36,6 +36,7 @@ export const TOKEN_TTL = {
   // истекает посреди фильма. Срок — с запасом на длинный фильм с паузами
   stream: 12 * 60 * 60,
   guest_stream: 6 * 60 * 60,
+  room_stream: 8 * 60 * 60,
 } as const
 
 export type TokenPurpose = keyof typeof TOKEN_TTL

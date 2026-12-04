@@ -1,6 +1,6 @@
 import type { TokenPurpose, VerifiedToken } from '../../utils/token.ts'
-import { eq } from 'drizzle-orm'
-import { getDb } from '../../db/index.ts'
+import { eq, placeholder } from 'drizzle-orm'
+import { prepareForDb } from '../../db/prepare.ts'
 import { users } from '../../db/schema.ts'
 import { tokenRejectionReason, verifyTokenFor } from '../../utils/token.ts'
 
@@ -11,14 +11,8 @@ export function sessionRejectionReason(error: unknown) {
     : tokenRejectionReason(error)
 }
 
-/**
- * Текущая версия сессий аккаунта или `undefined`, если сессий у него быть
- * не может: аккаунта нет, он удалён, заблокирован или выключен. Читается
- * из базы на каждый запрос: сброс пароля командой идёт другим процессом,
- * и кэш в памяти сервера его бы не заметил.
- */
-export function sessionVersionOf(userId: string) {
-  const user = getDb()
+const userSessionStatus = prepareForDb(db =>
+  db
     .select({
       sessionVersion: users.sessionVersion,
       isActive: users.isActive,
@@ -26,8 +20,18 @@ export function sessionVersionOf(userId: string) {
       isDeleted: users.isDeleted,
     })
     .from(users)
-    .where(eq(users.id, userId))
-    .get()
+    .where(eq(users.id, placeholder('userId')))
+    .prepare(),
+)
+
+/**
+ * Текущая версия сессий аккаунта или `undefined`, если сессий у него быть
+ * не может: аккаунта нет, он удалён, заблокирован или выключен. Читается
+ * из базы на каждый запрос: сброс пароля командой идёт другим процессом,
+ * и кэш в памяти сервера его бы не заметил.
+ */
+export function sessionVersionOf(userId: string) {
+  const user = userSessionStatus().get({ userId })
 
   if (!user || !user.isActive || user.isBanned || user.isDeleted)
     return undefined

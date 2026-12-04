@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roomSupported } from '../lib/watchTogether.ts'
 import type { IconName } from './AppIcon.vue'
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -20,6 +21,7 @@ export type RailItemId
     | 'library'
     | 'guestDevices'
     | 'guestRequests'
+    | 'watchTogether'
     | 'settings'
     | 'about'
 
@@ -87,6 +89,16 @@ const bottom = computed<RailItem[]>(() => {
 
   return [
     ...actions,
+    ...(roomSupported()
+      ? [
+          {
+            id: 'watchTogether' as const,
+            icon: 'play' as const,
+            label: t('watchTogether.join'),
+            path: '/watch-together',
+          },
+        ]
+      : []),
     { id: 'about', icon: 'about', label: t('common.about'), path: '/about' },
   ]
 })

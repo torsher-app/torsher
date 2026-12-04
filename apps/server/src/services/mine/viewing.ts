@@ -1,5 +1,8 @@
 import type { CycleSource, TitleProgress } from '../../db/schema.ts'
-import { afterSimklCompletion, enqueueSimklCompletion } from '../simkl/index.ts'
+import {
+  afterSimklCompletion,
+  enqueueSimklCompletion,
+} from '../simkl/index.ts'
 import type { ViewingCheckpoint, ViewingStart } from '../../dto/viewing.ts'
 import type { PlayedVoice } from '../library/playedSource.ts'
 import type { TitleRef } from '../sources/progress.ts'
@@ -238,6 +241,7 @@ export function beginViewing(
   start: ViewingStart,
   source: CycleSource,
   lifecycleRevision?: number,
+  preserveContinuation = false,
 ) {
   const db = getDb()
   const cycleKey = start.cycleId ?? ''
@@ -347,16 +351,18 @@ export function beginViewing(
       )
       .run()
   }
-  db.update(mineTitlePreferences)
-    .set({ continuation: 'normal', updatedAt: now })
-    .where(
-      and(
-        eq(mineTitlePreferences.profileId, ref.profileId),
-        eq(mineTitlePreferences.titleId, ref.titleId),
-        ne(mineTitlePreferences.continuation, 'normal'),
-      ),
-    )
-    .run()
+  if (!preserveContinuation) {
+    db.update(mineTitlePreferences)
+      .set({ continuation: 'normal', updatedAt: now })
+      .where(
+        and(
+          eq(mineTitlePreferences.profileId, ref.profileId),
+          eq(mineTitlePreferences.titleId, ref.titleId),
+          ne(mineTitlePreferences.continuation, 'normal'),
+        ),
+      )
+      .run()
+  }
   ensureDiaryTimeZone()
   return attempt
 }
@@ -534,7 +540,8 @@ export function applyViewingCheckpoint(
       .from(diarySeen)
       .where(viewingScope(diarySeen, ref, false))
       .get()
-    const diary = db.insert(diaryEntries)
+    const diary = db
+      .insert(diaryEntries)
       .values({
         ...ref,
         precision: 'instant',

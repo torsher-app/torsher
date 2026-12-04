@@ -35,7 +35,7 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/files/:id/stream',
     {
-      config: { guest: true },
+      config: { guest: true, roomStream: true },
       onRequest: requireStream,
       schema: {
         // Бинарный ответ: в OpenAPI и generated-клиенте роут не нужен
@@ -47,21 +47,32 @@ export const libraryRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const { id } = request.params
       const { playback } = request.query
+      if (request.roomStreamId && request.roomStreamId !== playback)
+        return reply.code(404).send({ message: 'File not found' })
       const { profileId } = request
-      const current = request.guest
-        ? () =>
-            !!playback
-            && (!request.guestStreamId || request.guestStreamId === playback)
-            && viewerStillOnProfile(request, profileId)
-            && getSession(playback, streamSubjectOf(request))?.library?.id
-            === id
-            && !!playableMediaFile(id, profileId)
-        : undefined
+      const subject = streamSubjectOf(request)
+      const session = playback ? getSession(playback, subject) : undefined
+      const roomFile = session?.library?.roomFile
+      const current
+        = request.guest || playback
+          ? () =>
+              !!playback
+              && (!request.guestStreamId || request.guestStreamId === playback)
+              && !!session
+              && getSession(playback, subject) === session
+              && session.library?.id === id
+              && (!request.guest || viewerStillOnProfile(request, profileId))
+              && (!roomFile
+                || (roomFile.ready
+                  && roomFile.current()
+                  && session.library.roomProfileId === profileId))
+                && !!playableMediaFile(id, profileId)
+          : undefined
 
       if (current && !current())
         return reply.code(404).send({ message: 'File not found' })
 
-      return sendLibraryFile(request, reply, id, profileId, current)
+      return sendLibraryFile(request, reply, id, profileId, current, roomFile)
     },
   )
 

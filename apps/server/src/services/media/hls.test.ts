@@ -190,6 +190,54 @@ function packetTimes(path: string, stream: string) {
     .sort((a, b) => a - b)
 }
 
+function decodedFrame(
+  path: string,
+  presentationSeconds: number,
+  format: 'framemd5' | 'rawvideo',
+) {
+  return execFileSync('ffmpeg', [
+    '-v',
+    'error',
+    '-copyts',
+    '-i',
+    path,
+    '-map',
+    '0:v:0',
+    '-vf',
+    `select=gte(t\\,${presentationSeconds})`,
+    '-frames:v',
+    '1',
+    '-fps_mode',
+    'passthrough',
+    ...(format === 'rawvideo' ? ['-pix_fmt', 'gray', '-threads', '1'] : []),
+    '-f',
+    format,
+    'pipe:1',
+  ])
+}
+
+function frameHash(path: string, presentationSeconds: number) {
+  const frame = decodedFrame(path, presentationSeconds, 'framemd5')
+    .toString()
+    .split('\n')
+    .find(line => line && !line.startsWith('#'))
+  if (!frame)
+    throw new Error(`No decoded frame at ${presentationSeconds}s in ${path}`)
+
+  return frame.split(',').at(-1)!.trim()
+}
+
+// The top row of blocks stores the source frame number before either encoding.
+function frameNumber(path: string, presentationSeconds: number) {
+  const frame = decodedFrame(path, presentationSeconds, 'rawvideo')
+  expect(frame.length).toBe(80 * 48)
+  let number = 0
+  for (let bit = 0; bit < 8; bit++)
+    number |= (frame[8 * 80 + bit * 10 + 5]! > 127 ? 1 : 0) << bit
+
+  return number
+}
+
 function probeFile(path: string) {
   return parseProbe(
     JSON.parse(
@@ -409,6 +457,12 @@ describe.runIf(hasFfmpeg())('hlsTranscode на ffmpeg', () => {
         outputPackets.push(...times.map(time => time - TS_OFFSET_SECONDS))
       const first = index === 0 ? cues![0]! : starts[index]!
       expect(times[0]).toBeCloseTo(first + TS_OFFSET_SECONDS, 2)
+      if ([0, 2, starts.length - 1].includes(index)) {
+        const target = first + 0.1
+        expect(frameHash(path, target + TS_OFFSET_SECONDS)).toBe(
+          frameHash(delayed, target + (media.startTime ?? 0)),
+        )
+      }
       expect(Math.max(...times)).toBeLessThan(
         (starts[index + 1] ?? 40.1) + TS_OFFSET_SECONDS,
       )
@@ -634,6 +688,8 @@ describe.runIf(hasFfmpeg())('hlsTranscode на ffmpeg', () => {
       'lavfi',
       '-i',
       'sine=r=48000:d=6',
+      '-vf',
+      `geq=lum='if(lt(Y,16),if(bitand(floor(N/pow(2,floor(X/10))),1),235,16),lum(X,Y))':cb='cb(X,Y)':cr='cr(X,Y)'`,
       '-c:v',
       'libx264',
       '-preset',
@@ -692,6 +748,11 @@ describe.runIf(hasFfmpeg())('hlsTranscode на ffmpeg', () => {
       expect(pts.at(-1)!).toBeLessThan(
         (starts[index + 1] ?? timing.duration!) + 0.05,
       )
+      const target = starts[index]! + 0.37
+      const directFrame = frameNumber(path, target + media.startTime!)
+      const hlsFrame = frameNumber(output, target + TS_OFFSET_SECONDS)
+      expect(directFrame).toBeGreaterThan(0)
+      expect(Math.abs(hlsFrame - directFrame)).toBeLessThanOrEqual(1)
       const audio = packetTimes(output, 'a').map(
         time => time - TS_OFFSET_SECONDS,
       )

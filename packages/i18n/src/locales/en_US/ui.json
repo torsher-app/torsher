@@ -1,4 +1,22 @@
 {
+  "watchTogether": {
+    "watch": "Watch Together",
+    "join": "Join room",
+    "create": "Create room",
+    "leave": "Leave room",
+    "end": "End room",
+    "code": "Room code",
+    "address": "Showcase address",
+    "copy": "Copy link",
+    "renew": "Renew code",
+    "admit": "Admit",
+    "decline": "Decline",
+    "remove": "Remove from room",
+    "pending": "Waiting for approval",
+    "preparing": "Preparing playback",
+    "reconnect": "Reconnecting",
+    "unavailable": "Room unavailable"
+  },
   "guest": {
     "group": "Guests",
     "invite": "Invite a guest",

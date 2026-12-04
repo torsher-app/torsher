@@ -51,6 +51,9 @@ const props = defineProps<{
   /** Есть следующая вышедшая серия */
   hasNext: boolean
   skipLabel?: string
+  roomLabel?: string
+  transportLocked?: boolean
+  showSettings?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -61,6 +64,7 @@ const emit = defineEmits<{
   next: []
   fromStart: []
   skip: []
+  room: []
 }>()
 
 const { t, locale } = useI18n()
@@ -175,6 +179,7 @@ const peersText = computed(() => {
 
     <div class="osd__bottom">
       <FocusSection
+        v-if="!transportLocked"
         name="player-timeline"
         :edges="{ up: 'player-back', down: 'player-buttons' }"
         manual-scroll
@@ -209,7 +214,7 @@ const peersText = computed(() => {
 
       <FocusSection
         name="player-buttons"
-        :edges="{ up: 'player-timeline' }"
+        :edges="{ up: transportLocked ? 'player-back' : 'player-timeline' }"
         manual-scroll
       >
         <ButtonRow class="osd__buttons">
@@ -275,9 +280,17 @@ const peersText = computed(() => {
             class="osd__button"
             @click="emit('next')"
           />
+          <ActionButton
+            v-if="roomLabel"
+            v-focusable
+            icon="play"
+            :label="roomLabel"
+            class="osd__button"
+            @click="emit('room')"
+          />
           <!-- Настройки — значком в своём блоке у правого края: кнопки ряда
                сжимаются до него, но не наезжают -->
-          <template #end>
+          <template v-if="showSettings !== false" #end>
             <ActionButton
               v-focusable
               icon-only

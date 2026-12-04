@@ -6582,6 +6582,384 @@ export interface ProfileHistoryInput {
   total: number;
 }
 
+export interface WatchTogetherBindingInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  memberId: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  instanceId: string;
+}
+
+export interface WatchTogetherSourceInput {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  mediaFileId: string;
+  title: PlaybackTitleInput;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+}
+
+export interface WatchTogetherSnapshotInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  stateVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  controlVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  preparationGeneration: number;
+  phase: "paused" | "preparing" | "playing" | "closed";
+  /** @min 0 */
+  anchorPositionSec: number;
+  /** @min 0 */
+  anchorServerTimeMs: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+  members: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    memberId: string;
+    name?: string;
+    role: "host" | "participant";
+    status: "preparing" | "ready" | "buffering" | "catchingUp" | "disconnected";
+  }[];
+}
+
+export interface WatchTogetherStateInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSourceInput;
+  snapshot: WatchTogetherSnapshotInput;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+}
+
+export interface WatchTogetherInvitationInput {
+  /** @pattern ^\d{6}$ */
+  code: string;
+  /** @pattern ^[\w-]{22}$ */
+  token: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  expiresInSec: number;
+}
+
+export interface WatchTogetherCreateInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId: string;
+  /**
+   * @min 0
+   * @max 1000000
+   */
+  positionSec: number;
+}
+
+export interface WatchTogetherCreatedInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSourceInput;
+  snapshot: WatchTogetherSnapshotInput;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+  invitation: WatchTogetherInvitationInput;
+}
+
+export type WatchTogetherJoinInput =
+  | {
+      /** @pattern ^\d{6}$ */
+      code: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    }
+  | {
+      /** @pattern ^[\w-]{22}$ */
+      token: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    };
+
+export interface WatchTogetherRequestInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+}
+
+export interface WatchTogetherJoinPollInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  /** @pattern ^[0-9a-f]{32}$ */
+  clientId: string;
+}
+
+export type WatchTogetherJoinStateInput =
+  | {
+      status: "pending";
+    }
+  | {
+      status: "admitted";
+      state: WatchTogetherStateInput;
+    };
+
+export interface WatchTogetherActionInput {
+  binding: WatchTogetherBindingInput;
+}
+
+export interface WatchTogetherAdmissionInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  admit: boolean;
+}
+
+export interface WatchTogetherPresenceInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  pulseId?: string;
+}
+
+export interface WatchTogetherClockInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /** @min 0 */
+  t1: number;
+  /** @min 0 */
+  t2: number;
+}
+
+export type WatchTogetherCommandInput =
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "play";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "pause";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "seek";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      positionSec: number;
+    };
+
+export type WatchTogetherCommandResultInput =
+  | {
+      kind: "accepted";
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+    }
+  | {
+      kind: "conflict";
+      snapshot: WatchTogetherSnapshotInput;
+    };
+
+export type WatchTogetherReportInput =
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "buffering";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "catchingUp";
+    }
+  | {
+      binding: WatchTogetherBindingInput;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "ready";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      actualPositionSec: number;
+      hasUsableBuffer: boolean;
+      canPlay: boolean;
+      /**
+       * @min 0
+       * @max 60000
+       */
+      rttMs: number;
+    };
+
+export interface WatchTogetherReportResultInput {
+  accepted: boolean;
+}
+
+export interface WatchTogetherKickInput {
+  binding: WatchTogetherBindingInput;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  targetMemberId: string;
+}
+
 export interface SubtitleProviderStatusInput {
   kind: "ready" | "auth" | "unavailable" | "quota";
   /**
@@ -7175,6 +7553,7 @@ export interface CreatePlaybackInput {
    */
   voiceStudio?: string;
   viewing?: ViewingStartInput;
+  room?: WatchTogetherBindingInput;
   /**
    * @minLength 1
    * @maxLength 100
@@ -7241,6 +7620,11 @@ export interface MediaInfoInput {
 
 export interface PlaybackInput {
   sessionId: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  roomMediaGeneration?: number;
   viewing?: ViewingAttemptInput;
   skipSegments?: {
     id: string;
@@ -17951,6 +18335,384 @@ export interface ProfileHistory {
   total: number;
 }
 
+export interface WatchTogetherBinding {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  memberId: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  instanceId: string;
+}
+
+export interface WatchTogetherSource {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  mediaFileId: string;
+  title: PlaybackTitle;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+}
+
+export interface WatchTogetherSnapshot {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  stateVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  controlVersion: number;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  preparationGeneration: number;
+  phase: "paused" | "preparing" | "playing" | "closed";
+  /** @min 0 */
+  anchorPositionSec: number;
+  /** @min 0 */
+  anchorServerTimeMs: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   */
+  durationSec: number;
+  members: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    memberId: string;
+    name?: string;
+    role: "host" | "participant";
+    status: "preparing" | "ready" | "buffering" | "catchingUp" | "disconnected";
+  }[];
+}
+
+export interface WatchTogetherState {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSource;
+  snapshot: WatchTogetherSnapshot;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+}
+
+export interface WatchTogetherInvitation {
+  /** @pattern ^\d{6}$ */
+  code: string;
+  /** @pattern ^[\w-]{22}$ */
+  token: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  expiresInSec: number;
+}
+
+export interface WatchTogetherCreate {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId: string;
+  /**
+   * @min 0
+   * @max 1000000
+   */
+  positionSec: number;
+}
+
+export interface WatchTogetherCreated {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  connectionId: string;
+  source: WatchTogetherSource;
+  snapshot: WatchTogetherSnapshot;
+  pending: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    requestId: string;
+    name: string;
+  }[];
+  invitation: WatchTogetherInvitation;
+}
+
+export type WatchTogetherJoin =
+  | {
+      /** @pattern ^\d{6}$ */
+      code: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    }
+  | {
+      /** @pattern ^[\w-]{22}$ */
+      token: string;
+      /** @pattern ^[0-9a-f]{32}$ */
+      clientId: string;
+    };
+
+export interface WatchTogetherRequest {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+}
+
+export interface WatchTogetherJoinPoll {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  /** @pattern ^[0-9a-f]{32}$ */
+  clientId: string;
+}
+
+export type WatchTogetherJoinState =
+  | {
+      status: "pending";
+    }
+  | {
+      status: "admitted";
+      state: WatchTogetherState;
+    };
+
+export interface WatchTogetherAction {
+  binding: WatchTogetherBinding;
+}
+
+export interface WatchTogetherAdmission {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  requestId: string;
+  admit: boolean;
+}
+
+export interface WatchTogetherPresence {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  pulseId?: string;
+}
+
+export interface WatchTogetherClock {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  roomEpoch: string;
+  /** @min 0 */
+  t1: number;
+  /** @min 0 */
+  t2: number;
+}
+
+export type WatchTogetherCommand =
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "play";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "pause";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @minLength 1
+       * @maxLength 128
+       */
+      commandId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+      action: "seek";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      positionSec: number;
+    };
+
+export type WatchTogetherCommandResult =
+  | {
+      kind: "accepted";
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      controlVersion: number;
+    }
+  | {
+      kind: "conflict";
+      snapshot: WatchTogetherSnapshot;
+    };
+
+export type WatchTogetherReport =
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "buffering";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "catchingUp";
+    }
+  | {
+      binding: WatchTogetherBinding;
+      /**
+       * @format uuid
+       * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+       */
+      connectionId: string;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      mediaGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      preparationGeneration: number;
+      /**
+       * @min 0
+       * @max 9007199254740991
+       */
+      sequence: number;
+      status: "ready";
+      /**
+       * @min 0
+       * @max 1000000
+       */
+      actualPositionSec: number;
+      hasUsableBuffer: boolean;
+      canPlay: boolean;
+      /**
+       * @min 0
+       * @max 60000
+       */
+      rttMs: number;
+    };
+
+export interface WatchTogetherReportResult {
+  accepted: boolean;
+}
+
+export interface WatchTogetherKick {
+  binding: WatchTogetherBinding;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  targetMemberId: string;
+}
+
 export interface SubtitleProviderStatus {
   kind: "ready" | "auth" | "unavailable" | "quota";
   /**
@@ -18544,6 +19306,7 @@ export interface CreatePlayback {
    */
   voiceStudio?: string;
   viewing?: ViewingStart;
+  room?: WatchTogetherBinding;
   /**
    * @minLength 1
    * @maxLength 100
@@ -18610,6 +19373,11 @@ export interface MediaInfo {
 
 export interface Playback {
   sessionId: string;
+  /**
+   * @min 0
+   * @max 9007199254740991
+   */
+  roomMediaGeneration?: number;
   viewing?: ViewingAttempt;
   skipSegments?: {
     id: string;
@@ -22833,6 +23601,28 @@ export interface WrongPasswordResponse {
   field: "currentPassword";
 }
 
+export type PostWatchTogetherCreateError = MessageResponse;
+
+export type PostWatchTogetherJoinError = MessageResponse;
+
+export type PostWatchTogetherJoinStatusError = MessageResponse;
+
+export type PostWatchTogetherAdmissionError = MessageResponse;
+
+export type PostWatchTogetherInvitationError = MessageResponse;
+
+export type PostWatchTogetherStatusError = MessageResponse;
+
+export type PostWatchTogetherClockError = MessageResponse;
+
+export type PostWatchTogetherCommandError = MessageResponse;
+
+export type PostWatchTogetherReportError = MessageResponse;
+
+export type PostWatchTogetherLeaveError = MessageResponse;
+
+export type PostWatchTogetherKickError = MessageResponse;
+
 export type GetOverviewError = MessageResponse;
 
 export type GetUpdateStatusError = MessageResponse;
@@ -24005,6 +24795,227 @@ export class Api<
       >({
         path: `/api/health`,
         method: "GET",
+        format: "json",
+        ...params,
+      }),
+  };
+  watchTogether = {
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherCreate
+     * @request POST:/api/watch-together/rooms
+     */
+    postWatchTogetherCreate: (
+      data: WatchTogetherCreateInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherCreated, PostWatchTogetherCreateError>({
+        path: `/api/watch-together/rooms`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherJoin
+     * @request POST:/api/watch-together/join
+     */
+    postWatchTogetherJoin: (
+      data: WatchTogetherJoinInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherRequest, PostWatchTogetherJoinError>({
+        path: `/api/watch-together/join`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherJoinStatus
+     * @request POST:/api/watch-together/join/status
+     */
+    postWatchTogetherJoinStatus: (
+      data: WatchTogetherJoinPollInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherJoinState, PostWatchTogetherJoinStatusError>({
+        path: `/api/watch-together/join/status`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherAdmission
+     * @request POST:/api/watch-together/admission
+     */
+    postWatchTogetherAdmission: (
+      data: WatchTogetherAdmissionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherState, PostWatchTogetherAdmissionError>({
+        path: `/api/watch-together/admission`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherInvitation
+     * @request POST:/api/watch-together/invitation
+     */
+    postWatchTogetherInvitation: (
+      data: WatchTogetherActionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherInvitation, PostWatchTogetherInvitationError>({
+        path: `/api/watch-together/invitation`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherStatus
+     * @request POST:/api/watch-together/status
+     */
+    postWatchTogetherStatus: (
+      data: WatchTogetherPresenceInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherState, PostWatchTogetherStatusError>({
+        path: `/api/watch-together/status`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherClock
+     * @request POST:/api/watch-together/clock
+     */
+    postWatchTogetherClock: (
+      data: WatchTogetherActionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherClock, PostWatchTogetherClockError>({
+        path: `/api/watch-together/clock`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherCommand
+     * @request POST:/api/watch-together/command
+     */
+    postWatchTogetherCommand: (
+      data: WatchTogetherCommandInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherCommandResult, PostWatchTogetherCommandError>({
+        path: `/api/watch-together/command`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherReport
+     * @request POST:/api/watch-together/report
+     */
+    postWatchTogetherReport: (
+      data: WatchTogetherReportInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<WatchTogetherReportResult, PostWatchTogetherReportError>({
+        path: `/api/watch-together/report`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherLeave
+     * @request POST:/api/watch-together/leave
+     */
+    postWatchTogetherLeave: (
+      data: WatchTogetherActionInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, PostWatchTogetherLeaveError>({
+        path: `/api/watch-together/leave`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags WatchTogether
+     * @name PostWatchTogetherKick
+     * @request POST:/api/watch-together/kick
+     */
+    postWatchTogetherKick: (
+      data: WatchTogetherKickInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, PostWatchTogetherKickError>({
+        path: `/api/watch-together/kick`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),
