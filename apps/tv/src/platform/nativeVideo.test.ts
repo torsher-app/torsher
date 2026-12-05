@@ -35,7 +35,8 @@ it('carries load, seek, audio and stop through the Android bridge and applies st
     torsherBridge: bridge,
   })
   const { connectAndroidShell } = await import('./android.ts')
-  const { attachNativeVideo } = await import('./nativeVideo.ts')
+  const { attachNativeVideo, nativePlaybackSnapshot }
+    = await import('./nativeVideo.ts')
   connectAndroidShell()
   const el = new VideoElement() as unknown as HTMLVideoElement
   const detach = attachNativeVideo(el)
@@ -74,6 +75,15 @@ it('carries load, seek, audio and stop through the Android bridge and applies st
       data: JSON.stringify({ type: 'player.state', ...snapshot, ...patch }),
     } as MessageEvent<string>)
   el.src = '/api/stream/first'
+  const sourceId = commands.at(-1)?.sourceId as string
+  publish({ sourceId: 'previous-load', events: ['loadedmetadata'] })
+  expect(seen).toHaveLength(0)
+  publish({ sourceId, time: 12, playing: true, foreground: true, events: [] })
+  expect(nativePlaybackSnapshot(el)).toMatchObject({
+    time: 12,
+    playing: true,
+    foreground: true,
+  })
   el.currentTime = 42
   publish()
   expect(seen).toEqual([
@@ -116,7 +126,11 @@ it('carries load, seek, audio and stop through the Android bridge and applies st
   el.load()
   expect(commands).toEqual([
     { type: 'ready' },
-    { type: 'player.load', url: 'http://stand.example/api/stream/first' },
+    {
+      type: 'player.load',
+      url: 'http://stand.example/api/stream/first',
+      sourceId,
+    },
     { type: 'player.seek', time: 42 },
     { type: 'player.audio', index: 1 },
     { type: 'player.play' },

@@ -5,6 +5,7 @@ import type { RenderedMessage } from './render.ts'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { logFor } from '../logs/index.ts'
 import { groupOf } from './catalog.ts'
+import { isPlaybackWebhook } from './channels/playbackConfig.ts'
 import { providerOf } from './channels/index.ts'
 import {
   decryptConfig,
@@ -47,8 +48,14 @@ const queues = new Map<string, ChannelQueue>()
 export function wantsEvent(channel: NotificationChannel, event: OutgoingEvent) {
   const group = groupOf(event.row.kind)
 
-  if (!channel.enabled || !group || !channel.events.includes(group))
+  if (
+    isPlaybackWebhook(channel)
+    || !channel.enabled
+    || !group
+    || !channel.events.includes(group)
+  ) {
     return false
+  }
 
   if (event.row.kind !== 'problem')
     return true
@@ -74,7 +81,7 @@ export async function sendTo(
   channel: NotificationChannel,
   message: RenderedMessage,
 ) {
-  const provider = providerOf(channel.kind)
+  const provider = !isPlaybackWebhook(channel) && providerOf(channel.kind)
 
   if (!provider) {
     throw new DeliveryError(
@@ -104,7 +111,7 @@ async function attempt(id: string, message: RenderedMessage) {
     // Канал могли выключить или удалить, пока сообщение ждало повтора
     const channel = getChannel(id)
 
-    if (!channel || !channel.enabled)
+    if (!channel || !channel.enabled || isPlaybackWebhook(channel))
       return
 
     try {

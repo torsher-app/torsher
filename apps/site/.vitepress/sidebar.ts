@@ -81,6 +81,7 @@ export const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Profiles and devices', link: '/docs/panel/profiles-devices' },
       { text: 'Logs', link: '/docs/panel/logs' },
       { text: 'Settings', link: '/docs/panel/settings' },
+      { text: 'Home Assistant', link: '/docs/panel/home-assistant' },
     ],
   },
   {

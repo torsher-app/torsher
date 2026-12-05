@@ -7621,6 +7621,11 @@ export interface MediaInfoInput {
 export interface PlaybackInput {
   sessionId: string;
   /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  observationGeneration?: string;
+  /**
    * @min 0
    * @max 9007199254740991
    */
@@ -7665,6 +7670,45 @@ export interface PlaybackInput {
       toneMapping: "gpu" | "software" | null;
     } | null;
   } | null;
+}
+
+export interface PlaybackObservationInputInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  generation: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  playerId: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  sequence: number;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  previousSessionId?: string;
+  state: "playing" | "paused" | "stopped" | "completed";
+  reason?: "user_exit" | "replaced" | "error";
+}
+
+export interface PlaybackObservationResponseInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId?: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  renewGeneration?: string;
 }
 
 export interface PlaybackErrorInput {
@@ -9546,6 +9590,28 @@ export type MarkNotificationsReadBodyInput =
       all: true;
     };
 
+export interface PlaybackWebhookAddressBodyInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id?: string;
+  /**
+   * @minLength 1
+   * @maxLength 2048
+   */
+  url?: string;
+}
+
+export interface PlaybackWebhookPreviewInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  confirmation: string;
+  addresses: string[];
+}
+
 export type NotificationChannelConfigInput = Record<
   string,
   string | number | boolean | null
@@ -9563,6 +9629,18 @@ export interface NotificationChannelBodyInput {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -9592,6 +9670,14 @@ export interface NotificationChannelInput {
 export interface NotificationChannelListInput {
   kinds: ("telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email")[];
   items: NotificationChannelInput[];
+  playbackDevices?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    id: string;
+    name: string;
+  }[];
 }
 
 export interface NotificationChannelEnabledBodyInput {
@@ -9615,6 +9701,18 @@ export interface NotificationChannelTestBodyInput {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -9630,7 +9728,8 @@ export interface NotificationChannelTestResultInput {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   status?: number;
 }
 
@@ -9648,7 +9747,8 @@ export interface TelegramChatsInput {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   chats: {
     id: string;
     title: string;
@@ -19421,6 +19521,11 @@ export interface MediaInfo {
 export interface Playback {
   sessionId: string;
   /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  observationGeneration?: string;
+  /**
    * @min 0
    * @max 9007199254740991
    */
@@ -19465,6 +19570,45 @@ export interface Playback {
       toneMapping: "gpu" | "software" | null;
     } | null;
   } | null;
+}
+
+export interface PlaybackObservationInput {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  generation: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  playerId: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  sequence: number;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  previousSessionId?: string;
+  state: "playing" | "paused" | "stopped" | "completed";
+  reason?: "user_exit" | "replaced" | "error";
+}
+
+export interface PlaybackObservationResponse {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  sessionId?: string;
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  renewGeneration?: string;
 }
 
 export interface PlaybackError {
@@ -21346,6 +21490,28 @@ export type MarkNotificationsReadBody =
       all: true;
     };
 
+export interface PlaybackWebhookAddressBody {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  id?: string;
+  /**
+   * @minLength 1
+   * @maxLength 2048
+   */
+  url?: string;
+}
+
+export interface PlaybackWebhookPreview {
+  /**
+   * @format uuid
+   * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+   */
+  confirmation: string;
+  addresses: string[];
+}
+
 export type NotificationChannelConfig = Record<
   string,
   string | number | boolean | null
@@ -21363,6 +21529,18 @@ export interface NotificationChannelBody {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -21392,6 +21570,14 @@ export interface NotificationChannel {
 export interface NotificationChannelList {
   kinds: ("telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email")[];
   items: NotificationChannel[];
+  playbackDevices?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    id: string;
+    name: string;
+  }[];
 }
 
 export interface NotificationChannelEnabledBody {
@@ -21415,6 +21601,18 @@ export interface NotificationChannelTestBody {
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
+  playback?: {
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    deviceId: string;
+    /**
+     * @format uuid
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+    confirmation?: string;
+  };
   /** @maxItems 5 */
   events: ("problems" | "updates" | "downloads" | "devices" | "follow")[];
   includeWarnings: boolean;
@@ -21430,7 +21628,8 @@ export interface NotificationChannelTestResult {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   status?: number;
 }
 
@@ -21448,7 +21647,8 @@ export interface TelegramChats {
     | "rate_limited"
     | "unavailable"
     | "invalid_response"
-    | "invalid_config";
+    | "invalid_config"
+    | "address_changed";
   chats: {
     id: string;
     title: string;
@@ -23738,10 +23938,14 @@ export type GetNotificationChannelsError = MessageResponse;
 export type CreateNotificationChannelError =
   MessageResponse | NotificationChannelConfigError;
 
+export type PreviewPlaybackWebhookAddressError =
+  MessageResponse | NotificationChannelConfigError;
+
 export type UpdateNotificationChannelError =
   MessageResponse | NotificationChannelConfigError;
 
-export type SetNotificationChannelEnabledError = MessageResponse;
+export type SetNotificationChannelEnabledError =
+  MessageResponse | NotificationChannelConfigError;
 
 export type DeleteNotificationChannelError = MessageResponse;
 
@@ -24462,6 +24666,8 @@ export type PutPlaybackPreferencesError = MessageResponse;
 export type GetPlaybackError = MessageResponse;
 
 export type DeletePlaybackError = MessageResponse;
+
+export type PostPlaybackObservationError = MessageResponse;
 
 export type PostPlaybackErrorError = MessageResponse;
 
@@ -25324,6 +25530,26 @@ export class Api<
     ) =>
       this.request<NotificationChannel, CreateNotificationChannelError>({
         path: `/api/notifications/channels`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Notifications
+     * @name PreviewPlaybackWebhookAddress
+     * @request POST:/api/notifications/channels/playback/preview
+     */
+    previewPlaybackWebhookAddress: (
+      data: PlaybackWebhookAddressBodyInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<PlaybackWebhookPreview, PreviewPlaybackWebhookAddressError>({
+        path: `/api/notifications/channels/playback/preview`,
         method: "POST",
         body: data,
         type: ContentType.Json,
@@ -31297,6 +31523,27 @@ export class Api<
       this.request<MessageResponse, DeletePlaybackError>({
         path: `/api/playback/${id}`,
         method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Playback
+     * @name PostPlaybackObservation
+     * @request POST:/api/playback/{id}/observation
+     */
+    postPlaybackObservation: (
+      id: string,
+      data: PlaybackObservationInputInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<PlaybackObservationResponse, PostPlaybackObservationError>({
+        path: `/api/playback/${id}/observation`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

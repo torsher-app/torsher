@@ -121,7 +121,13 @@ function back() {
   cancelOperation('back')
   cancelled = true
   if (sourceReturn) {
-    void router.replace(sourceReturn)
+    void router.replace({
+      ...sourceReturn,
+      state: {
+        ...sourceReturn.state,
+        playbackObservation: router.options.history.state.playbackObservation,
+      },
+    })
     return
   }
   goBack(router, () => void router.replace('/'))
@@ -208,6 +214,7 @@ async function run() {
         state: {
           sourceReturn: null,
           sourcePanelReturn: sourceReturn ? true : null,
+          playbackObservation: router.options.history.state.playbackObservation,
           resumePlayback: null,
           diagnostic: { ...diagnosticContext },
           loaderShown: performance.now() - mountedAt >= LOADER_DELAY_MS,

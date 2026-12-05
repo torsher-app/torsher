@@ -41,6 +41,8 @@ class NativePlayer(
     // Метаданные отдаются один раз на поток, как loadedmetadata у <video>
     private var metadataSent = false
     private var seeking = false
+    private var sourceId: String? = null
+    private var foreground = true
 
     private val tick = object : Runnable {
         override fun run() {
@@ -52,7 +54,7 @@ class NativePlayer(
 
     fun handle(command: PlayerCommand) {
         when (command) {
-            is PlayerCommand.Load -> load(command.url)
+            is PlayerCommand.Load -> load(command.url, command.sourceId)
             PlayerCommand.Play -> play()
             PlayerCommand.Pause -> pause()
             is PlayerCommand.Seek -> seek(command.time)
@@ -62,11 +64,12 @@ class NativePlayer(
         }
     }
 
-    private fun load(url: String) {
+    private fun load(url: String, sourceId: String?) {
         val exo = player ?: create()
         metadataSent = false
         seeking = false
         state.reset()
+        this.sourceId = sourceId
         state.events += "emptied"
         exo.setMediaItem(MediaItem.fromUri(url))
         exo.playWhenReady = false
@@ -139,6 +142,7 @@ class NativePlayer(
         ticker.removeCallbacks(tick)
         exo.release()
         state.reset()
+        sourceId = null
         surface.layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         onActiveChanged(false)
     }
@@ -161,7 +165,16 @@ class NativePlayer(
     }
 
     /** Свернули приложение: видео встаёт на паузу, витрина узнаёт об этом событием */
-    fun pauseForBackground() = pause()
+    fun pauseForBackground() {
+        foreground = false
+        pause()
+        if (player != null) publish()
+    }
+
+    fun resumeToForeground() {
+        foreground = true
+        if (player != null) publish()
+    }
 
     private fun publish() {
         val exo = player
@@ -170,7 +183,7 @@ class NativePlayer(
             state.duration = exo.duration.takeIf { it != C.TIME_UNSET }?.div(1000.0)
             state.buffered = exo.bufferedPosition / 1000.0
         }
-        send(state.snapshot())
+        send(state.snapshot(sourceId, exo?.isPlaying == true && !seeking, foreground))
         state.events.clear()
     }
 

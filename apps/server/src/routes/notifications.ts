@@ -17,10 +17,13 @@ import {
   markReadBody,
   notificationList,
   notificationListQuery,
+  playbackWebhookPreview,
+  playbackWebhookPreviewInput,
   telegramChats,
   telegramChatsBody,
   unreadCount,
 } from '../dto/notifications.ts'
+import { listDevices } from '../services/devices/index.ts'
 import { requireOwner } from '../middleware/auth.ts'
 import {
   listNotifications,
@@ -32,6 +35,7 @@ import {
   providerOf,
 } from '../services/notifications/channels/index.ts'
 import {
+  assertChannelMode,
   ChannelConfigError,
   createChannel,
   decryptConfig,
@@ -40,11 +44,23 @@ import {
   listChannels,
   recordDelivery,
   resolveConfig,
+  resolvePlaybackWebhook,
   setChannelEnabled,
   toChannelResponse,
   UnknownChannelKindError,
   updateChannel,
 } from '../services/notifications/channels/store.ts'
+import {
+  isPlaybackWebhook,
+  playbackWebhookUrl,
+  previewPlaybackWebhook,
+} from '../services/notifications/channels/playbackConfig.ts'
+import {
+  closePlaybackWebhooks,
+  refreshPlaybackWebhooks,
+  testPlaybackWebhook,
+  testSavedPlaybackWebhook,
+} from '../services/notifications/playbackWebhooks.ts'
 import { findTelegramChats } from '../services/notifications/channels/telegram.ts'
 import { DeliveryError } from '../services/notifications/channels/types.ts'
 import { sendTo } from '../services/notifications/delivery.ts'
@@ -73,6 +89,7 @@ function testResultOf(err: unknown) {
 /** Центр уведомлений и внешние каналы: только владелец */
 export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', requireOwner)
+  app.addHook('preClose', async () => closePlaybackWebhooks())
 
   app.get(
     '',
@@ -136,7 +153,44 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
     () => ({
       kinds: channelKinds() as NotificationChannel['kind'][],
       items: listChannels().map(toChannelResponse),
+      playbackDevices: listDevices()
+        .filter(device => device.purpose === 'viewer')
+        .map(({ id, name }) => ({ id, name })),
     }),
+  )
+
+  app.post(
+    '/channels/playback/preview',
+    {
+      schema: {
+        operationId: 'previewPlaybackWebhookAddress',
+        tags: ['Notifications'],
+        body: playbackWebhookPreviewInput,
+        response: {
+          200: playbackWebhookPreview,
+          404: messageResponse,
+          422: channelConfigError,
+          ...guard,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id, url: input } = request.body
+      const previous = id ? getChannel(id) : undefined
+      if (id && (!previous || !isPlaybackWebhook(previous)))
+        return reply.code(404).send(notFound)
+
+      try {
+        const url = playbackWebhookUrl(input, previous)
+        if (!url)
+          throw new ChannelConfigError(['url'])
+
+        return await previewPlaybackWebhook(url, previous)
+      }
+      catch {
+        return sendConfigError(reply, new ChannelConfigError(['url']))
+      }
+    },
   )
 
   app.post(
@@ -152,6 +206,8 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       try {
         const row = createChannel(request.body as ChannelInput)
+        if (isPlaybackWebhook(row))
+          refreshPlaybackWebhooks()
 
         return reply.code(201).send(toChannelResponse(row))
       }
@@ -184,6 +240,8 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
           request.body as ChannelInput,
         )
 
+        if (row && isPlaybackWebhook(row))
+          refreshPlaybackWebhooks()
         return row ? toChannelResponse(row) : reply.code(404).send(notFound)
       }
       catch (err) {
@@ -200,13 +258,24 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ['Notifications'],
         params: channelIdParams,
         body: channelEnabledBody,
-        response: { 200: channelResponse, 404: messageResponse, ...guard },
+        response: {
+          200: channelResponse,
+          404: messageResponse,
+          422: channelConfigError,
+          ...guard,
+        },
       },
     },
     async (request, reply) => {
-      const row = setChannelEnabled(request.params.id, request.body.enabled)
-
-      return row ? toChannelResponse(row) : reply.code(404).send(notFound)
+      try {
+        const row = setChannelEnabled(request.params.id, request.body.enabled)
+        if (row && isPlaybackWebhook(row))
+          refreshPlaybackWebhooks()
+        return row ? toChannelResponse(row) : reply.code(404).send(notFound)
+      }
+      catch (err) {
+        return sendConfigError(reply, err)
+      }
     },
   )
 
@@ -220,10 +289,15 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
         response: { 204: z.null(), 404: messageResponse, ...guard },
       },
     },
-    async (request, reply) =>
-      deleteChannel(request.params.id)
-        ? reply.code(204).send(null)
-        : reply.code(404).send(notFound),
+    async (request, reply) => {
+      const channel = getChannel(request.params.id)
+      if (!channel || !deleteChannel(channel.id))
+        return reply.code(404).send(notFound)
+
+      if (isPlaybackWebhook(channel))
+        refreshPlaybackWebhooks()
+      return reply.code(204).send(null)
+    },
   )
 
   app.post(
@@ -243,6 +317,9 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.code(404).send(notFound)
 
       try {
+        if (isPlaybackWebhook(channel))
+          return { ok: true, status: await testSavedPlaybackWebhook(channel) }
+
         await sendTo(channel, renderTest(channel.language, channel.panelUrl))
         // Удачный тест снимает прежнюю ошибку; неудачный не пишется:
         // тест — не доставка
@@ -270,16 +347,14 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const { id, ...input } = request.body
       const previous = id ? getChannel(id) : undefined
-      let resolved: ReturnType<typeof resolveConfig>
-
       try {
-        resolved = resolveConfig(input.kind, input.config, previous)
-      }
-      catch (err) {
-        return sendConfigError(reply, err)
-      }
+        assertChannelMode(input, previous)
+        if (input.playback) {
+          const address = resolvePlaybackWebhook(input, previous)
+          return { ok: true, status: await testPlaybackWebhook(address) }
+        }
 
-      try {
+        const resolved = resolveConfig(input.kind, input.config, previous)
         await resolved.provider.send(
           renderTest(input.language, input.panelUrl),
           resolved.config,
@@ -288,7 +363,10 @@ export const notificationRoutes: FastifyPluginAsyncZod = async (app) => {
         return { ok: true }
       }
       catch (err) {
-        return testResultOf(err)
+        return err instanceof ChannelConfigError
+          || err instanceof UnknownChannelKindError
+          ? sendConfigError(reply, err)
+          : testResultOf(err)
       }
     },
   )

@@ -2,6 +2,7 @@ import type {
   NotificationChannel,
   NotificationChannelBody,
   NotificationChannelConfigError,
+  NotificationChannelList,
   NotificationChannelTestBody,
   NotificationChannelTestResult,
 } from '@torsher/api-client'
@@ -15,6 +16,8 @@ export type ChannelKind = NotificationChannel['kind']
 const channels = shallowRef<NotificationChannel[]>([])
 const kinds = shallowRef<ChannelKind[]>([])
 const state = ref<LoadState>('idle')
+const playbackDevices
+  = shallowRef<NotificationChannelList['playbackDevices']>()
 
 async function load() {
   if (state.value !== 'ready')
@@ -26,6 +29,7 @@ async function load() {
 
     channels.value = list.items
     kinds.value = list.kinds
+    playbackDevices.value = list.playbackDevices
     state.value = 'ready'
   }
   catch {
@@ -90,6 +94,7 @@ export function useNotificationChannels() {
     channels: computed(() => channels.value),
     kinds: computed(() => kinds.value),
     state: readonly(state),
+    playbackDevices: readonly(playbackDevices),
     load,
     save,
     setEnabled,

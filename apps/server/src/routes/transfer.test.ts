@@ -35,6 +35,7 @@ import {
   mineProfilePreferences,
   mineTitlePreferences,
   netRoutes,
+  notificationChannels,
   profiles,
   profileTitles,
   rewatchCycles,
@@ -466,6 +467,77 @@ describe('export', () => {
     expect(document.settings.indexers[0].apiKey).toMatch(/^p1:/)
     expect(document.settings.indexers[0].sessionCookie).toMatch(/^p1:/)
     expect(body).not.toContain('transfer-cookie-secret')
+  })
+
+  it('keeps installation-bound playback webhooks out of portable exports and imports', async () => {
+    const db = getDb()
+    const base = {
+      kind: 'webhook',
+      enabled: true,
+      language: 'en_US',
+      events: ['downloads'],
+    } as const
+    db.insert(notificationChannels)
+      .values({
+        ...base,
+        events: [...base.events],
+        id: 'portable-ordinary',
+        name: 'Ordinary webhook',
+        config: {
+          url: encryptSecret('https://receiver.example/hook'),
+          format: 'json',
+        },
+      })
+      .run()
+    db.insert(notificationChannels)
+      .values({
+        ...base,
+        events: [],
+        id: 'local-playback',
+        name: 'Playback webhook',
+        config: {
+          mode: 'playback',
+          url: encryptSecret('http://home.example/api/webhook/test'),
+          approvalRequired: false,
+          lanAddresses: ['192.168.10.8'],
+          revision: 'original',
+        },
+      })
+      .run()
+
+    try {
+      const document = JSON.parse(
+        await exportServer({ password: 'export-password-1' }),
+      )
+      expect(document.settings.channels).toEqual([
+        expect.objectContaining({ name: 'Ordinary webhook' }),
+      ])
+      document.settings.channels.push({
+        ...document.settings.channels[0],
+        name: 'Foreign playback webhook',
+        config: { ...document.settings.channels[0].config, mode: 'playback' },
+      })
+
+      await importServer(JSON.stringify(document), {
+        password: 'export-password-1',
+      })
+      expect(
+        db
+          .select()
+          .from(notificationChannels)
+          .all()
+          .map(row => row.name)
+          .sort(),
+      ).toEqual(['Ordinary webhook', 'Playback webhook'])
+    }
+    finally {
+      db.delete(notificationChannels)
+        .where(eq(notificationChannels.id, 'portable-ordinary'))
+        .run()
+      db.delete(notificationChannels)
+        .where(eq(notificationChannels.id, 'local-playback'))
+        .run()
+    }
   })
 
   it('exports one profile without server sections', async () => {
@@ -1064,19 +1136,21 @@ describe('profile import', () => {
   it('uses native v3 only for profiles with Simkl provenance and restores it through both import paths', async () => {
     const db = getDb()
     const key = `${'a'.repeat(64)}/123:movie`
-    db.insert(diaryEntries).values({
-      profileId: ANNA,
-      id: FIRST,
-      titleId: 'tmdb:movie:99001',
-      season: 0,
-      episode: 0,
-      precision: 'instant',
-      instant: at(3),
-      origin: 'simkl',
-      originKey: key,
-      createdAt: at(3),
-      updatedAt: at(3),
-    }).run()
+    db.insert(diaryEntries)
+      .values({
+        profileId: ANNA,
+        id: FIRST,
+        titleId: 'tmdb:movie:99001',
+        season: 0,
+        episode: 0,
+        precision: 'instant',
+        instant: at(3),
+        origin: 'simkl',
+        originKey: key,
+        createdAt: at(3),
+        updatedAt: at(3),
+      })
+      .run()
     const file = await profileExport(ANNA)
     const server = await exportServer()
     const entry = { origin: 'simkl', originKey: key }

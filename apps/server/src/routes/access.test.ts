@@ -190,6 +190,7 @@ const VIEWER = new Set([
   'PUT /api/playback/:id/preferences',
   'DELETE /api/playback/:id',
   'POST /api/playback/:id/error',
+  'POST /api/playback/:id/observation',
   'GET /api/playback/:id/subtitles/:trackId',
   'POST /api/playback/:id/subtitles/search',
   'POST /api/playback/:id/subtitles/apply',

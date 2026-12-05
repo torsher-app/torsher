@@ -39,6 +39,7 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import type { HistoryState } from 'vue-router'
 import PlayerBuffering from '../components/player/PlayerBuffering.vue'
 import PlayerLamp from '../components/player/PlayerLamp.vue'
 import PlayerSkip from '../components/player/PlayerSkip.vue'
@@ -139,7 +140,16 @@ import {
 import { goBack } from '../lib/navigation.ts'
 import { titleRefOf } from '../lib/sources.ts'
 import { hasNativePlayer } from '../platform/android.ts'
-import { attachNativeVideo } from '../platform/nativeVideo.ts'
+import {
+  attachNativeVideo,
+  nativePlaybackSnapshot,
+} from '../platform/nativeVideo.ts'
+import {
+  playbackObservation,
+  stagePlaybackObservation,
+  takePlaybackObservation,
+} from '../lib/playbackObservation.ts'
+import { captureTitleViewer, isTitleViewer } from '../titleActions.ts'
 import { heardStudio, unconfirmedStudio } from '../lib/tracks.ts'
 import { lacksSources } from '../serverSources.ts'
 import { session, updatePlayerSettings } from '../session.ts'
@@ -203,6 +213,29 @@ const player = usePlayback(
   props.roomEntry?.binding,
 )
 const { playback, stats } = player
+const observationViewer = captureTitleViewer()
+const observationScope
+  = viewingScope && JSON.stringify([observationViewer, viewingScope])
+const observation
+  = !props.roomEntry && !addon && !guestSession.value
+    ? (takePlaybackObservation(
+        router.options.history.state.playbackObservation,
+        observationScope,
+      ) ?? playbackObservation(() => isTitleViewer(observationViewer)))
+    : undefined
+let observationHandoff: string | undefined
+let observationPlaying = false
+
+function stageObservationHandoff() {
+  if (observation && observationScope) {
+    observationHandoff = stagePlaybackObservation(
+      observationScope,
+      observation,
+    )
+    observation.suspend()
+  }
+  return observationHandoff ?? null
+}
 // Пиры и скорость — только у раздачи: файл библиотеки играется с диска
 const shownStats = computed(() => (isLibrary ? undefined : stats.value))
 // Серии сериала в библиотеке: следующая серия и выбор серии играют их сразу
@@ -744,6 +777,7 @@ watch(
         exit()
         return
       }
+      observation?.end('replaced')
       hls.detach()
       video.value?.pause()
     }
@@ -753,6 +787,9 @@ watch(
 watch(
   () => player.status.value,
   (status) => {
+    if (status === 'error')
+      observation?.end('error')
+
     if (status === 'error' && heldError.value)
       retryRejections.value++
 
@@ -1319,6 +1356,7 @@ async function switchTo(
       ? next.file
       : null
 
+  observation?.end('replaced')
   void router.replace(
     diagnosticRoute(
       withPlaybackCycle(
@@ -1402,6 +1440,7 @@ async function switchSource(candidate: SourceCandidate, choice: SourceChoice) {
       diagnostic: { ...context },
       sourceReturn,
       sourcePanelReturn: null,
+      playbackObservation: stageObservationHandoff(),
       resumePlayback: null,
     },
     query: {
@@ -1435,6 +1474,7 @@ async function switchAddon(
   await save('source_switch', context)
   if (run !== launch)
     return
+  observation?.end('replaced')
   const route = addonPlaybackRoute(result, { id: titleId, ...target })
   void router.replace({
     ...route,
@@ -1471,21 +1511,33 @@ async function switchToLibrary(
   await save(automatic ? 'next' : 'source_switch', context)
   if (run !== launch)
     return
-  void router.replace(
-    diagnosticRoute(
-      withPlaybackCycle(
-        libraryRoute(
-          fileId,
-          { id: props.titleId, ...title },
-          automatic,
-          automatic
-            ? heardStudio(tracks.audioTrack.value, undefined)
-            : undefined,
-        ),
-        props.cycleId,
+  const sameTitle
+    = (title.season ?? undefined) === season
+      && (title.episode ?? undefined) === episode
+  if (!sameTitle)
+    observation?.end('replaced')
+  const route = diagnosticRoute(
+    withPlaybackCycle(
+      libraryRoute(
+        fileId,
+        { id: props.titleId, ...title },
+        automatic,
+        automatic ? heardStudio(tracks.audioTrack.value, undefined) : undefined,
       ),
-      context,
+      props.cycleId,
     ),
+    context,
+  )
+  void router.replace(
+    sameTitle
+      ? {
+          ...route,
+          state: {
+            ...('state' in route ? (route.state as HistoryState) : undefined),
+            playbackObservation: stageObservationHandoff(),
+          },
+        }
+      : route,
   )
 }
 
@@ -1506,6 +1558,7 @@ function exit() {
     void router.replace('/watch-together')
     return
   }
+  observation?.end('user_exit')
   hls.detach()
   player.close()
   save('exit', diagnosticContext, checkpoint)
@@ -1539,6 +1592,16 @@ function play() {
   video.value?.play().catch(() => {})
 }
 
+function pauseFromControl() {
+  const el = video.value
+  if (!el)
+    return
+
+  if (!el.paused && !leaving && !restarting.value && !document.hidden)
+    observation?.requestPause()
+  el.pause()
+}
+
 function toggle() {
   if (room) {
     if (room.needsGesture.value) {
@@ -1559,7 +1622,7 @@ function toggle() {
 
   if (el.paused)
     play()
-  else el.pause()
+  else pauseFromControl()
 
   osd.show()
 }
@@ -1568,6 +1631,7 @@ let pendingSeek:
   | { from: number, to: number, trigger: 'remote' | 'pointer' | 'automatic' }
   | undefined
 function onSeeked() {
+  observation?.discontinuity()
   if (!pendingSeek)
     return
   diagnostic(
@@ -1585,6 +1649,7 @@ function onSeeked() {
 }
 
 function onSeeking() {
+  observation?.discontinuity()
   if (room || pendingSeek)
     return
   resetViewingSamples()
@@ -1605,6 +1670,7 @@ function seekTo(
     return
   }
 
+  observation?.discontinuity()
   pendingSeek = { from: hls.sourceTime(el.currentTime), to: target, trigger }
   el.currentTime = hls.mediaTime(target)
   position.value = target
@@ -1696,7 +1762,7 @@ function onMedia(
   else if (key === 'pause') {
     if (room)
       void room.command('pause')
-    else video.value?.pause()
+    else pauseFromControl()
   }
   else {
     toggle()
@@ -1842,6 +1908,8 @@ async function begin(from: number) {
   if (!el || !current?.streamUrl)
     return
   pendingSeek = undefined
+  observationPlaying = false
+  observation?.begin(current)
   resetViewingSamples()
   tracks.resetAppliedAudio()
 
@@ -1979,6 +2047,8 @@ function relaunch() {
 
 /** Остановить поток до нового: позиция сохраняется до отключения hls.js */
 function holdStream() {
+  observationPlaying = false
+  observation?.suspend()
   resetViewingSamples()
   save('checkpoint', diagnosticContext, undefined, 'source_switch')
   // Не снимается при ошибке нового старта: при выходе остаётся позиция,
@@ -2333,6 +2403,10 @@ function openPanel(kind: Panel) {
   // Источники закрывают фильм целиком: он ждёт на паузе
   if (kind === 'source') {
     const el = video.value
+    if (el && !el.paused) {
+      observationPlaying = false
+      observation?.suspend()
+    }
     cancelHold()
     viewerPaused = true
     paused.value = true
@@ -2396,6 +2470,7 @@ function onViewerAction() {
 }
 
 function onPlay() {
+  observation?.suspend()
   onViewerAction()
   ended.value = false
 
@@ -2452,6 +2527,8 @@ function onPlaying() {
     osdAfterStage = startAt > 0
   }
 
+  observationPlaying = !leaving && !document.hidden
+  observation?.discontinuity()
   stalled.value = false
   paused.value = false
   viewerPaused = false
@@ -2459,6 +2536,8 @@ function onPlaying() {
 }
 
 function onWaiting() {
+  observationPlaying = false
+  observation?.discontinuity()
   if (phase.value === 'playing')
     stalled.value = true
 }
@@ -2480,6 +2559,24 @@ function onPause() {
 
     if (viewerPaused)
       onViewerAction()
+  }
+
+  observationPlaying = false
+  const el = video.value
+  const native = el && hasNativePlayer ? nativePlaybackSnapshot(el) : undefined
+  if (
+    !leaving
+    && !restarting.value
+    && !document.hidden
+    && el?.paused
+    && !el.error
+    && !el.ended
+    && (!hasNativePlayer || (native?.foreground && native.paused && !native.ended))
+  ) {
+    observation?.confirmPause()
+  }
+  else {
+    observation?.suspend()
   }
 
   paused.value = true
@@ -2527,6 +2624,15 @@ function onTimeUpdate() {
     || osd.scrub.value
   ) {
     return
+  }
+
+  if (observationPlaying && !holding && !document.hidden) {
+    const native = hasNativePlayer ? nativePlaybackSnapshot(el) : undefined
+    if (!hasNativePlayer || (native?.playing && native.foreground)) {
+      observation?.motion(
+        native ? hls.sourceTime(native.time) : position.value,
+      )
+    }
   }
 
   const first = playback.value?.viewing && viewingBaseline === undefined
@@ -2644,6 +2750,15 @@ function onEnded() {
     return
   }
 
+  if (
+    !leaving
+    && el.ended
+    && (!hasNativePlayer || nativePlaybackSnapshot(el)?.ended)
+  ) {
+    observationPlaying = false
+    observation?.end('completed')
+  }
+
   ended.value = true
   position.value = Math.min(
     hls.sourceTime(el.currentTime),
@@ -2724,6 +2839,8 @@ function onVisibility() {
     return
   }
 
+  observationPlaying = false
+  observation?.suspend()
   cancelHold()
   onViewerAction()
   el?.pause()
@@ -2919,6 +3036,26 @@ async function start() {
 
 let detachNative: (() => void) | undefined
 
+function onPageHide() {
+  if (!observationHandoff)
+    observation?.end('user_exit')
+}
+
+function observationPauseTick() {
+  const el = video.value
+  if (!observation || !el || leaving || restarting.value)
+    return
+
+  const native = hasNativePlayer ? nativePlaybackSnapshot(el) : undefined
+  if (document.hidden || (native && !native.foreground)) {
+    observationPlaying = false
+    observation.suspend()
+  }
+  else if (el.paused && (!hasNativePlayer || native?.paused)) {
+    observation.tickPaused()
+  }
+}
+
 onMounted(() => {
   if (returnedPlayback) {
     void router.replace({
@@ -2935,8 +3072,10 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = new Date()
     watchProgress()
+    observationPauseTick()
   }, 1000)
   document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('pagehide', onPageHide)
   room?.start()
   if (room?.host.value && watchTogetherInvitation.value)
     openPanel('room')
@@ -2945,6 +3084,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   const exiting = leaving
+  onPageHide()
   leaving = true
   stopDiagnosticMedia()
   playerSummary('unmounted')
@@ -2959,6 +3099,7 @@ onBeforeUnmount(() => {
   clearTimeout(holdTimer)
   launch++
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('pagehide', onPageHide)
   player.stopStats()
 
   // Без этого браузер держит соединение с потоком, и движок качает дальше под позицией

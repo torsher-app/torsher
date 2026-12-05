@@ -276,8 +276,13 @@ export function sanitizeDb(
       if (hasTable(db, 'external_lists'))
         db.prepare('DELETE FROM external_lists').run()
 
-      if (hasTable(db, 'notification_channels'))
-        db.prepare('UPDATE notification_channels SET enabled = 0').run()
+      if (hasTable(db, 'notification_channels')) {
+        db.exec(`
+          DELETE FROM notification_channels
+          WHERE kind = 'webhook' AND json_extract(config, '$.mode') = 'playback';
+          UPDATE notification_channels SET enabled = 0;
+        `)
+      }
 
       // Папки, выбранные в панели вне каталогов данных, сервер только читает
       if (hasTable(db, 'library_folders')) {

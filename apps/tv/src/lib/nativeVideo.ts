@@ -1,5 +1,9 @@
 /** Снимок нативного плеера: свойства `<video>` и события с прошлого снимка */
 export interface PlayerSnapshot {
+  /** Optional for older Android shells. */
+  sourceId?: string
+  playing?: boolean
+  foreground?: boolean
   time: number
   duration: number | null
   buffered: number

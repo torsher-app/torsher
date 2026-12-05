@@ -34,6 +34,7 @@ import {
 } from '../../db/schema.ts'
 import { logFor } from '../logs/index.ts'
 import { providerOf } from '../notifications/channels/index.ts'
+import { isPlaybackWebhook } from '../notifications/channels/playbackConfig.ts'
 import { decryptSecret, SecretError } from '../secrets/index.ts'
 import { getSetting } from '../settings/index.ts'
 import { diaryTimeZone } from './diaryTimeZone.ts'
@@ -419,6 +420,7 @@ function exportSettings(secret: SecretWriter): ExportSettings {
       .from(notificationChannels)
       .orderBy(asc(notificationChannels.createdAt))
       .all()
+      .filter(row => !isPlaybackWebhook(row))
       .map((row) => {
         const secretFields = providerOf(row.kind)?.secretFields ?? []
         const channelConfig: Record<string, unknown> = {}

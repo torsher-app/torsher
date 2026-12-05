@@ -109,7 +109,7 @@ See [Hardware transcoding](/docs/install/hardware-acceleration).
 
 ## Notifications
 
-<Ui k="panel.nav.settings panel.settings.nav.notifications" /> sends server events to Telegram, a webhook, ntfy, Gotify, email or apprise-api, so you learn about them when the panel is closed. The bell in the panel always gets every event, with or without channels.
+<Ui k="panel.nav.settings panel.settings.nav.notifications" /> sends server events to Telegram, a webhook, ntfy, Gotify, email or apprise-api, so you learn about them when the panel is closed. The bell in the panel gets ordinary notifications, with or without channels. For playback activity on a paired device, set up the separate [Home Assistant webhook](/docs/panel/home-assistant).
 
 ### Add a channel
 
