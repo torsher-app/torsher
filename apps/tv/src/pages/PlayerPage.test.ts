@@ -71,6 +71,7 @@ vi.mock('../platform/android.ts', () => ({
 }))
 vi.mock('../platform/nativeVideo.ts', () => ({
   attachNativeVideo: () => () => {},
+  nativePlaybackSnapshot: () => undefined,
 }))
 vi.mock('vue-router', () => ({
   useRouter: () => ({
@@ -131,6 +132,7 @@ vi.mock('../composables/useHls.ts', () => ({
 }))
 let mediaRef: Ref<HTMLVideoElement | undefined>
 let mode = 'direct'
+let observationGeneration: string | undefined
 let reasons: string[] = []
 const playerStats = ref<TorrentStats>()
 const statsFailed = ref(false)
@@ -140,6 +142,7 @@ vi.mock('../composables/usePlayback.ts', () => ({
   usePlayback: () => ({
     playback: ref({
       sessionId: 'playback-fixture',
+      observationGeneration,
       media: { audio: [], subtitles: [] },
       streamUrl: '/stream',
       mode,
@@ -234,6 +237,7 @@ interface Controls {
   closePanel: () => void
   onKey: (action: KeyAction, event: KeyboardEvent) => boolean
   onPause: () => void
+  pauseFromControl: () => void
   onPlay: () => void
   onPlaying: () => void
   onWaiting: () => void
@@ -303,6 +307,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.clockOffset = 0
   mode = 'direct'
+  observationGeneration = undefined
   reasons = []
   playerStats.value = undefined
   statsFailed.value = false
@@ -315,7 +320,12 @@ beforeEach(() => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   })
-  vi.stubGlobal('window', { setTimeout, clearTimeout })
+  vi.stubGlobal('window', {
+    setTimeout,
+    clearTimeout,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })
   mocks.saveTracks.mockResolvedValue({ saved: true })
   mocks.selectedSubtitle = undefined
   mocks.saveSubtitleOffset.mockReset()
@@ -1655,4 +1665,56 @@ it('saves HLS progress in source time and bounds packet padding by source durati
     expect.anything(),
     { sessionId: 'playback-fixture', appliedAudioStream: null },
   )
+})
+
+it('reports real motion, an explicit pause and the accepted end, without reporting the source overlay pause', async () => {
+  observationGeneration = 'fixture-generation'
+  const fetchObservation = vi
+    .fn<typeof fetch>()
+    .mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ sessionId: 'logical-playback' }), {
+          status: 200,
+        }),
+    )
+  vi.stubGlobal('fetch', fetchObservation)
+  mocks.pause.mockImplementation(() => {
+    Object.assign(mocks.media, { paused: true })
+    controls.onPause()
+  })
+
+  await mount()
+  expect(fetchObservation).not.toHaveBeenCalled()
+
+  const states = () =>
+    fetchObservation.mock.calls.map(
+      ([, init]) => JSON.parse(init?.body as string).state,
+    )
+  const play = async (position: number) => {
+    Object.assign(mocks.media, { paused: false, currentTime: position })
+    controls.onPlay()
+    controls.onPlaying()
+    controls.onTimeUpdate()
+    mocks.media.currentTime += 0.25
+    controls.onTimeUpdate()
+    await vi.advanceTimersByTimeAsync(1)
+  }
+
+  await play(44)
+  expect(states()).toEqual(['playing'])
+  controls.openPanel('source')
+  expect(states()).toEqual(['playing'])
+  controls.closePanel()
+  await play(46)
+  expect(states()).toEqual(['playing'])
+  controls.pauseFromControl()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(states()).toEqual(['playing', 'paused'])
+  await play(48)
+  expect(states()).toEqual(['playing', 'paused', 'playing'])
+
+  Object.assign(mocks.media, { currentTime: 180, ended: true, paused: true })
+  controls.onEnded()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(states()).toEqual(['playing', 'paused', 'playing', 'completed'])
 })

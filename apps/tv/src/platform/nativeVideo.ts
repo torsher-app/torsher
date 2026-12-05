@@ -7,6 +7,14 @@ import {
 } from '../lib/nativeVideo.ts'
 import { onPlayerState, postPlayer } from './android.ts'
 
+const observedSources = new WeakMap<HTMLVideoElement, PlayerSnapshot>()
+let nextSourceId = 0
+
+/** Only Media3 snapshots for the currently attached source may prove playback. */
+export function nativePlaybackSnapshot(el: HTMLVideoElement) {
+  return observedSources.get(el)
+}
+
 interface AudioTrackLike {
   id: string
   kind: string
@@ -38,6 +46,7 @@ export function attachNativeVideo(el: HTMLVideoElement): () => void {
     paused: true,
   }
   let source = ''
+  let sourceId: string | undefined
   let rate = 1
   let defaultRate = 1
   let audioTracks: AudioTrackLike[] = []
@@ -66,8 +75,10 @@ export function attachNativeVideo(el: HTMLVideoElement): () => void {
       get: () => source,
       set: (value: string) => {
         source = value ? new URL(value, location.href).href : ''
+        observedSources.delete(el)
+        sourceId = source ? String(++nextSourceId) : undefined
         if (source)
-          send({ type: 'player.load', url: source })
+          send({ type: 'player.load', url: source, sourceId })
       },
     },
     currentSrc: { get: () => source },
@@ -129,8 +140,11 @@ export function attachNativeVideo(el: HTMLVideoElement): () => void {
     },
     removeAttribute: {
       value: (name: string) => {
-        if (name === 'src')
+        if (name === 'src') {
           source = ''
+          sourceId = undefined
+          observedSources.delete(el)
+        }
         HTMLElement.prototype.removeAttribute.call(el, name)
       },
     },
@@ -140,6 +154,12 @@ export function attachNativeVideo(el: HTMLVideoElement): () => void {
     Object.defineProperty(el, name, { configurable: true, ...descriptor })
 
   onPlayerState((snapshot) => {
+    if (snapshot.sourceId && snapshot.sourceId !== sourceId)
+      return
+
+    if (sourceId && snapshot.sourceId === sourceId)
+      observedSources.set(el, snapshot)
+
     applySnapshot(state, snapshot, performance.now())
 
     if (
@@ -157,6 +177,7 @@ export function attachNativeVideo(el: HTMLVideoElement): () => void {
 
   return () => {
     onPlayerState(undefined)
+    observedSources.delete(el)
     send({ type: 'player.stop' })
     document.documentElement.classList.remove('native-video')
 

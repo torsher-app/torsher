@@ -7,6 +7,7 @@ import type {
   MessageResponse,
   Playback,
   PlaybackErrorInput,
+  PlaybackObservationResponse,
   PlaybackTitleInput,
   SubtitleApplyInputInput,
   SubtitleCues,
@@ -449,6 +450,9 @@ post<MessageResponse, PlaybackErrorInput>(
   '/api/playback/:id/error',
   () => NO_CONTENT,
 )
+
+// The public demo never issues an observation grant or sends webhooks.
+post<PlaybackObservationResponse>('/api/playback/:id/observation', () => ({}))
 
 get<SubtitleCues>(
   '/api/playback/:id/subtitles/:trackId',

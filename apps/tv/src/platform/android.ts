@@ -25,7 +25,7 @@ declare global {
 }
 
 export type PlayerCommand
-  = | { type: 'player.load', url: string }
+  = | { type: 'player.load', url: string, sourceId?: string }
     | { type: 'player.play' }
     | { type: 'player.pause' }
     | { type: 'player.seek', time: number }
