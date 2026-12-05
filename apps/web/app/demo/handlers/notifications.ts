@@ -9,6 +9,8 @@ import type {
   NotificationItem,
   NotificationList,
   NotificationUnreadCount,
+  PlaybackWebhookAddressBodyInput,
+  PlaybackWebhookPreview,
   TelegramChatsBodyInput,
 } from '@torsher/api-client'
 import { releaseName, titleNamed } from '@torsher/demo/titles'
@@ -371,6 +373,12 @@ function findChannel(id: string) {
 
 function fromBody(body: NotificationChannelBodyInput, stored?: StoredChannel) {
   const config = mergeConfig(body.kind, body.config, stored?.config)
+  const playback = body.playback
+  if (playback) {
+    config.mode = 'playback'
+    config.deviceId = playback.deviceId
+    config.approvalRequired = false
+  }
   const fields = invalidFields(body.kind, config)
 
   if (fields.length)
@@ -379,11 +387,11 @@ function fromBody(body: NotificationChannelBodyInput, stored?: StoredChannel) {
   return {
     kind: body.kind,
     name: body.name.trim(),
-    enabled: body.enabled,
+    enabled: playback ? (stored?.enabled ?? false) : body.enabled,
     language: body.language,
     panelUrl: body.panelUrl || undefined,
     config,
-    events: body.events,
+    events: playback ? [] : body.events,
     includeWarnings: body.includeWarnings,
     notifyResolved: body.notifyResolved,
   }
@@ -392,10 +400,21 @@ function fromBody(body: NotificationChannelBodyInput, stored?: StoredChannel) {
 get<NotificationChannelList>('/api/notifications/channels', () => ({
   kinds: KINDS,
   items: channels.map(toResponse),
+  playbackDevices: [
+    { id: '39a83d16-c2f1-46be-8705-a4969677dc1b', name: 'Living room TV' },
+  ],
 }))
 
 // Точные пути раньше шаблонных `/api/notifications/channels/:id`.
 // Тестовая отправка и поиск чатов ходят во внешний сервис: в демо их нет
+post<PlaybackWebhookPreview, PlaybackWebhookAddressBodyInput>(
+  '/api/notifications/channels/playback/preview',
+  () => ({
+    confirmation: 'f36f3661-7f38-47af-a4ec-d62f082006fe',
+    addresses: ['192.168.10.8'],
+  }),
+)
+
 post<NotificationChannelTestResult, NotificationChannelTestBodyInput>(
   '/api/notifications/channels/test',
   () => unavailable(),

@@ -68,11 +68,19 @@ async function onTest(channel: NotificationChannel) {
     const result = await test(channel.id)
 
     if (result.ok) {
-      toast.success(t('panel.notifications.test.sent', { name: channel.name }))
+      toast.success(
+        channel.config.mode === 'playback'
+          ? t('panel.notifications.playback.testReceived')
+          : t('panel.notifications.test.sent', { name: channel.name }),
+      )
     }
     else {
       toast.error(
-        t(`panel.notifications.test.errors.${result.kind ?? 'unavailable'}`),
+        t(
+          result.kind === 'address_changed'
+            ? 'panel.notifications.playback.addressChanged'
+            : `panel.notifications.test.errors.${result.kind ?? 'unavailable'}`,
+        ),
       )
     }
   }

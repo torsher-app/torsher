@@ -3295,6 +3295,18 @@
       }
     },
     "notifications": {
+      "playback": {
+        "kind": "Playback webhook",
+        "device": "Device",
+        "chooseDevice": "Select a paired device",
+        "privacy": "Playback events from all household profiles on this device are sent to this address.",
+        "checkAddress": "Check address",
+        "confirmAddresses": "Confirm local addresses",
+        "confirmationRequired": "Confirm the address before saving.",
+        "addressUnavailable": "The address is unreachable or blocked.",
+        "addressChanged": "The address changed. Check and confirm it again.",
+        "testReceived": "Received HTTP 2xx. Check the automation trace in Home Assistant."
+      },
       "title": "Notifications",
       "bellUnread": "Notifications, {n} unread | Notifications, {n} unread",
       "readAll": "Mark all as read",
