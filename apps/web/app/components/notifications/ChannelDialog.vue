@@ -4,7 +4,7 @@ import type {
   PlaybackWebhookPreview,
 } from '@torsher/api-client'
 import type { ChannelKind } from '~/composables/useNotificationChannels'
-import { language } from '@torsher/i18n'
+import { language, resolveLanguage } from '@torsher/i18n'
 import { CircleAlertIcon, CircleCheckIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
@@ -142,7 +142,7 @@ const schema = toTypedSchema(
   z
     .object({
       name: z.string().trim().min(1, required).max(80),
-      language: z.enum(['ru_RU', 'en_US']),
+      language: z.enum(['ru_RU', 'en_US', 'zh_CN']),
       panelUrl: z.string().trim(),
       events: z.array(z.enum(notificationGroupOrder)),
       includeWarnings: z.boolean(),
@@ -255,9 +255,7 @@ function start(target: ChannelKind, playback = false) {
               ? 'panel.notifications.playback.kind'
               : `panel.notifications.kinds.${target}`,
           ),
-        language:
-          props.channel?.language
-          ?? (locale.value === 'ru_RU' ? 'ru_RU' : 'en_US'),
+        language: props.channel?.language ?? resolveLanguage(locale.value),
         panelUrl: props.channel?.panelUrl ?? defaultPanelUrl(),
         events: props.channel?.events ?? ['problems', 'updates', 'follow'],
         includeWarnings: props.channel?.includeWarnings ?? false,

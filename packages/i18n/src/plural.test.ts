@@ -20,3 +20,12 @@ describe('русские формы', () => {
     expect(rule(count, 3)).toBe(form)
   })
 })
+
+describe('китайские формы', () => {
+  const rule = pluralRules.zh_CN!
+
+  it.each([0, 1, 2, 5, 11, 100])('%i → единственная форма', (count) => {
+    expect(rule(count, 1)).toBe(0)
+    expect(rule(count, 2)).toBe(0)
+  })
+})

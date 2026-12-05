@@ -103,7 +103,11 @@ export const notificationParams = attentionItem.shape.params
     // события и серии строкой («S1E10, S2E1–E2», у фильма пусто)
     titleId: z.string().optional(),
     names: z
-      .object({ ru_RU: z.string().optional(), en_US: z.string().optional() })
+      .object({
+        ru_RU: z.string().optional(),
+        en_US: z.string().optional(),
+        zh_CN: z.string().optional(),
+      })
       .optional(),
     episodes: z.string().optional(),
     season: z.number().optional(),

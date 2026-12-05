@@ -25,6 +25,7 @@ export const LIBRARY_HOLD_MS = 60 * 60 * 1000
 const TITLE_LANGUAGES: Record<Language, string> = {
   ru_RU: 'ru-RU',
   en_US: 'en-US',
+  zh_CN: 'zh-CN',
 }
 
 type Facts = Pick<NotificationParams, 'studio' | 'voiceType' | 'quality'>
