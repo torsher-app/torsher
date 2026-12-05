@@ -21,6 +21,7 @@ export type IconName
     | 'chevronDown'
     | 'chevronUp'
     | 'play'
+    | 'watchTogether'
     | 'pause'
     | 'fromStart'
     | 'recent'
@@ -107,6 +108,12 @@ const PATHS: Record<
     'M3.5 3.5v5h5M12 7.5V12l3 2',
   ],
   play: ['M7 4.5v15l12.5-7.5z'],
+  watchTogether: [
+    'M3 13V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v8M10.5 7.5l4 2.5-4 2.5z',
+    'M5.2 15a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0z',
+    'M15.2 15a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0z',
+    'M3.5 21a3.5 3.5 0 0 1 7 0m3 0a3.5 3.5 0 0 1 7 0',
+  ],
   pause: ['M6.5 4.5h4v15h-4z', 'M13.5 4.5h4v15h-4z'],
   fromStart: ['M6.5 5v14', { d: 'M18.5 5.5v13L9 12z', fill: true }],
   // Стрелка в лоток: «загрузить к себе», а не просто «вниз»
