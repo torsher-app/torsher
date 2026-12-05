@@ -6254,7 +6254,7 @@ export interface ProfileInput {
     | "teal"
     | "amber"
     | "slate";
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   hasPin: boolean;
   ageLimit: 6 | 12 | 16 | 18 | null;
   posterRatings: ("tmdb" | "imdb")[];
@@ -6282,7 +6282,7 @@ export interface CreateProfileInput {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -6305,7 +6305,7 @@ export interface UpdateProfileInput {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -7534,7 +7534,7 @@ export interface CreatePlaybackInput {
   addonSubtitles?: true;
   title?: PlaybackTitleInput;
   device?: DeviceProfileInput;
-  language?: "ru_RU" | "en_US";
+  language?: "ru_RU" | "en_US" | "zh_CN";
   /**
    * @min 0
    * @max 9999
@@ -7832,7 +7832,7 @@ export interface MineBootstrapInput {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   timeZone: string;
   /**
    * @format date
@@ -9489,6 +9489,7 @@ export interface NotificationParamsInput {
   names?: {
     ru_RU?: string;
     en_US?: string;
+    zh_CN?: string;
   };
   episodes?: string;
   season?: number;
@@ -9625,7 +9626,7 @@ export interface NotificationChannelBodyInput {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
@@ -9652,7 +9653,7 @@ export interface NotificationChannelInput {
   kind: "telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email";
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   panelUrl?: string;
   config: NotificationChannelConfigInput;
   secrets: string[];
@@ -9697,7 +9698,7 @@ export interface NotificationChannelTestBodyInput {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfigInput;
@@ -10835,7 +10836,7 @@ export interface ExportFileInput {
       | "teal"
       | "amber"
       | "slate";
-    language: "ru_RU" | "en_US" | null;
+    language: "ru_RU" | "en_US" | "zh_CN" | null;
     /**
      * @min -9007199254740991
      * @max 9007199254740991
@@ -11183,7 +11184,7 @@ export interface ExportFileInput {
        */
       name: string;
       enabled: boolean;
-      language: "ru_RU" | "en_US";
+      language: "ru_RU" | "en_US" | "zh_CN";
       /** @maxLength 2048 */
       panelUrl: string | null;
       config: Record<string, any>;
@@ -11853,7 +11854,7 @@ export interface ArrPreviewInput {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru-RU" | "en-US";
+  language: "ru-RU" | "en-US" | "zh-CN";
 }
 
 export interface ArrPreviewStartedInput {
@@ -18154,7 +18155,7 @@ export interface Profile {
     | "teal"
     | "amber"
     | "slate";
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   hasPin: boolean;
   ageLimit: 6 | 12 | 16 | 18 | null;
   posterRatings: ("tmdb" | "imdb")[];
@@ -18182,7 +18183,7 @@ export interface CreateProfile {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -18205,7 +18206,7 @@ export interface UpdateProfile {
     | "teal"
     | "amber"
     | "slate";
-  language?: "ru_RU" | "en_US" | null;
+  language?: "ru_RU" | "en_US" | "zh_CN" | null;
   ageLimit?: 6 | 12 | 16 | 18 | null;
   /** @maxItems 10 */
   posterRatings?: ("tmdb" | "imdb")[];
@@ -19434,7 +19435,7 @@ export interface CreatePlayback {
   addonSubtitles?: true;
   title?: PlaybackTitle;
   device?: DeviceProfile;
-  language?: "ru_RU" | "en_US";
+  language?: "ru_RU" | "en_US" | "zh_CN";
   /**
    * @min 0
    * @max 9999
@@ -19732,7 +19733,7 @@ export interface MineBootstrap {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru_RU" | "en_US" | null;
+  language: "ru_RU" | "en_US" | "zh_CN" | null;
   timeZone: string;
   /**
    * @format date
@@ -21389,6 +21390,7 @@ export interface NotificationParams {
   names?: {
     ru_RU?: string;
     en_US?: string;
+    zh_CN?: string;
   };
   episodes?: string;
   season?: number;
@@ -21525,7 +21527,7 @@ export interface NotificationChannelBody {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
@@ -21552,7 +21554,7 @@ export interface NotificationChannel {
   kind: "telegram" | "webhook" | "ntfy" | "gotify" | "apprise" | "email";
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   panelUrl?: string;
   config: NotificationChannelConfig;
   secrets: string[];
@@ -21597,7 +21599,7 @@ export interface NotificationChannelTestBody {
    */
   name: string;
   enabled: boolean;
-  language: "ru_RU" | "en_US";
+  language: "ru_RU" | "en_US" | "zh_CN";
   /** @format uri */
   panelUrl?: string | null;
   config: NotificationChannelConfig;
@@ -22735,7 +22737,7 @@ export interface ExportFile {
       | "teal"
       | "amber"
       | "slate";
-    language: "ru_RU" | "en_US" | null;
+    language: "ru_RU" | "en_US" | "zh_CN" | null;
     /**
      * @min -9007199254740991
      * @max 9007199254740991
@@ -23083,7 +23085,7 @@ export interface ExportFile {
        */
       name: string;
       enabled: boolean;
-      language: "ru_RU" | "en_US";
+      language: "ru_RU" | "en_US" | "zh_CN";
       /** @maxLength 2048 */
       panelUrl: string | null;
       config: Record<string, any>;
@@ -23753,7 +23755,7 @@ export interface ArrPreview {
    * @maxLength 100
    */
   profileId: string;
-  language: "ru-RU" | "en-US";
+  language: "ru-RU" | "en-US" | "zh-CN";
 }
 
 export interface ArrPreviewStarted {

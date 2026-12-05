@@ -1,6 +1,7 @@
 import type { Language } from './language.ts'
 import enUS from './locales/en_US/ui.json' with { type: 'json' }
 import ruRU from './locales/ru_RU/ui.json' with { type: 'json' }
+import zhCN from './locales/zh_CN/ui.json' with { type: 'json' }
 
 export { attentionMessage } from './attention.ts'
 export type { AttentionMessage, AttentionMessageInput } from './attention.ts'
@@ -28,6 +29,7 @@ export type Messages = typeof enUS
 export const messages: Record<Language, Messages> = {
   en_US: enUS,
   ru_RU: ruRU,
+  zh_CN: zhCN,
 }
 
 export const defaultLocale: Language = 'en_US'

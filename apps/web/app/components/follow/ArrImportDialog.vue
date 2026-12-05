@@ -298,7 +298,11 @@ const onSubmit = handleSubmit(async (values) => {
   const current = revision
   const connectionId = connection.value.id
   const language
-    = locale.value.replace('_', '-') === 'ru-RU' ? 'ru-RU' : 'en-US'
+    = locale.value.replace('_', '-') === 'ru-RU'
+      ? 'ru-RU'
+      : locale.value.replace('_', '-') === 'zh-CN'
+        ? 'zh-CN'
+        : 'en-US'
   busy.value = 'starting'
   errorKind.value = undefined
 
@@ -645,9 +649,7 @@ function retry() {
 
       <Alert v-if="errorKind" variant="destructive">
         <AlertDescription>
-          {{
-            t(`${base}.error.${errorKind}`)
-          }}
+          {{ t(`${base}.error.${errorKind}`) }}
         </AlertDescription>
       </Alert>
 

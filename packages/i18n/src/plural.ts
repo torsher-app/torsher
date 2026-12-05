@@ -17,7 +17,11 @@ function russian(choice: number, choicesLength: number) {
   return Math.min(form, choicesLength - 1)
 }
 
+// В китайском формы числа не различаются: всегда единственная форма
+const chinese: PluralRule = () => 0
+
 /** Правила для языков, которым не хватает английских двух форм. */
 export const pluralRules: Partial<Record<Language, PluralRule>> = {
   ru_RU: russian,
+  zh_CN: chinese,
 }

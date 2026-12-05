@@ -126,7 +126,11 @@ export function subtitleSearchContextOf(
   return {
     providers,
     languages: [...subtitleLanguages],
-    defaultLanguage: locale === 'ru_RU' ? ('ru' as const) : ('en' as const),
+    defaultLanguage: (locale === 'ru_RU'
+      ? 'ru'
+      : locale === 'zh_CN'
+        ? 'zh-cn'
+        : 'en') as SubtitleLanguage,
     canRemove,
   }
 }
@@ -201,8 +205,10 @@ export async function searchPlaybackSubtitles(
   if (!(await current()))
     throw notFound()
 
-  const locale
-    = getProfile(viewer.profileId)?.language === 'ru_RU' ? 'ru-RU' : 'en-US'
+  const locale = (getProfile(viewer.profileId)?.language ?? 'en_US').replace(
+    '_',
+    '-',
+  )
   const [found, addons] = await Promise.all([
     Promise.all(
       providers.map(async (provider) => {

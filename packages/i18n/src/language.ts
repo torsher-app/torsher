@@ -1,6 +1,7 @@
 export const language = {
   en_US: 'English',
   ru_RU: 'Русский',
+  zh_CN: '简体中文',
 } as const
 
 export type Language = keyof typeof language

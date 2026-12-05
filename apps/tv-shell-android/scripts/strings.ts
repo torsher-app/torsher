@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 const LOCALES = [
   { locale: 'en_US', dir: 'values' },
   { locale: 'ru_RU', dir: 'values-ru' },
+  { locale: 'zh_CN', dir: 'values-zh-rCN' },
 ]
 
 const root = new URL('../', import.meta.url)
