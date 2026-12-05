@@ -71,6 +71,10 @@ class ShellBridgeTest {
             parseShowcaseMessage("""{"type":"player.load","url":"http://tv/a.mkv"}"""),
         )
         assertEquals(
+            ShowcaseMessage.Player(PlayerCommand.Load("http://tv/b.mkv", "12")),
+            parseShowcaseMessage("""{"type":"player.load","url":"http://tv/b.mkv","sourceId":"12"}"""),
+        )
+        assertEquals(
             ShowcaseMessage.Player(PlayerCommand.Seek(42.5)),
             parseShowcaseMessage("""{"type":"player.seek","time":42.5}"""),
         )

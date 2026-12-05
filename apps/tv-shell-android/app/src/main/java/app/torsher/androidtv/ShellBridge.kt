@@ -27,7 +27,7 @@ sealed interface ShowcaseMessage {
 
 /** Команды плеера — то, что витрина делала бы с `<video>`. Время — в секундах */
 sealed interface PlayerCommand {
-    data class Load(val url: String) : PlayerCommand
+    data class Load(val url: String, val sourceId: String? = null) : PlayerCommand
     data object Play : PlayerCommand
     data object Pause : PlayerCommand
     data class Seek(val time: Double) : PlayerCommand
@@ -41,7 +41,9 @@ sealed interface PlayerCommand {
 }
 
 private fun parsePlayerCommand(type: String, message: JSONObject): PlayerCommand? = when (type) {
-    "player.load" -> message.optString("url").takeIf { it.isNotEmpty() }?.let(PlayerCommand::Load)
+    "player.load" -> message.optString("url").takeIf { it.isNotEmpty() }?.let {
+        PlayerCommand.Load(it, message.optString("sourceId").takeIf { id -> id.isNotEmpty() })
+    }
     "player.play" -> PlayerCommand.Play
     "player.pause" -> PlayerCommand.Pause
     "player.seek" -> message.optDouble("time").takeIf { it.isFinite() && it >= 0 }?.let(PlayerCommand::Seek)

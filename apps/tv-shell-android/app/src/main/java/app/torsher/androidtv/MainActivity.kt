@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         showcase?.resume()
+        player.resumeToForeground()
     }
 
     override fun onDestroy() {

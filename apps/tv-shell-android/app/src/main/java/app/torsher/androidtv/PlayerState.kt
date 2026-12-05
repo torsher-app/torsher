@@ -56,7 +56,10 @@ class PlayerState {
         error = null
     }
 
-    fun snapshot(): String = JSONObject()
+    fun snapshot(sourceId: String? = null, playing: Boolean = false, foreground: Boolean = true): String = JSONObject()
+        .put("sourceId", sourceId ?: JSONObject.NULL)
+        .put("playing", playing)
+        .put("foreground", foreground)
         .put("type", "player.state")
         .put("time", time)
         .put("duration", duration ?: JSONObject.NULL)
