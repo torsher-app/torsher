@@ -1199,14 +1199,17 @@ export function createSession(input: SessionInput) {
   return session
 }
 
+/** Проверка принадлежности сессии без продления срока жизни потока. */
+export function peekSession(id: string, subject: string | undefined) {
+  const session = sessions.get(id)
+  return session?.subject === subject ? session : undefined
+}
+
 /** Сессия этого зрителя; обращение продлевает её */
 export function getSession(id: string, subject: string | undefined) {
-  const session = sessions.get(id)
-
-  if (!session || session.subject !== subject)
-    return undefined
-
-  session.touchedAt = Date.now()
+  const session = peekSession(id, subject)
+  if (session)
+    session.touchedAt = Date.now()
   return session
 }
 

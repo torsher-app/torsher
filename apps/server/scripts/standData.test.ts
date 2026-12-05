@@ -40,7 +40,7 @@ function createSourceDb(path: string) {
     CREATE TABLE users (id TEXT PRIMARY KEY, username TEXT NOT NULL, password_hash TEXT NOT NULL);
     CREATE TABLE torrents (id TEXT PRIMARY KEY, download_dir TEXT);
     CREATE TABLE storage_moves (id TEXT PRIMARY KEY);
-    CREATE TABLE notification_channels (id TEXT PRIMARY KEY, enabled INTEGER NOT NULL);
+    CREATE TABLE notification_channels (id TEXT PRIMARY KEY, enabled INTEGER NOT NULL, kind TEXT, config TEXT);
     CREATE TABLE library_folders (id TEXT PRIMARY KEY, path TEXT NOT NULL);
     CREATE TABLE server_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL);
   `)
@@ -291,7 +291,16 @@ describe('copy and sanitize', () => {
       '/media/torrents',
     )
     db.prepare('INSERT INTO storage_moves VALUES (?)').run('m1')
-    db.prepare('INSERT INTO notification_channels VALUES (?, 1)').run('c1')
+    db.prepare('INSERT INTO notification_channels VALUES (?, 1, ?, ?)').run(
+      'c1',
+      'webhook',
+      '{}',
+    )
+    db.prepare('INSERT INTO notification_channels VALUES (?, 1, ?, ?)').run(
+      'playback',
+      'webhook',
+      JSON.stringify({ mode: 'playback', url: 'encrypted-test-value' }),
+    )
     db.prepare('INSERT INTO library_folders VALUES (?, ?)').run(
       'own',
       source.libraryPath,

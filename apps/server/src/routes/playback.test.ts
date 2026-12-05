@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import type { Torrent } from '../db/schema.ts'
 import { Buffer } from 'node:buffer'
@@ -71,7 +72,11 @@ import {
 } from '../services/media/downloadedSubtitles.ts'
 import * as subtitleService from '../services/media/downloadedSubtitles.ts'
 import { clearProbeCache } from '../services/media/probe.ts'
-import { getSession, probeDeps } from '../services/media/sessions.ts'
+import {
+  getSession,
+  peekSession,
+  probeDeps,
+} from '../services/media/sessions.ts'
 import { resetMediaTools } from '../services/media/tools.ts'
 import {
   getTitleProgress,
@@ -80,6 +85,7 @@ import {
 import { isStreaming } from '../services/storage/index.ts'
 import * as torrentService from '../services/torrents/index.ts'
 import { signToken } from '../utils/token.ts'
+import * as playbackWebhooks from '../services/notifications/playbackWebhooks.ts'
 
 vi.mock('../services/storage/disk.ts', () => ({
   diskUsage: async () => ({ total: 1e12, free: 5e11 }),
@@ -1183,6 +1189,117 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
       voiceStudio: 'Pending',
       playedSource: { fileIndex: 0, voice: { studio: 'NewStudio' } },
     })
+  })
+
+  it('observes only the paired device and accepts its terminal after DELETE without touching the stream', async () => {
+    const profileId = await defaultProfileId()
+    const token = 'webhook-observation-paired'
+    const device = getDb()
+      .insert(devices)
+      .values({
+        name: 'Webhook fixture',
+        type: 'tv',
+        profileId,
+        tokenHash: hashToken(token),
+      })
+      .returning()
+      .get()
+    const otherToken = 'webhook-observation-other'
+    getDb()
+      .insert(devices)
+      .values({
+        name: device.name,
+        type: 'tv',
+        profileId,
+        tokenHash: hashToken(otherToken),
+      })
+      .run()
+    const cookie = { [DEVICE_TOKEN_COOKIE]: token }
+    const epoch = vi
+      .spyOn(playbackWebhooks, 'playbackWebhookEpoch')
+      .mockReturnValue('fixture-epoch')
+    const publish = vi
+      .spyOn(playbackWebhooks, 'publishPlaybackWebhook')
+      .mockImplementation(() => {})
+
+    try {
+      const flow = await start({ device: webos }, cookie)
+      const playerId = randomUUID()
+      const id = flow.sessionId as string
+      const url = `/api/playback/${id}/observation`
+      const stream = peekSession(id, `device:${device.id}`)!
+      const touched = stream.touchedAt
+      const play = {
+        generation: flow.observationGeneration,
+        playerId,
+        sequence: 1,
+        state: 'playing',
+      }
+      expect(play.generation).toBeTruthy()
+
+      const post = (
+        payload: Record<string, unknown> = play,
+        cookies: Record<string, string> = cookie,
+        headers?: Record<string, string>,
+      ) => app.inject({ method: 'POST', url, cookies, payload, headers })
+      expect((await post(play, owner)).statusCode).toBe(404)
+      expect(
+        (await post(play, { [DEVICE_TOKEN_COOKIE]: otherToken })).statusCode,
+      ).toBe(404)
+      expect(
+        (await post(play, cookie, { 'sec-fetch-site': 'cross-site' }))
+          .statusCode,
+      ).toBe(403)
+      expect(
+        (await post(play, { [GUEST_TOKEN_COOKIE]: 'guest' })).statusCode,
+      ).toBe(401)
+      expect((await post(play, {})).statusCode).toBe(401)
+      expect(publish).not.toHaveBeenCalled()
+
+      const started = await post()
+      expect(started.statusCode, started.body).toBe(200)
+      expect(stream.touchedAt).toBe(touched)
+      expect(publish).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          event: 'playback.started',
+          deviceId: device.id,
+          sessionId: started.json().sessionId,
+        }),
+      )
+      expect((await post()).json()).toEqual(started.json())
+      expect(publish).toHaveBeenCalledTimes(1)
+      expect(
+        (
+          await app.inject({
+            method: 'DELETE',
+            url: `/api/playback/${id}`,
+            cookies: cookie,
+          })
+        ).statusCode,
+      ).toBe(200)
+      expect(
+        (
+          await post({
+            ...play,
+            sequence: 2,
+            state: 'stopped',
+            reason: 'user_exit',
+          })
+        ).statusCode,
+      ).toBe(200)
+      expect(publish).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          event: 'playback.stopped',
+          reason: 'user_exit',
+          deviceId: device.id,
+          sessionId: started.json().sessionId,
+        }),
+      )
+    }
+    finally {
+      publish.mockRestore()
+      epoch.mockRestore()
+    }
   })
 
   it('ignores session facts across title, episode, file and profile boundaries', async () => {

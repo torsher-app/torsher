@@ -169,6 +169,7 @@ const mediaInfo = z
 export const playback = z
   .object({
     sessionId: z.string(),
+    observationGeneration: z.uuid().optional(),
     roomMediaGeneration: z.number().int().nonnegative().optional(),
     viewing: viewingAttempt.optional(),
     skipSegments: z
@@ -228,6 +229,29 @@ export const playback = z
 export const playbackParams = z.object({
   id: z.string().min(1).max(100),
 })
+
+export const playbackObservationInput = z
+  .object({
+    generation: z.uuid(),
+    playerId: z.uuid(),
+    sequence: z.number().int().positive(),
+    previousSessionId: z.uuid().optional(),
+    state: z.enum(['playing', 'paused', 'stopped', 'completed']),
+    reason: z.enum(['user_exit', 'replaced', 'error']).optional(),
+  })
+  .refine(report => (report.state === 'stopped') === !!report.reason, {
+    path: ['reason'],
+  })
+  .meta({ id: 'playbackObservationInput' })
+
+export type PlaybackObservationInput = z.infer<typeof playbackObservationInput>
+
+export const playbackObservationResponse = z
+  .object({
+    sessionId: z.uuid().optional(),
+    renewGeneration: z.uuid().optional(),
+  })
+  .meta({ id: 'playbackObservationResponse' })
 
 /**
  * Чем кончилось воспроизведение на клиенте — для журнала сервера: вид ошибки

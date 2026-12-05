@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { RoomFile } from '../services/media/roomFile.ts'
 import { roomPlaybackAccess } from '../services/watchTogether/registry.ts'
 import {
@@ -54,6 +55,7 @@ import {
   currentSubtitleKey,
   currentSubtitleSource,
   nextPlaybackOrder,
+  peekSession,
   refreshAddonCheckpoint,
   supersedeAddonCheckpoint,
   validatedCheckpoint,
@@ -92,6 +94,8 @@ import {
   insufficientStorageResponse,
   playback,
   playbackError,
+  playbackObservationInput,
+  playbackObservationResponse,
   playbackParams,
   playbackStartConflict,
   subtitleCues,
@@ -122,7 +126,19 @@ import {
 } from '../services/media/index.ts'
 import { fileProgressId } from '../services/library/index.ts'
 import { clearMovieWatchlist } from '../services/mine/index.ts'
-import { getProfile } from '../services/profiles/index.ts'
+import {
+  defaultProfile,
+  getHouseholdProfile,
+  getProfile,
+} from '../services/profiles/index.ts'
+import { planVideos } from '../services/library/linker.ts'
+import { PlaybackObservations } from '../services/playbackObservation.ts'
+import type { ObservationGrant } from '../services/playbackObservation.ts'
+import {
+  playbackWebhookEpoch,
+  publishPlaybackWebhook,
+} from '../services/notifications/playbackWebhooks.ts'
+import { createRateLimiter } from '../utils/rateLimit.ts'
 import {
   getTitleProgress,
   hasProgress,
@@ -626,8 +642,85 @@ async function cycleResumeSource(
   return { torrentId: torrent.id, fileIndex: source.fileIndex }
 }
 
+function observationMediaKey(session: PlaybackSession, file?: MediaFile) {
+  const titleId = file?.titleId ?? session.torrent?.titleId
+  const type = titleId && parseCatalogId(titleId)?.type
+
+  if (type === 'movie') {
+    if (
+      file
+      || (session.torrent
+        && planVideos(session.torrent, 'movie')[0]?.fileIndex
+        === session.fileIndex)
+    ) {
+      return JSON.stringify([titleId])
+    }
+  }
+
+  if (type === 'tv' && file?.episode != null && file.season !== null)
+    return JSON.stringify([titleId, file.season, file.episode])
+  if (type === 'tv' && session.torrent) {
+    const planned = planVideos(session.torrent, 'series', {
+      allowSingleEpisode: true,
+    }).find(item => item.fileIndex === session.fileIndex)
+    if (planned?.episode) {
+      return JSON.stringify([
+        titleId,
+        planned.episode.season,
+        planned.episode.episode,
+      ])
+    }
+  }
+
+  if (file) {
+    if (file.torrentId && file.fileIndex !== null)
+      return JSON.stringify([file.torrentId, file.fileIndex])
+    return JSON.stringify([file.id])
+  }
+  return JSON.stringify([session.torrent?.id, session.fileIndex])
+}
+
+function observationProfileCurrent(deviceId: string, profileId: string) {
+  const device = getDevice(deviceId)
+  if (device?.purpose !== 'viewer')
+    return false
+
+  const selected = device.profileId && getHouseholdProfile(device.profileId)
+  if (selected)
+    return selected.id === profileId
+
+  const fallback = defaultProfile()
+  return !fallback.pinHash && fallback.id === profileId
+}
+
 export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
   app.addHook('onRequest', requireViewer)
+  const observationGrants = new WeakMap<PlaybackSession, ObservationGrant>()
+  const observations = new PlaybackObservations({
+    epoch: deviceId => playbackWebhookEpoch(deviceId),
+    publish: event => publishPlaybackWebhook(event),
+  })
+  const observationLimit = createRateLimiter({ limit: 300, windowMs: 60_000 })
+  app.addHook('onClose', async () => observations.close())
+
+  function observationGeneration(
+    session: PlaybackSession,
+    request: FastifyRequest,
+  ) {
+    const grant = observationGrants.get(session)
+
+    if (
+      grant
+      && !grant.closed
+      && !request.guest
+      && grant.deviceId === request.deviceId
+      && grant.profileId === request.profileId
+      && grant.epoch === playbackWebhookEpoch(grant.deviceId)
+    ) {
+      return grant.generation
+    }
+  }
+
   const addonStarts = new Map<
     string,
     { sessionId: string, expiresAt: number }
@@ -1411,6 +1504,25 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
       }
       if (ref && !cycleId)
         supersedeAddonCheckpoint(ref, playbackOrder)
+
+      const deviceId = !request.guest && !roomAccess ? request.deviceId : null
+      const epoch = deviceId && playbackWebhookEpoch(deviceId)
+      if (epoch && deviceId) {
+        const grant: ObservationGrant = {
+          deviceId,
+          profileId,
+          epoch,
+          streamId: session.id,
+          generation: randomUUID(),
+          mediaKey: observationMediaKey(session, libraryAtStart?.file),
+          canAccess: () =>
+            observationProfileCurrent(deviceId, profileId)
+            && sourceAccessible()
+            && playbackSessionAccessible(session, profileId),
+        }
+        observationGrants.set(session, grant)
+        return { ...response, observationGeneration: grant.generation }
+      }
       return response
     },
   )
@@ -1605,9 +1717,12 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         request,
         resumes.get(session) ?? { duration: null, startPosition: null },
       )
-      return (
-        response ?? reply.code(404).send({ message: 'Playback not found' })
-      )
+      if (!response)
+        return reply.code(404).send({ message: 'Playback not found' })
+      return {
+        ...response,
+        observationGeneration: observationGeneration(session, request),
+      }
     },
   )
 
@@ -1634,6 +1749,60 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
 
       await stopSession(session.id, 'client', diagnosticContext(request))
       return { message: 'Playback stopped' }
+    },
+  )
+
+  app.post(
+    '/playback/:id/observation',
+    {
+      preHandler: requireSameOrigin,
+      schema: {
+        operationId: 'postPlaybackObservation',
+        tags: ['Playback'],
+        params: playbackParams,
+        body: playbackObservationInput,
+        response: {
+          200: playbackObservationResponse,
+          403: messageResponse,
+          404: messageResponse,
+          429: messageResponse,
+          ...guardResponses,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { deviceId, profileId } = request
+      const missing = () =>
+        reply.code(404).send({ message: 'Playback not found' })
+      if (
+        request.guest
+        || !deviceId
+        || !viewerStillOnProfile(request, profileId)
+      ) {
+        return missing()
+      }
+
+      const epoch = playbackWebhookEpoch(deviceId)
+      if (!epoch)
+        return missing()
+
+      if (!observationLimit.hit(deviceId))
+        return reply.code(429).send({ message: 'Too many playback reports' })
+
+      const { id } = request.params
+      const session = peekSession(id, streamSubjectOf(request))
+      const grant
+        = session?.status === 'ready'
+          ? observationGrants.get(session)
+          : undefined
+      return (
+        observations.report(
+          id,
+          { deviceId, profileId, epoch },
+          request.body,
+          grant,
+        ) ?? missing()
+      )
     },
   )
 

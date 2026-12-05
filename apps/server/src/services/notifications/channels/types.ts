@@ -8,6 +8,7 @@ export const deliveryErrorKinds = [
   'unavailable',
   'invalid_response',
   'invalid_config',
+  'address_changed',
 ] as const
 
 export type DeliveryErrorKind = (typeof deliveryErrorKinds)[number]

@@ -2,8 +2,10 @@ import type { Language } from '@torsher/i18n'
 import type { NotificationChannel } from '../../../db/schema.ts'
 import type { NotificationGroup } from '../../../dto/notifications.ts'
 import type { AnyChannelProvider } from './index.ts'
-import { asc, eq } from 'drizzle-orm'
+import { randomUUID } from 'node:crypto'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { getDevice } from '../../devices/index.ts'
 import { getDb } from '../../../db/index.ts'
 import { notificationChannels } from '../../../db/schema.ts'
 import {
@@ -12,6 +14,13 @@ import {
   SecretError,
 } from '../../secrets/index.ts'
 import { providerOf } from './index.ts'
+import {
+  confirmedPlaybackWebhook,
+  isPlaybackWebhook,
+  MAX_PLAYBACK_WEBHOOKS,
+  playbackWebhookCanEnable,
+  playbackWebhookUrl,
+} from './playbackConfig.ts'
 import { DeliveryError } from './types.ts'
 
 export interface ChannelInput {
@@ -22,6 +31,7 @@ export interface ChannelInput {
   panelUrl?: string | null
   // Секрет пустой или без поля — оставить сохранённый, `null` — удалить
   config: Record<string, unknown>
+  playback?: { deviceId: string, confirmation?: string }
   events: NotificationGroup[]
   includeWarnings: boolean
   notifyResolved: boolean
@@ -228,7 +238,85 @@ export function getChannel(id: string) {
     .get()
 }
 
+export function resolvePlaybackWebhook(
+  input: ChannelInput,
+  previous?: NotificationChannel,
+) {
+  const selection = input.playback
+  if (
+    input.kind !== 'webhook'
+    || !selection
+    || getDevice(selection.deviceId)?.purpose !== 'viewer'
+  ) {
+    throw new ChannelConfigError(['deviceId'])
+  }
+
+  let url: string | undefined
+  let lanAddresses: string[] | undefined
+  try {
+    url = playbackWebhookUrl(input.config.url, previous)
+    if (url) {
+      lanAddresses = confirmedPlaybackWebhook(
+        url,
+        selection.confirmation,
+        previous,
+      )
+    }
+  }
+  catch {
+    throw new ChannelConfigError(['url'])
+  }
+
+  if (!url || !lanAddresses)
+    throw new ChannelConfigError(['confirmation'])
+
+  return { url, lanAddresses, deviceId: selection.deviceId }
+}
+
+export function assertChannelMode(
+  input: ChannelInput,
+  previous?: NotificationChannel,
+) {
+  if (previous && isPlaybackWebhook(previous) !== Boolean(input.playback))
+    throw new ChannelConfigError(['kind'])
+}
+
 function rowValues(input: ChannelInput, previous?: NotificationChannel) {
+  assertChannelMode(input, previous)
+
+  if (input.playback) {
+    if (
+      !previous
+      && listChannels().filter(isPlaybackWebhook).length >= MAX_PLAYBACK_WEBHOOKS
+    ) {
+      throw new ChannelConfigError(['kind'])
+    }
+
+    const { url, lanAddresses, deviceId } = resolvePlaybackWebhook(
+      input,
+      previous,
+    )
+    return {
+      kind: input.kind,
+      name: input.name.trim(),
+      enabled: previous?.enabled ?? false,
+      language: input.language,
+      panelUrl: null,
+      config: {
+        mode: 'playback',
+        format: 'json',
+        url: encryptSecret(url),
+        deviceId,
+        lanAddresses,
+        approvalRequired: false,
+        revision: randomUUID(),
+      },
+      events: [],
+      includeWarnings: false,
+      notifyResolved: false,
+    }
+  }
+
   const { provider, config } = resolveConfig(
     input.kind,
     input.config,
@@ -278,9 +366,20 @@ export function updateChannel(id: string, input: ChannelInput) {
 }
 
 export function setChannelEnabled(id: string, enabled: boolean) {
+  const channel = getChannel(id)
+  if (!channel || channel.enabled === enabled)
+    return channel
+
+  const values = { enabled, updatedAt: new Date(), config: channel.config }
+  if (isPlaybackWebhook(channel)) {
+    if (enabled && !playbackWebhookCanEnable(channel))
+      throw new ChannelConfigError(['confirmation'])
+    values.config = { ...channel.config, revision: randomUUID() }
+  }
+
   return getDb()
     .update(notificationChannels)
-    .set({ enabled, updatedAt: new Date() })
+    .set(values)
     .where(eq(notificationChannels.id, id))
     .returning()
     .get()
@@ -313,14 +412,59 @@ export function recordDelivery(
     .run()
 }
 
+export function holdPlaybackWebhookAddress(id: string, revision: string) {
+  const channel = getChannel(id)
+  if (
+    !channel
+    || !isPlaybackWebhook(channel)
+    || channel.config.revision !== revision
+  ) {
+    return false
+  }
+
+  const now = new Date()
+  return (
+    getDb()
+      .update(notificationChannels)
+      .set({
+        enabled: false,
+        config: {
+          ...channel.config,
+          approvalRequired: true,
+          lanAddresses: [],
+          revision: randomUUID(),
+        },
+        lastError: { kind: 'address_changed', at: now.toISOString() },
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(notificationChannels.id, id),
+          sql`json_extract(${notificationChannels.config}, '$.revision') = ${revision}`,
+        ),
+      )
+      .run()
+      .changes > 0
+  )
+}
+
 /** Канал для API: открытые поля как есть, у секретов — только признак, что задан */
 export function toChannelResponse(row: NotificationChannel) {
   const provider = providerOf(row.kind)
   const secretFields = new Set<string>(provider?.secretFields ?? [])
   const config: Record<string, string | number | boolean | null> = {}
   const secrets: string[] = []
+  const playback = isPlaybackWebhook(row)
+  const playbackPublicFields = new Set([
+    'mode',
+    'deviceId',
+    'approvalRequired',
+  ])
 
   for (const [field, value] of Object.entries(row.config)) {
+    if (playback && field !== 'url' && !playbackPublicFields.has(field))
+      continue
+
     if (secretFields.has(field)) {
       if (!isEmpty(value))
         secrets.push(field)

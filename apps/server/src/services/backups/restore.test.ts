@@ -204,6 +204,31 @@ describe('восстановление', { timeout: 15_000 }, () => {
       Date.now(),
       Date.now(),
     )
+    const webhookUrl = encryptWith(
+      backupKey,
+      'http://home.example/api/webhook/fixture',
+    )
+    db.prepare(
+      `
+      INSERT INTO notification_channels (id, kind, name, enabled, language, config, events, created_at, updated_at)
+      VALUES ('playback-test', 'webhook', 'Test scene', 1, 'en_US', ?, '[]', 1, 1)
+    `,
+    ).run(
+      JSON.stringify({
+        mode: 'playback',
+        url: webhookUrl,
+        lanAddresses: ['192.168.10.13'],
+        approvalRequired: false,
+        revision: 'original',
+      }),
+    )
+    const ordinaryUrl = encryptWith(backupKey, 'https://receiver.example/hook')
+    db.prepare(
+      `
+      INSERT INTO notification_channels (id, kind, name, enabled, language, config, events, created_at, updated_at)
+      VALUES ('ordinary-test', 'webhook', 'Test message', 1, 'en_US', ?, '["downloads"]', 1, 1)
+    `,
+    ).run(JSON.stringify({ url: ordinaryUrl, format: 'json' }))
     const encryptedToken = encryptWith(backupKey, 'synthetic-media-server-key')
     db.prepare(
       `
@@ -242,9 +267,20 @@ describe('восстановление', { timeout: 15_000 }, () => {
     expect(count(snapshot, 'http_addons')).toBe(0)
     expect(count(snapshot, 'library_notify_connections')).toBe(0)
     expect(count(snapshot, 'library_notify_jobs')).toBe(0)
+    expect(
+      snapshot
+        .prepare(
+          'SELECT id FROM notification_channels WHERE id = \'playback-test\'',
+        )
+        .get(),
+    ).toBeUndefined()
+    expect(
+      snapshot.prepare('SELECT id, enabled FROM notification_channels').all(),
+    ).toEqual([{ id: 'ordinary-test', enabled: 1 }])
     snapshot.close()
     expect(readFileSync(unpacked).includes(encryptedUrl)).toBe(false)
     expect(readFileSync(unpacked).includes(encryptedToken)).toBe(false)
+    expect(readFileSync(unpacked).includes(webhookUrl)).toBe(false)
 
     const keyMaterial = await deriveKeyMaterial('synthetic backup passphrase')
     const encrypted = await createBackup({ ...args, keyMaterial })
@@ -284,6 +320,30 @@ describe('восстановление', { timeout: 15_000 }, () => {
       error_kind: 'needs_confirmation',
     })
     expect(connection).not.toMatchObject({ revision: 'original' })
+    const webhook = restored
+      .prepare(
+        'SELECT enabled, config FROM notification_channels WHERE id = \'playback-test\'',
+      )
+      .get() as { enabled: number, config: string }
+    expect(webhook.enabled).toBe(0)
+    const webhookConfig = JSON.parse(webhook.config)
+    expect(webhookConfig).toMatchObject({
+      mode: 'playback',
+      url: webhookUrl,
+      lanAddresses: [],
+      approvalRequired: true,
+    })
+    expect(webhookConfig.revision).not.toBe('original')
+    expect(
+      restored
+        .prepare(
+          'SELECT enabled, config FROM notification_channels WHERE id = \'ordinary-test\'',
+        )
+        .get(),
+    ).toEqual({
+      enabled: 1,
+      config: JSON.stringify({ url: ordinaryUrl, format: 'json' }),
+    })
     expect(count(restored, 'library_notify_jobs')).toBe(0)
     expect(count(restored, 'usenet_clients')).toBe(0)
     expect(

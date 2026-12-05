@@ -197,6 +197,15 @@ async function migrateRestored(paths: BackupPaths) {
         WHERE protocol = 'newznab';
         UPDATE indexer_managers SET newznab_lan_addresses = NULL WHERE import_newznab = 1;
         DELETE FROM library_notify_jobs;
+        UPDATE notification_channels
+        SET enabled = 0,
+            config = json_set(
+              config, '$.lanAddresses', json('[]'),
+              '$.approvalRequired', json('true'), '$.revision', lower(hex(randomblob(16)))
+            ),
+            last_error = NULL,
+            last_sent_at = NULL
+        WHERE kind = 'webhook' AND json_extract(config, '$.mode') = 'playback';
         UPDATE library_notify_connections
         SET enabled = 0,
             lan_addresses = '[]',
