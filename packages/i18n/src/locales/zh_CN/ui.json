@@ -4007,6 +4007,39 @@
         "unsure": "这些资源看起来像该作品，但 Torsher 不确定。请确认或忽略：确认的名称会为该作品记住。",
         "unsureLink": "在活动中打开"
       },
+      "episodeOrder": {
+        "title": "绝对集数编号",
+        "description": "选择一个使用绝对集数编号的示例资源，让 Torsher 记住发布组，并将剧集与 TMDB 对应起来。",
+        "statusOff": "已关闭",
+        "statusTmdb": "TMDB · {group}",
+        "statusCustom": "自定义 · {group}",
+        "configure": "配置",
+        "edit": "编辑",
+        "notifyWarning": "绝对集数编号仅在“下载新集”模式下生效。",
+        "modeTmdb": "TMDB 顺序",
+        "order": "TMDB 剧集顺序",
+        "custom": "自定义编号",
+        "customHint": "请选择此资源对应的 TMDB 剧集。此发布组后续的资源必须连续编号。",
+        "findReleases": "在索引器中搜索",
+        "foundReleases": "找到的资源",
+        "foundPlaceholder": "选择资源",
+        "releaseTitle": "资源标题",
+        "releasePlaceholder": "例如 [SubGroup] Title - 025 [1080p]",
+        "check": "检查",
+        "episode": "TMDB 剧集",
+        "releaseGroup": "发布组：{group}",
+        "customFrom": "从第 {number} 集起生效",
+        "disable": "关闭",
+        "disabled": "绝对集数编号已关闭",
+        "empty": "TMDB 未提供此剧集的绝对编号顺序，请使用自定义编号。",
+        "mismatch": "该资源与所选顺序中的剧集不匹配",
+        "errors": {
+          "titleMismatch": "资源标题与这部剧集不匹配",
+          "noGroup": "资源标题缺少发布组标记，例如 [Group]",
+          "invalidNumbering": "请选择使用绝对集数编号的单集资源，编号不能是 SxxEyy 格式或集数范围",
+          "outOfOrder": "所选 TMDB 顺序中没有这个编号"
+        }
+      },
       "rules": {
         "title": "规则",
         "mode": "新集",
@@ -4058,6 +4091,7 @@
       },
       "rejections": {
         "title_unsure": "不确定是否为该作品",
+        "anime_number_ambiguous": "此集数可能属于其他季。请选择带有季号和集号的资源（如 S02E03），或手动匹配文件。",
         "screen_copy": "录屏",
         "no_russian": "没有俄语音轨",
         "no_original": "没有原声音轨",
