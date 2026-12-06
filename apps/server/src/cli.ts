@@ -4,6 +4,7 @@
  * В образе запускаются обёрткой `torsher`: `docker exec -it torsher torsher reset-password`.
  */
 import type { BackupSettings } from './services/backups/settings.ts'
+import { matchTitle, parseRelease } from '@torsher/release-parser'
 import { randomInt } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -35,7 +36,20 @@ import {
 } from './services/backups/restore-request.ts'
 import { dataVersionOf } from './services/backups/schema-version.ts'
 import { parseBackupSettings } from './services/backups/settings.ts'
+import {
+  animeEntry,
+  checkAnimeTmdb,
+  configureAnimeNumbering,
+  hasConfiguredAnimeNumbering,
+  matchingAnimeEntries,
+  readAnimeMap,
+  refreshAnimeNumbering,
+  removeAnimeNumbering,
+} from './services/follow/animeMap.ts'
 import { listProfiles } from './services/profiles/index.ts'
+import { previewTitleAliases } from './services/sources/aliases.ts'
+import { listTmdbAbsoluteGroups } from './services/tmdb/episodeGroups.ts'
+import { getTitleIdentity } from './services/tmdb/index.ts'
 import { SecretError } from './services/secrets/index.ts'
 import {
   DocumentError,
@@ -76,6 +90,12 @@ Commands:
                                      with --password-stdin keys and passwords are included
   import <file> [--profile <name>] [--dry-run] [--password-stdin]
                                      Merge an export into this server
+  anime-map groups <tmdb-series-id>  List the series' TMDB Absolute orders
+  anime-map configure <tmdb-series-id> <group-id> <SxxEyy> <sample-release-title>
+                                     Confirm and save one Absolute order for the series
+  anime-map <tmdb-series-id> [release-title]
+                                     Preview the current order or a release
+  anime-map disable <tmdb-series-id> Stop using the saved order for the series
   help                               Show this help`
 
 // Без похожих символов (0/o, 1/l/i): пароль переписывают с экрана руками
@@ -557,6 +577,157 @@ async function importCommand(file: string, flags: TransferFlags, io: CliIo) {
   return 0
 }
 
+async function animeMapCommand(rest: string[], io: CliIo, paths: CliPaths) {
+  const [first, ...args] = rest
+  const action
+    = first === 'groups' || first === 'configure' || first === 'disable'
+      ? first
+      : 'preview'
+  if (action !== 'preview' && args.length !== (action === 'configure' ? 4 : 1))
+    return undefined
+  if (action === 'preview' && (rest.length < 1 || rest.length > 2))
+    return undefined
+
+  const seriesId = (action === 'preview' ? first : args[0]) ?? ''
+  const numericId = Number(seriesId)
+  if (
+    !/^\d+$/.test(seriesId)
+    || !Number.isSafeInteger(numericId)
+    || numericId < 1
+  ) {
+    io.err('Use a positive TMDB series ID')
+    return 2
+  }
+  if (!existsSync(paths.databasePath)) {
+    io.err(NO_DATABASE)
+    return 1
+  }
+
+  if (action === 'groups') {
+    try {
+      const groups = await listTmdbAbsoluteGroups(numericId)
+      for (const group of groups) io.out(`${group.id} ${group.name}`)
+      if (groups.length)
+        return 0
+      io.err('TMDB lists no Absolute order for the series')
+    }
+    catch {
+      io.err('TMDB could not list Absolute orders for the series')
+    }
+    return 1
+  }
+  if (action === 'disable') {
+    io.out(
+      removeAnimeNumbering(numericId)
+        ? 'Saved Absolute order disabled'
+        : 'No saved Absolute order',
+    )
+    return 0
+  }
+
+  const titleId = `tmdb:tv:${numericId}`
+  const configured = hasConfiguredAnimeNumbering(titleId)
+  const legacy = readAnimeMap(paths.dataDir)
+  const releaseTitle = action === 'configure' ? args[3] : args[0]
+  if (action === 'preview' && !configured) {
+    for (const error of legacy.errors) io.err(error)
+    if (!legacy.entries.length) {
+      io.err('No saved Absolute order or valid legacy map entries')
+      return 1
+    }
+  }
+  const identity = await getTitleIdentity(titleId).catch(() => undefined)
+  if (!identity) {
+    io.err('TMDB could not confirm the series')
+    return 1
+  }
+  const aliases = [
+    ...new Set(
+      previewTitleAliases(titleId, identity).map(alias => alias.value),
+    ),
+  ]
+  io.out(`Known aliases: ${aliases.join(', ')}`)
+  const parsed
+    = releaseTitle === undefined ? undefined : parseRelease(releaseTitle)
+  if (
+    parsed
+    && matchTitle(parsed, {
+      aliases,
+      kind: 'series',
+      year: identity.year,
+      endYear: identity.endYear,
+      seasonYears: identity.seasonYears,
+    }).confidence !== 'high'
+  ) {
+    io.err('Release title does not match the TMDB series confidently')
+    return 1
+  }
+
+  if (action === 'configure') {
+    const coordinates = args[2]!.match(/^s(\d+)e(\d+)$/i)
+    if (
+      !coordinates
+      || Number(coordinates[1]) < 1
+      || Number(coordinates[2]) < 1
+    ) {
+      io.err('Use a regular season and episode as SxxEyy')
+      return 2
+    }
+    const result = await configureAnimeNumbering(
+      numericId,
+      args[1]!,
+      parsed!,
+      aliases,
+      {
+        season: Number(coordinates[1]),
+        episode: Number(coordinates[2]),
+      },
+      legacy,
+    )
+    if ('error' in result) {
+      io.err(result.error!)
+      return 1
+    }
+    const { entry } = result
+    io.out(
+      `Saved Absolute order: ${entry.absolute} -> S${entry.season}E${entry.episode} (TMDB episode ${entry.tmdbEpisodeId})`,
+    )
+    return 0
+  }
+
+  if (configured && (await refreshAnimeNumbering(titleId)) === 'unavailable') {
+    io.err('The saved Absolute order is temporarily unavailable')
+    return 1
+  }
+  const map = configured ? undefined : legacy
+  const entries = matchingAnimeEntries(titleId, aliases, map)
+  if (!entries.length) {
+    io.err('No verified map entries for the known aliases of this series')
+    return 1
+  }
+
+  let rows
+    = configured && entries.length > 1 ? [entries[0]!, entries.at(-1)!] : entries
+  if (parsed) {
+    const result = animeEntry(titleId, parsed, aliases, map)
+    if ('error' in result) {
+      io.err(result.error)
+      return 1
+    }
+    rows = [result.entry]
+  }
+
+  let failed = false
+  for (const row of rows) {
+    const status = await checkAnimeTmdb(row)
+    io.out(
+      `${row.absolute} -> S${row.season}E${row.episode} (TMDB episode ${row.tmdbEpisodeId}): ${status}`,
+    )
+    failed ||= status !== 'verified'
+  }
+  return failed ? 1 : 0
+}
+
 function defaultPaths(): CliPaths {
   return { databasePath: config.databasePath, dataDir: config.dataDir }
 }
@@ -585,6 +756,9 @@ async function runCommand(
 
   if (command === 'import' && rest.length === 1)
     return importCommand(rest[0]!, values, io)
+
+  if (command === 'anime-map')
+    return animeMapCommand(rest, io, paths)
 
   return undefined
 }

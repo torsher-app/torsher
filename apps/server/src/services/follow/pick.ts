@@ -7,7 +7,10 @@ import type {
   Torrent,
 } from '../../db/schema.ts'
 import type { EpisodeRef } from './wanted.ts'
-import { parseRelease } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  parseRelease,
+} from '@torsher/release-parser'
 import { and, eq, isNotNull } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { followEpisodes, follows, torrents } from '../../db/schema.ts'
@@ -61,6 +64,12 @@ export async function pickCandidate(
   } = {},
 ) {
   const now = options.now ?? new Date()
+  if (
+    candidate.animeEpisode
+    || classifyEpisodeNumbering(parseRelease(candidate.title))
+  ) {
+    return 'later'
+  }
 
   // Проход начался раньше: слежение могли остановить или удалить
   if (
@@ -396,6 +405,12 @@ export async function openPick(
     throw new PickError(episode.intent ? 'follow_pick_unavailable' : 'no_pick')
 
   const { follow, candidate } = found
+  if (
+    candidate.animeEpisode
+    || classifyEpisodeNumbering(parseRelease(candidate.title))
+  ) {
+    throw new PickError(episode.intent ? 'follow_pick_unavailable' : 'no_pick')
+  }
   const guard = voiceGuard(follow, [episode.season])
   const isCurrent = () =>
     guard()
@@ -432,7 +447,7 @@ export async function openPick(
 
   if (!isCurrent())
     throw new PickError(episode.intent ? 'follow_pick_unavailable' : 'no_pick')
-  if (!torrent)
+  if (!torrent || torrent.animeBinding)
     throw new PickError('not_playable')
 
   if (torrent.status === 'failed') {

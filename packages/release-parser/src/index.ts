@@ -1,4 +1,4 @@
-export { extensionKind, matchFiles } from './files.ts'
+export { extensionKind, fileEpisodeNumbering, matchFiles } from './files.ts'
 export { parseAudioLabel } from './label.ts'
 export { matchTitle } from './match.ts'
 export type {
@@ -8,6 +8,11 @@ export type {
   TitleTarget,
 } from './match.ts'
 export { normalizeTitle, titleKey, transliterate } from './normalize.ts'
+export {
+  classifyEpisodeNumbering,
+  hasAlternativeEpisodeMarkers,
+  hasExplicitSeasonEpisode,
+} from './numbering.ts'
 export { parseRelease } from './parse.ts'
 export {
   frameResolution,

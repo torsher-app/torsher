@@ -6,7 +6,12 @@ import type { UsenetClient } from './config.ts'
 import { constants } from 'node:fs'
 import { link, lstat, open, opendir, unlink } from 'node:fs/promises'
 import { posix } from 'node:path'
-import { matchFiles, parseRelease } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  fileEpisodeNumbering,
+  matchFiles,
+  parseRelease,
+} from '@torsher/release-parser'
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb } from '../../db/index.ts'
@@ -107,11 +112,14 @@ export function chooseUsenetVideo(
   files: SourceFile[],
 ) {
   const parsed = parseRelease(job.releaseTitle)
+  if (classifyEpisodeNumbering(parsed))
+    throw new UsenetError('output_invalid')
+
   const matches = matchFiles(files, parsed).filter(
     file => file.kind === 'video',
   )
   const video = matches[0]
-  if (matches.length !== 1 || !video)
+  if (matches.length !== 1 || !video || fileEpisodeNumbering(video.path))
     throw new UsenetError('output_invalid')
 
   if (job.episode === 0) {

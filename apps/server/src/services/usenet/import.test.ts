@@ -90,6 +90,17 @@ it('selects the exact episode, discards samples and rejects ambiguous videos', (
   expect(() =>
     chooseUsenetVideo(job, [match, { ...match, path: 'Another.S02E03.mp4' }]),
   ).toThrow('output_invalid')
+  expect(() =>
+    chooseUsenetVideo(
+      { ...job, releaseTitle: 'Synthetic Show S2 Part 2 - 03' },
+      [match],
+    ),
+  ).toThrow('output_invalid')
+  expect(() =>
+    chooseUsenetVideo(job, [
+      { ...match, path: 'Season 2/Synthetic Show - 03.mkv' },
+    ]),
+  ).toThrow('output_invalid')
 })
 
 describe.skipIf(process.platform !== 'linux')(

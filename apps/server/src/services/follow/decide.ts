@@ -1,4 +1,5 @@
 import type { VideoClass } from '@torsher/release-parser'
+import { classifyEpisodeNumbering } from '@torsher/release-parser'
 import type { FollowAudio, FollowQualityPreset } from '../../db/schema.ts'
 import type { RankingProfile, VoiceRef } from '../sources/profile.ts'
 import type { RankedRelease } from '../sources/rank.ts'
@@ -155,9 +156,13 @@ export interface CheckedCandidate extends OrderedCandidate {
 
 /** Сезоны раздачи; сериал без сезона в названии — первый, фильм — 0 */
 export function releaseSeasons(
-  release: Pick<RankedRelease, 'parsed'>,
+  release: Pick<RankedRelease, 'parsed' | 'animeEpisode'>,
   kind: 'movie' | 'series',
 ) {
+  if (release.animeEpisode)
+    return [release.animeEpisode.season]
+  if (classifyEpisodeNumbering(release.parsed))
+    return []
   if (kind === 'movie')
     return [0]
 
@@ -170,10 +175,17 @@ export function releaseSeasons(
  * Окончательно серию подтверждает список файлов.
  */
 export function releaseEpisodes(
-  release: Pick<RankedRelease, 'parsed'>,
+  release: Pick<RankedRelease, 'parsed' | 'animeEpisode'>,
   season: number,
   ctx: Pick<DecideContext, 'kind' | 'episodeCounts' | 'wanted'>,
 ): EpisodeRef[] {
+  if (release.animeEpisode) {
+    return release.animeEpisode.season === season
+      ? [{ season, episode: release.animeEpisode.episode }]
+      : []
+  }
+  if (classifyEpisodeNumbering(release.parsed))
+    return []
   if (ctx.kind === 'movie')
     return [{ season: 0, episode: 0 }]
 
@@ -348,7 +360,7 @@ export function checkCandidate(
 
   for (const item of named) {
     const key = episodeKey(item)
-    const check = ctx.upgrades?.get(key)
+    const check = release.animeEpisode ? undefined : ctx.upgrades?.get(key)
 
     // Этих серий нет в файлах раздачи: остальные она закрывает
     if (blocked?.has(key)) {

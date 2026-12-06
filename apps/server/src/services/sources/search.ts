@@ -67,6 +67,8 @@ export interface SearchOptions {
   concurrency?: number
   /** Текстовых запросов на индексатор, кроме запроса по ID */
   textQueries?: number
+  /** Один из штатных текстовых слотов для подтверждённого абсолютного номера. */
+  absoluteEpisodeQuery?: string
   /** Дополнительный запрос сериала с годом начала только для выдачи зрителя. */
   seriesYearQuery?: boolean
   indexerPause?: typeof indexerPause
@@ -178,6 +180,8 @@ export function mergeHits(hits: Hit[]) {
       : undefined
     const alternative: ReleaseSource = {
       ...source,
+      title: release.title,
+      publishedAt: release.publishedAt,
       link,
       magnet: indexer.isPrivate ? undefined : release.magnet,
       seeders,
@@ -360,8 +364,12 @@ export function searchRequestsFor(
   target: SearchTarget,
   {
     textQueries,
+    absoluteEpisodeQuery,
     seriesYearQuery = false,
-  }: Pick<SearchOptions, 'textQueries' | 'seriesYearQuery'> = {},
+  }: Pick<
+    SearchOptions,
+    'textQueries' | 'absoluteEpisodeQuery' | 'seriesYearQuery'
+  > = {},
 ) {
   const { identity, aliases, season } = target
   const manual = target.query?.trim()
@@ -374,7 +382,15 @@ export function searchRequestsFor(
           tmdb: identity.tmdbId,
           tvdb: identity.tvdbId,
         },
-        titles: textQueriesOf(aliases, textQueries),
+        titles:
+          absoluteEpisodeQuery && textQueries
+            ? [
+                ...new Set([
+                  absoluteEpisodeQuery,
+                  ...textQueriesOf(aliases, textQueries),
+                ]),
+              ].slice(0, textQueries)
+            : textQueriesOf(aliases, textQueries),
         year: identity.year,
         season,
         seriesYearQuery,

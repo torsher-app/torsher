@@ -4,7 +4,12 @@ import { newDecisionId, recordDecision } from '../diagnostics/index.ts'
 import type { ParsedRelease } from '@torsher/release-parser'
 import type { Torrent, TorrentOrigin } from '../../db/schema.ts'
 import type { RankedRelease } from './rank.ts'
-import { matchFiles, parseRelease } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  fileEpisodeNumbering,
+  matchFiles,
+  parseRelease,
+} from '@torsher/release-parser'
 import { EngineError } from '../engine/index.ts'
 import { unavailableTorrentFiles } from '../library/folders.ts'
 import { parseCatalogId } from '../tmdb/mappers.ts'
@@ -263,23 +268,37 @@ export function pickFile(
   parsed: ParsedRelease,
   target: { kind: 'movie' | 'series', season?: number, episode?: number },
 ): number | undefined {
+  if (torrent.animeBinding || classifyEpisodeNumbering(parsed))
+    return undefined
+
   const entries = (torrent.files ?? [])
     .map((file, index) => ({ ...file, index }))
     .filter(file => !file.padding)
   const videos = entries.filter(file => isVideoFile(file.path))
+  const nonSeasonal = new Set(
+    videos
+      .filter(file => fileEpisodeNumbering(file.path))
+      .map(file => file.index),
+  )
 
   if (target.kind === 'movie') {
-    return videos.sort((a, b) => b.size - a.size)[0]?.index
+    return videos
+      .filter(file => !nonSeasonal.has(file.index))
+      .sort((a, b) => b.size - a.size)[0]
+      ?.index
   }
 
   const { season = 1, episode = 1 } = target
-  const matches = matchFiles(
-    entries.map(({ path, size }) => ({ path, size })),
-    parsed,
+  const numbered = matchFiles(entries, parsed)
+  const needsIndependentNumbers = numbered.some(
+    (match, index) =>
+      match.kind === 'video' && nonSeasonal.has(entries[index]!.index),
   )
+  const matches = needsIndependentNumbers ? matchFiles(entries) : numbered
   const found = matches.findIndex(
-    match =>
+    (match, index) =>
       match.kind === 'video'
+      && !nonSeasonal.has(entries[index]!.index)
       && match.episode !== undefined
       && (seasonOfFile(match.season, parsed) ?? season) === season
       && episode >= match.episode
@@ -290,7 +309,9 @@ export function pickFile(
     return entries[found]!.index
 
   const single
-    = parsed.episodes?.from === episode && parsed.episodes.to === episode
+    = nonSeasonal.size === 0
+      && parsed.episodes?.from === episode
+      && parsed.episodes.to === episode
 
   return single && videos.length === 1 ? videos[0]!.index : undefined
 }

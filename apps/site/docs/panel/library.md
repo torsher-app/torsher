@@ -59,6 +59,8 @@ When some files can't be matched to a title, the <Ui k="panel.library.unmatched.
 
 In the search results, <Ui k="panel.titlePreview.details" /> opens a larger poster and overview without changing your selection. <Ui k="panel.titlePreview.select" /> selects that title and returns to the search; confirm the match with <Ui k="panel.common.save" />.
 
+For a file in a connected folder that uses an absolute episode number, enter the season and episode from the series card in the episode step. For future single-episode downloads from a group with consistent numbering, set up [absolute episode numbering for the series](/docs/panel/follow#absolute-episode-numbers).
+
 ## Library settings
 
 The menu of a connected library has:

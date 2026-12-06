@@ -17,11 +17,16 @@ import type {
 import type { FoundRelease, RankedRelease } from '../sources/rank.ts'
 import type { TopicKey } from './topics.ts'
 import type { EpisodeRef } from './wanted.ts'
-import { matchFiles, parseRelease } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  fileEpisodeNumbering,
+  matchFiles,
+  parseRelease,
+} from '@torsher/release-parser'
 import { and, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { followEpisodes } from '../../db/schema.ts'
-import { syncLibrary } from '../library/linker.ts'
+import { forgetLibraryPasses, syncLibrary } from '../library/linker.ts'
 import { logFor } from '../logs/index.ts'
 import { backoffUntil, recordBackgroundOutcome } from '../indexers/backoff.ts'
 import { decryptSecret, encryptSecret, SecretError } from '../secrets/index.ts'
@@ -34,6 +39,7 @@ import {
   seasonOfFile,
 } from '../sources/watch.ts'
 import { InsufficientStorageError } from '../storage/index.ts'
+import { withTorrentStorageMutation } from '../storage/moving.ts'
 import { getTorrent, linkTitle } from '../torrents/index.ts'
 import { SourceError } from '../torznab/index.ts'
 import {
@@ -46,6 +52,17 @@ import {
 import { recordHistory } from './history.ts'
 import { followById } from './index.ts'
 import { followAudio } from './audio.ts'
+import {
+  bindAnimeVideo,
+  claimAnimeTorrent,
+  currentAnimeGrab,
+  eligibleAnimeTarget,
+} from './animeBinding.ts'
+import {
+  animeVideoIndex,
+  checkAnimeMapping,
+  checkAnimeTmdb,
+} from './animeMap.ts'
 import { announceOtherVoice } from './notify.ts'
 import {
   finishTopicRefresh,
@@ -126,6 +143,7 @@ export function pendingOf(
           ?? release.indexers[0]))
 
   return {
+    ...(release.animeEpisode && { animeEpisode: release.animeEpisode }),
     id: release.id,
     title: release.title,
     infoHash: release.infoHash,
@@ -280,6 +298,30 @@ export function resetEpisodes(follow: Follow, episodes: EpisodeRef[]) {
   }
 }
 
+/** Просроченное решение не снимает новую резервацию той же серии. */
+export function resetAnimeCandidate(
+  follow: Follow,
+  candidate: FollowPendingCandidate,
+  episodes: EpisodeRef[],
+) {
+  const db = getDb()
+  for (const where of episodesWhere(follow, episodes)) {
+    const owned = db
+      .select()
+      .from(followEpisodes)
+      .where(where)
+      .all()
+      .filter(
+        row =>
+          row.pending?.id === candidate.id
+          && row.pending.animeEpisode?.revision
+          === candidate.animeEpisode?.revision,
+      )
+    if (owned.length)
+      resetEpisodes(follow, owned)
+  }
+}
+
 /** Показ кандидата у его индексатора */
 export function candidateRelease(candidate: FollowPendingCandidate) {
   return {
@@ -341,6 +383,14 @@ export function filesFor(
   episodes: EpisodeRef[],
 ) {
   const parsed = parseRelease(title)
+  if (
+    torrent.animeBinding
+    || classifyEpisodeNumbering(parsed)
+    || (torrent.name !== title
+      && classifyEpisodeNumbering(parseRelease(torrent.name)))
+  ) {
+    return new Map<string, number>()
+  }
 
   if (kind === 'movie') {
     const index = pickFile(torrent, parsed, { kind })
@@ -353,16 +403,19 @@ export function filesFor(
   const entries = (torrent.files ?? [])
     .map((file, index) => ({ ...file, index }))
     .filter(file => !file.padding)
-  const matches = matchFiles(
-    entries.map(({ path, size }) => ({ path, size })),
-    parsed,
+  const paths = entries.map(({ path, size }) => ({ path, size }))
+  const withContext = matchFiles(paths, parsed)
+  const unresolved = withContext.map(
+    file => file.kind === 'video' && fileEpisodeNumbering(file.path),
   )
+  const matches = unresolved.some(Boolean) ? matchFiles(paths) : withContext
   const files = new Map<string, number>()
 
   for (const episode of episodes) {
     const found = matches.findIndex(
-      match =>
+      (match, i) =>
         match.kind === 'video'
+        && !unresolved[i]
         && match.episode !== undefined
         && (seasonOfFile(match.season, parsed) ?? episode.season)
         === episode.season
@@ -421,6 +474,24 @@ export function pinFirstVoice(
  * что «Скачать». Серий из названия нет в файлах — раздача в чёрный список
  * навсегда, по этим сериям или целиком: её список файлов не изменится.
  */
+function supportsEpisodeNumbering(
+  follow: Follow,
+  candidate: FollowPendingCandidate,
+  episodes: EpisodeRef[],
+  torrentId?: string,
+) {
+  const proof = candidate.animeEpisode
+  const numbering = classifyEpisodeNumbering(parseRelease(candidate.title))
+  if (!proof)
+    return !numbering
+  return (
+    numbering === 'absolute'
+    && episodes.length === 1
+    && episodeKey(episodes[0]!) === episodeKey(proof)
+    && eligibleAnimeTarget(follow, candidate, torrentId)
+  )
+}
+
 async function startGrabImpl(
   follow: Follow,
   torrent: Torrent,
@@ -445,7 +516,83 @@ async function startGrabImpl(
     return 'blocked'
   if (options.isCurrent && !options.isCurrent())
     return 'later'
-  const files = filesFor(torrent, candidate.title, follow.kind, episodes)
+  const anime = candidate.animeEpisode
+  if (anime) {
+    const mapping = await checkAnimeMapping(anime)
+    if (mapping === 'unavailable' || options.isCurrent?.() === false)
+      return 'later'
+    if (mapping === 'mismatch') {
+      resetAnimeCandidate(follow, candidate, episodes)
+      return 'blocked'
+    }
+  }
+  if (
+    !supportsEpisodeNumbering(follow, candidate, episodes, torrent.id)
+    || !!torrent.animeBinding !== !!anime
+  ) {
+    resetAnimeCandidate(follow, candidate, episodes)
+    return 'blocked'
+  }
+
+  let files: Map<string, number>
+  let animeCurrent = () => true
+  if (anime) {
+    const status = await checkAnimeTmdb(anime)
+    if (status === 'unavailable') {
+      resetAnimeCandidate(follow, candidate, episodes)
+      return options.isCurrent?.() === false
+        ? 'later'
+        : retryLater(follow, candidate, episodes, now)
+    }
+
+    const binding
+      = status === 'verified'
+        ? await withTorrentStorageMutation(torrent.id, async () => {
+            const latest = getTorrent(torrent.id)
+            if (
+              !latest
+              || latest.infoHash !== torrent.infoHash
+              || options.isCurrent?.() === false
+            ) {
+              return undefined
+            }
+            const index = animeVideoIndex(latest.files ?? [], anime)
+            return index === undefined
+              ? undefined
+              : bindAnimeVideo(latest, follow, candidate, index)
+          })
+        : undefined
+    const index = binding?.animeBinding?.fileIndex
+    if (!binding || index === undefined || index === null) {
+      resetAnimeCandidate(follow, candidate, episodes)
+      return 'no_files'
+    }
+
+    torrent = binding
+    files = new Map([[episodeKey(anime), index]])
+    animeCurrent = () => {
+      const latest = getTorrent(torrent.id)
+      const blocked = blockedPart(
+        {
+          ...candidateRelease(candidate),
+          infoHash: latest?.infoHash ?? candidate.infoHash,
+        },
+        blockedReleases(follow.titleId, now),
+      )
+      return (
+        !!latest
+        && latest.infoHash === torrent.infoHash
+        && currentAnimeGrab(latest, follow, candidate)?.fileIndex === index
+        && animeVideoIndex(latest.files ?? [], anime) === index
+        && !activeUsenetTargets(follow.titleId).has(episodeKey(anime))
+        && blocked !== null
+        && !blocked?.has(episodeKey(anime))
+      )
+    }
+  }
+  else {
+    files = filesFor(torrent, candidate.title, follow.kind, episodes)
+  }
   const held = suppressedFileIndexes(torrent, candidate.title)
   if ([...files.values()].some(index => held.has(index)))
     return 'blocked'
@@ -470,8 +617,21 @@ async function startGrabImpl(
   if (!present.length)
     return 'no_files'
 
-  const upgrades = upgradingRows(follow, present)
+  const upgrades = anime ? [] : upgradingRows(follow, present)
   const upgrading = new Set(upgrades.map(episodeKey))
+  const commitEpisodes = () => {
+    for (const episode of present) {
+      updateEpisodes(follow, [episode], {
+        torrentId: torrent.id,
+        fileIndex: files.get(episodeKey(episode))!,
+        grabbedAt: now,
+        grabbedTitle: candidate.title,
+        pending: null,
+        waitUntil: null,
+        stateNote: null,
+      })
+    }
+  }
 
   try {
     const started = await startDownload(
@@ -480,10 +640,14 @@ async function startGrabImpl(
       () =>
         !hasSuppressed(follow.titleId, episodes)
         && pendingSourceAllowed(candidate)
-        && (options.isCurrent?.() ?? true),
+        && (options.isCurrent?.() ?? true)
+        && animeCurrent(),
       'follow',
+      anime ? commitEpisodes : undefined,
     )
     if (!started) {
+      if (anime)
+        resetAnimeCandidate(follow, candidate, episodes)
       restoreUpgrades(follow, upgrades)
       return 'later'
     }
@@ -526,17 +690,8 @@ async function startGrabImpl(
     return 'no_space'
   }
 
-  for (const episode of present) {
-    updateEpisodes(follow, [episode], {
-      torrentId: torrent.id,
-      fileIndex: files.get(episodeKey(episode))!,
-      grabbedAt: now,
-      grabbedTitle: candidate.title,
-      pending: null,
-      waitUntil: null,
-      stateNote: null,
-    })
-  }
+  if (!anime)
+    commitEpisodes()
 
   markReplacements(
     follow,
@@ -546,7 +701,8 @@ async function startGrabImpl(
 
   for (const season of new Set(present.map(item => item.season))) {
     pinFirstVoice(follow, season, candidate, options.ownStudio)
-    trackTopic(follow, torrent, candidate, season, now)
+    if (!anime)
+      trackTopic(follow, torrent, candidate, season, now)
 
     for (const upgrade of [false, true]) {
       const episodes = present.filter(
@@ -634,6 +790,8 @@ async function startGrabImpl(
   )
 
   // Уже скачанные целиком файлы ложатся в библиотеку сразу
+  if (anime)
+    forgetLibraryPasses(torrent.id)
   void syncLibrary()
 
   return 'started'
@@ -671,6 +829,20 @@ async function grabCandidateImpl(
     return 'blocked'
   }
   const now = options.now ?? new Date()
+  const anime = candidate.animeEpisode
+  if (anime) {
+    const mapping = await checkAnimeMapping(anime)
+    if (mapping === 'unavailable' || options.isCurrent?.() === false)
+      return 'later'
+    if (mapping === 'mismatch') {
+      resetAnimeCandidate(follow, candidate, episodes)
+      return 'blocked'
+    }
+  }
+  if (!supportsEpisodeNumbering(follow, candidate, episodes)) {
+    resetAnimeCandidate(follow, candidate, episodes)
+    return 'blocked'
+  }
   const currentRules = voiceGuard(
     follow,
     episodes.map(item => item.season),
@@ -682,6 +854,7 @@ async function grabCandidateImpl(
       episodes.map(item => item.season),
     ),
   }
+  let claimedTorrentId: string | undefined
   const isCurrent = () =>
     currentRules()
     && pendingSourceAllowed(candidate)
@@ -690,6 +863,7 @@ async function grabCandidateImpl(
     )
     && !hasSuppressed(follow.titleId, episodes)
     && followById(follow.id)?.state === 'active'
+    && (!anime || eligibleAnimeTarget(follow, candidate, claimedTorrentId))
     && (options.isCurrent?.() ?? true)
 
   // Проход начался раньше: слежение могли остановить или удалить
@@ -723,6 +897,18 @@ async function grabCandidateImpl(
 
   if ((retryAt.get(candidate.id) ?? 0) > now.getTime())
     return 'later'
+
+  if (anime) {
+    const status = await checkAnimeTmdb(anime)
+    if (!isCurrent())
+      return 'later'
+    if (status === 'unavailable')
+      return retryLater(follow, candidate, episodes, now)
+    if (status === 'mismatch') {
+      resetAnimeCandidate(follow, candidate, episodes)
+      return 'blocked'
+    }
+  }
 
   let torrent: Torrent | undefined
 
@@ -787,7 +973,40 @@ async function grabCandidateImpl(
   if (!episodes.length)
     return 'blocked'
 
-  torrent = linkTitle(torrent, follow.titleId)
+  if (anime) {
+    const found = torrent
+    const claimed = await withTorrentStorageMutation(found.id, async () => {
+      const latest = getTorrent(found.id)
+      if (!latest || latest.infoHash !== found.infoHash || !isCurrent())
+        return undefined
+      const value = claimAnimeTorrent(latest, follow, candidate)
+      if (!value)
+        return undefined
+      const linked = linkTitle(value, follow.titleId)
+      updateEpisodes(follow, episodes, {
+        torrentId: linked.id,
+        fileIndex: null,
+        grabbedAt: now,
+        pending: candidate,
+        waitUntil: null,
+        stateNote: null,
+      })
+      return linked
+    })
+    if (!claimed) {
+      resetAnimeCandidate(follow, candidate, episodes)
+      return 'blocked'
+    }
+    claimedTorrentId = claimed.id
+    torrent = claimed
+  }
+  else {
+    if (torrent.animeBinding) {
+      resetEpisodes(follow, episodes)
+      return 'blocked'
+    }
+    torrent = linkTitle(torrent, follow.titleId)
+  }
 
   if (torrent.status === 'failed') {
     blockTorrent(follow, torrent, 'stalled', episodes, candidate.detailsUrl, {
@@ -797,7 +1016,9 @@ async function grabCandidateImpl(
     return 'blocked'
   }
 
-  const topic = updatedTopicFor(follow, candidate, torrent.infoHash)
+  const topic = anime
+    ? undefined
+    : updatedTopicFor(follow, candidate, torrent.infoHash)
 
   // Новая версия отслеживаемой темы: не рядом со старой, а вместо неё. Серии,
   // которые уже лежат в библиотеке, подмена не заменяет
@@ -815,10 +1036,13 @@ async function grabCandidateImpl(
     )
   }
 
-  beginUpgrade(follow, episodes, torrent.id)
+  if (!anime)
+    beginUpgrade(follow, episodes, torrent.id)
 
   try {
     if (torrent.status === 'resolving') {
+      if (anime)
+        return 'resolving'
       updateEpisodes(follow, episodes, {
         torrentId: torrent.id,
         fileIndex: null,
@@ -973,14 +1197,39 @@ export async function continueGrabs(
     const torrent = getTorrent(torrentId)
     const follow = followOf(rows[0]!.followId)
 
-    if (!torrent || !follow || torrent.status === 'resolving')
+    // Восстановление выбора движка предшествует любому повтору или сбросу.
+    if (
+      !torrent
+      || !follow
+      || torrent.status === 'resolving'
+      || torrent.animeBinding?.selectionPending
+    ) {
       continue
+    }
 
     const episodes = rows.map(row => ({
       season: row.season,
       episode: row.episode,
     }))
     const candidate = rows[0]!.pending
+    if (
+      candidate?.animeEpisode
+      && (await checkAnimeMapping(candidate.animeEpisode)) === 'unavailable'
+    ) {
+      continue
+    }
+
+    if (
+      (candidate
+        && (!supportsEpisodeNumbering(follow, candidate, episodes, torrentId)
+          || (candidate.animeEpisode && !pendingSourceAllowed(candidate))))
+        || (torrent.animeBinding && !candidate?.animeEpisode)
+    ) {
+      if (candidate)
+        resetAnimeCandidate(follow, candidate, episodes)
+      else resetEpisodes(follow, episodes)
+      continue
+    }
 
     if (torrent.status === 'failed' || !candidate) {
       blockTorrent(

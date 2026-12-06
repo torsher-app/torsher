@@ -61,6 +61,32 @@ function readAliases(titleId: string) {
     .all()
 }
 
+function catalogAliasesFresh(aliases: TitleAlias[], now: number) {
+  const fromTmdb = aliases.filter(alias =>
+    TMDB_ALIAS_KINDS.includes(alias.kind),
+  )
+  return (
+    fromTmdb.length > 0
+    && fromTmdb.every(alias => now - alias.syncedAt.getTime() < ALIAS_TTL_MS)
+  )
+}
+
+/** Какие алиасы использовал бы следующий поиск, без записи в title_aliases. */
+export function previewTitleAliases(
+  titleId: string,
+  identity: TitleIdentity,
+  now = Date.now(),
+) {
+  const current = readAliases(titleId)
+  if (catalogAliasesFresh(current, now))
+    return current
+
+  return [
+    ...current.filter(alias => !TMDB_ALIAS_KINDS.includes(alias.kind)),
+    ...aliasesOf(titleId, identity, new Date(now)),
+  ]
+}
+
 /**
  * Алиасы тайтла с пересборкой части из TMDB, если она устарела. Алиасы
  * других видов (из раздач, от пользователя) не трогаются.
@@ -71,14 +97,7 @@ export function syncTitleAliases(
   now = Date.now(),
 ): TitleAlias[] {
   const current = readAliases(titleId)
-  const fromTmdb = current.filter(alias =>
-    TMDB_ALIAS_KINDS.includes(alias.kind),
-  )
-  const fresh
-    = fromTmdb.length > 0
-      && fromTmdb.every(alias => now - alias.syncedAt.getTime() < ALIAS_TTL_MS)
-
-  if (fresh)
+  if (catalogAliasesFresh(current, now))
     return current
 
   const rows = aliasesOf(titleId, identity, new Date(now))

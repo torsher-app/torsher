@@ -1,0 +1,1 @@
+ALTER TABLE `torrents` ADD `anime_binding` text;
