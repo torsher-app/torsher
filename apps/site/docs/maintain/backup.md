@@ -66,8 +66,8 @@ You can also keep copies anywhere you like: <Ui k="panel.backups.list.download" 
 
 In the <Ui k="panel.backups.encryption.title" /> card, choose how backups are protected:
 
-- <Ui k="panel.backups.encryption.key" /> (default): a backup restores on any server without a password, but whoever has the file has your secrets and watch history too. Keep backups where strangers can't reach them. Backups without a password exclude external HTTP add-ons, Usenet (Newznab/SABnzbd) settings and jobs, and Plex/Jellyfin library-notification connections.
-- <Ui k="panel.backups.encryption.password" />: the whole file is encrypted with your password, at least 8 characters. On this server, scheduled backups and restores keep working without typing it. Password-protected backups include HTTP add-ons, Usenet settings and Plex/Jellyfin notification connections.
+- <Ui k="panel.backups.encryption.key" /> (default): a backup restores on any server without a password, but whoever has the file has your secrets and watch history too. Keep backups where strangers can't reach them. Backups without a password exclude external HTTP add-ons, Usenet (Newznab/SABnzbd) settings and jobs, Plex/Jellyfin library-notification connections and Home Assistant playback webhook channels.
+- <Ui k="panel.backups.encryption.password" />: the whole file is encrypted with your password, at least 8 characters. On this server, scheduled backups and restores keep working without typing it. Password-protected backups include HTTP add-ons, Usenet settings, Plex/Jellyfin notification connections and Home Assistant playback webhook channels.
 
 ::: warning The password can't be recovered
 Without the password, backups made with it are useless on another server. Existing backups keep the password they were made with when you change or remove it.
@@ -87,7 +87,7 @@ Other integrations reset their approval state after a restore:
 
 - **Simkl sync** connections and pending outbox entries are cleared during backup creation; reconnect Simkl per profile in <Ui k="panel.nav.people" />.
 - **For Two** PIN permissions between profiles are cleared and must be granted again in the showcase.
-- **Local HTTP add-ons, SABnzbd, Plex/Jellyfin notifications and Home Assistant playback webhooks** are disabled until you review and reconfirm their addresses in the panel.
+- **Local HTTP add-ons, SABnzbd, Plex/Jellyfin notifications and Home Assistant playback webhooks** (from password-protected backups) are disabled until you review and reconfirm their addresses in the panel. After restoring a backup without a password, recreate those connections from scratch.
 
 ### In the panel
 

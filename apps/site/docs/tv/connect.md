@@ -47,7 +47,7 @@ On a computer where you are signed in to the panel, the showcase opens without a
 
 In <Ui k="panel.nav.people" />, open the device's menu under <Ui k="panel.people.devices.group" /> and select <Ui k="panel.people.devices.revoke" />. The TV returns to the code screen and has to connect again.
 
-## Connect a guest account
+## Connect a guest account {#connect-a-guest-tv}
 
 - **In a browser:** on the code screen, select <Ui k="guest.signIn" /> and sign in with the guest username and password.
 - **On a TV:** select <Ui k="guest.guestTvSetup" /> to display a code. On a phone or computer, sign in to the showcase as the guest, open <Ui k="panel.people.devices.group" /> → <Ui k="guest.connectTv" /> and enter the code from the TV. Both devices need to reach the same Torsher server. With VPN access, the TV needs a network route through that VPN as well.

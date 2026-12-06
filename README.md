@@ -63,7 +63,7 @@ So I built the one thing I wanted instead: a media center in one Docker containe
 Pick a title and select **Watch**. Torsher finds releases in your indexers and starts playback while the file downloads.
 
 - Releases ranked by quality and voice-over, with dubbing and voice-over studios shown
-- Downloads a few minutes ahead of where you are and stops when you close the player, so nothing fills your disk by accident; private sources get isolated sessions and seeding-requirement protection
+- Public torrents download a few minutes ahead of where you are and stop when you close the player, so nothing fills your disk by accident; private torrents download in full with isolated sessions and seeding-requirement protection
 - Audio and subtitle tracks switch in the player, with built-in subtitle search (OpenSubtitles.com, SubDL), timing offset and styling
 - Optional Newznab + SABnzbd downloads and Stremio-compatible external HTTP add-ons for catalogs, streams and subtitles
 - When a TV or a browser can't play a file, the server converts it on the fly, on the GPU if it has one

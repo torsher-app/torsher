@@ -133,7 +133,7 @@ With <Ui k="player.settings.autoNext" /> off, the episode ends paused with the c
 
 ## Watch Together
 
-When playing a library file in the browser showcase, select <Ui k="watchTogether.create" /> in the player controls to start a synchronized room, or open <Ui k="watchTogether.watch" /> to manage participants. During a room, the host controls playback while participants' timeline seeking, player settings, release switching and automatic next-episode playback are locked. See [Watch Together](/docs/watch/showcase#watch-together).
+When playing a matched movie or a single episode from the library in the browser showcase, select <Ui k="watchTogether.create" /> in the player controls to start a synchronized room, or open <Ui k="watchTogether.watch" /> to manage participants. During a room, the host controls playback while participants' timeline seeking, player settings, release switching and automatic next-episode playback are locked. See [Watch Together](/docs/watch/showcase#watch-together).
 
 ## Watch in another player
 

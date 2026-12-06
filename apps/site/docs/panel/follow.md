@@ -76,7 +76,7 @@ For example, if release `040` is the last episode of season 2, the next search l
 
 ### If a release was skipped
 
-A release group must use the chosen numbering consistently. The catalog can lag behind a release. Releases with explicit season and episode numbers can still be found by the usual follow rules. Use manual selection for releases that reset numbering by part, specials and batches. You can [assign an episode manually](/docs/panel/library#releases-that-werent-recognized) to a file in a connected library folder. A suffix such as `v2` or `v3` is allowed on the first copy and does not trigger a replacement.
+A release group must use the chosen numbering consistently. The catalog can lag behind a release. Releases with explicit season and episode numbers can still be found by the usual follow rules. Use manual selection for releases that reset numbering by part, specials and batches. You can [assign an episode manually](/docs/panel/library#releases-that-weren-t-recognized) to a file in a connected library folder. A suffix such as `v2` or `v3` is allowed on the first copy and does not trigger a replacement.
 
 If the release number could refer to another season, Torsher skips it. Open the episode in the follow's card to see the rejected release. Choose a release with an explicit season and episode number, or match the file manually in the library.
 
