@@ -22,9 +22,11 @@ const props = defineProps<{
 const emit = defineEmits<{ apply: [id: string], close: [] }>()
 const { t, locale } = useI18n()
 const focus = useFocus()
-const interfaceLanguage = locale.value.split(/[-_]/)[0]
+const interfaceLanguage = locale.value.replace('_', '-').toLowerCase()
+const [primaryLanguage] = interfaceLanguage.split('-')
 const language = ref(
   props.search.languages.find(code => code === interfaceLanguage)
+  ?? props.search.languages.find(code => code === primaryLanguage)
   ?? props.search.defaultLanguage,
 )
 const choosingLanguage = ref(false)
