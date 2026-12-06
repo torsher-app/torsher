@@ -41,7 +41,7 @@ The same day, month and year selectors work on the TV and in a browser. Use up/d
 
 The diary runs from newest to oldest. The chips filter movies, episodes, rewatches or entries without a date. <Ui k="mine.preview.diary.jumpMonth" /> jumps to a month without cutting off the surrounding history. Entries with no date stay in a separate group; a date-only entry has no invented time. Times and day boundaries use the server's diary time zone.
 
-Press OK on an entry to open its actions. You can open the title, watch it again, edit its date, edit its note or delete the entry. The same note field works on the TV and in a browser. With a remote, Up and Down scroll a long note by half the field height. At the bottom, another Down reaches the save action; Up from the actions returns to the field. Deleting a diary entry does not remove a watched mark or delete a media file. Removing a watched mark does not erase the diary either. After adding a watch, the brief <Ui k="mine.preview.recommendations.undo" /> action removes that entry and keeps the independent watched mark. With a remote, Down from the returned card reaches Undo; Up or Back returns to the card.
+Press OK on an entry to open its actions. You can open the title, watch it again, edit its date, edit its note, open <Ui k="mine.preview.diary.actions.simkl" /> for entries synced with Simkl, or delete the entry. The same note field works on the TV and in a browser. With a remote, Up and Down scroll a long note by half the field height. At the bottom, another Down reaches the save action; Up from the actions returns to the field. Deleting a diary entry does not remove a watched mark or delete a media file. Removing a watched mark does not erase the diary either. After adding a watch, the brief <Ui k="mine.preview.recommendations.undo" /> action removes that entry and keeps the independent watched mark. With a remote, Down from the returned card reaches Undo; Up or Back returns to the card.
 
 ## Overview
 
@@ -65,7 +65,7 @@ Your own marks and exclusions take effect when the selection is read again. New 
 
 ## For Two
 
-On a paired TV or browser showcase with at least two household profiles, open <Ui k="nav.mine" /> → <Ui k="mine.sharedWatchlist.title" />. With two profiles, the other profile is selected automatically. With more profiles, choose whose list to match. The number beside the section counts visible matches. It shows zero when the pair has no matches.
+On a paired TV or paired browser showcase with at least two household profiles, open <Ui k="nav.mine" /> → <Ui k="mine.sharedWatchlist.title" />. The section is unavailable in an unpaired browser session and for guest accounts. With two profiles, the other profile is selected automatically. With more profiles, choose whose list to match and use <Ui k="mine.sharedWatchlist.changeProfile" /> in the header to switch partners. The number beside the section counts visible movie matches. It shows zero when the pair has no matches.
 
 - With two profiles without PINs, matches appear straight away.
 - A PIN-protected profile needs to allow matches with the specific profile once. In your own profile, select <Ui k="mine.sharedWatchlist.allow" /> and enter your PIN.
@@ -89,7 +89,7 @@ Hold OK on any poster, on home, in search, in the catalog or right here, to open
 
 On a title page, the <Ui k="actions.watchlist" /> button does the same in one press, and <Ui k="actions.more" /> opens the whole menu.
 
-<Ui k="home.rows.watchlist" /> also appears as a row on home.
+<Ui k="home.rows.watchlist" /> also appears as a row on home. The server owner can also fill a profile's Watch later list automatically from public MDBList lists; see [External lists](/docs/panel/settings#external-lists).
 
 ## Rate a title
 
@@ -128,7 +128,7 @@ Bring your ratings and watchlist from IMDb, Letterboxd or Trakt, viewing history
 
 Rows that didn't find a title wait in the profile card for 90 days: match them by hand or hide them. <Ui k="panel.imports.undo" /> rolls the import back while preserving later changes. A dated diary row, an undated watched mark and an aggregate watch count are different: Torsher does not expand an aggregate into invented watches. See [Profiles and devices](/docs/panel/profiles-devices#import-ratings-lists-and-watched-titles) for supported files and date precision.
 
-Torsher reads only the files you upload. It doesn't sign in to these services or open their pages.
+For file imports, Torsher reads only the files you upload and doesn't sign in to those services or open their pages. If you want to connect directly instead, the owner can also run a one-time [import of watched marks from Jellyfin](/docs/panel/profiles-devices#import-watched-marks-from-jellyfin), enable [Simkl watch-history sync](/docs/panel/profiles-devices#sync-completed-watches-with-simkl), or connect public [MDBList lists](/docs/panel/settings#external-lists) to Watch later.
 
 ## If something went wrong
 

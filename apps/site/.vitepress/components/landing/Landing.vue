@@ -96,8 +96,8 @@ const facts = [
     text: 'Progress belongs to the title, not the file: switch the release and keep your place.',
   },
   {
-    title: 'Profiles for the family',
-    text: 'Each profile has its own progress, lists, ratings and language, with an optional PIN.',
+    title: 'Profiles, guests and Watch Together',
+    text: 'Each household profile has its own progress, lists, ratings and PIN, with For Two picks, Watch Together in the browser, and invited guest accounts with media requests.',
   },
   {
     title: 'Built for older TVs',
@@ -106,9 +106,9 @@ const facts = [
 ]
 
 const audioPoints = [
-  'Dubbing, multi-voice, single-voice or the original with subtitles',
+  'Dubbing, multi-voice, single-voice or the original with built-in subtitle search',
   'The same voice-over for the whole season',
-  'Scene release names and Russian-language ones, checked against a labeled corpus',
+  'Scene release names, Russian-language ones and anime absolute episode numbering',
   'Season packs, episode ranges and ongoing seasons',
 ]
 
@@ -302,8 +302,9 @@ const steps = [
           <StackDiagram />
         </div>
         <p class="ld-caption">
-          Only the indexer stays outside: connect any Torznab indexer, for
-          example Prowlarr or Jackett.
+          Only the indexer stays outside: connect any Torznab indexer (for
+          example Prowlarr or Jackett), optionally Newznab with your own
+          SABnzbd, or external HTTP add-ons.
         </p>
       </div>
     </section>
@@ -523,8 +524,9 @@ const steps = [
           </h2>
           <p class="ld-lead">
             Every outgoing request follows a per-host route: direct or through
-            your own SOCKS5 or HTTP proxy, with DNS over HTTPS built in. The
-            panel checks every host from the server and shows what works.
+            your own SOCKS5 or HTTP proxy, with DNS over HTTPS built in. On
+            Linux, torrent traffic can also be bound to a VPN interface or
+            routed through Gluetun.
           </p>
           <p class="ld-lead small">
             Catalog data and posters come through your server, so TVs don't
@@ -627,7 +629,8 @@ const steps = [
             <h3>Bring your own sources</h3>
             <p>
               Torsher ships with no sources and no content. Connect any Torznab
-              indexer, for example Prowlarr or Jackett, or add a magnet link or
+              indexer, for example Prowlarr or Jackett, optionally Newznab with
+              your own SABnzbd or external HTTP add-ons, or add a magnet link or
               a .torrent file by hand. You choose the sources and are
               responsible for using them legally.
             </p>

@@ -1,14 +1,14 @@
 ---
 title: Following
-description: "Follows of every profile in the panel: rules, what is waiting, downloading, ready or not found, why a release was rejected, the activity of the automation and its notifications."
+description: "Follows of every profile in the panel: rules, Sonarr and Radarr import, anime absolute episode numbering, automatic cleanup, activity and notifications."
 ---
 
 # Following
 
-<Ui k="panel.nav.follow" /> in the panel lists every title followed on the server, by any profile. Here you change rules, see every release found for an episode and why it was rejected, and follow what the automation did. To start following another title, select <Ui k="panel.follow.chooseInShowcase" />. The showcase opens in a new tab; choose a title and follow it with your profile. See [Follow](/docs/watch/follow).
+<Ui k="panel.nav.follow" /> in the panel lists every title followed on the server, by any profile. Here you change rules, import monitored titles from Sonarr or Radarr, configure absolute episode numbering for anime, see every release found for an episode and why it was rejected, and follow what the automation did. To start following another title, select <Ui k="panel.follow.chooseInShowcase" />. The showcase opens in a new tab; choose a title and follow it with your profile. See [Follow](/docs/watch/follow).
 
 ::: tip What you'll learn
-Where to look when an episode doesn't arrive, how to change a follow's rules, how to stop a release from being taken, and which notifications following sends.
+Where to look when an episode doesn't arrive, how to import from Sonarr or Radarr, how to configure anime absolute numbering and automatic cleanup, and which notifications following sends.
 :::
 
 ## Before you start
@@ -31,7 +31,7 @@ Each row shows the rules in a phrase, the next episode and the state. Click a ro
 Open <Ui k="panel.nav.follow" /> in the panel and select <Ui k="panel.sources.importShort" />. The import reads one Sonarr 4.x or Radarr 5.x–7.x instance using its API v3. Choose an existing profile without an age limit.
 
 1. Enter the address as seen from the Torsher server. Use `http://sonarr:8989` or `http://radarr:7878` on a shared Docker network, or the instance's HTTPS address. Include its URL Base if set, for example `https://media.example/radarr`. The connection uses a direct route. Localhost, the Torsher server's own addresses, proxies and redirects are blocked.
-2. Select <Ui k="panel.follow.arrImport.checkAddress" />. For a private address, check the displayed host and IPs before allowing the connection. Then enter the instance's API key and select <Ui k="panel.follow.arrImport.prepare" />. Torsher uses the key to read the status and title list and discards it.
+2. Select <Ui k="panel.follow.arrImport.checkAddress" />. For a private address, check the displayed host and IPs and select <Ui k="panel.follow.arrImport.allowConnection" />. Then enter the instance's API key and select <Ui k="panel.follow.arrImport.prepare" />. Torsher uses the key to read the status and title list (up to 1,000 entries and 16 MB per response) and discards it.
 3. Review the original titles and their TMDB matches. Only monitored titles qualify. For Sonarr, at least one regular season must be monitored. Partially monitored and ended series, plus Radarr films with a file or unknown file status, are initially unchecked. Select what to add and confirm with <Ui k="panel.sources.importDialog.submit" />.
 4. Review the per-title result. An existing follow keeps its state, rules and profiles. If the preview expires or some titles fail, start a fresh preview and try again. Successfully added titles are skipped on the next import.
 
@@ -52,10 +52,12 @@ Rules apply to every subscribed profile, whether changed in this panel or in the
 
 ## Follow a series with absolute episode numbers {#absolute-episode-numbers}
 
-Some releases use a running episode number across seasons. Set up that numbering once for the series. For example, Torsher can search for release `025` and put it in your library as season 2, episode 1.
+Many anime and some other series release with a running episode number across seasons instead of `SxxEyy`. Set up that numbering once for the series. For example, Torsher can search for release `025` and put it in your library as season 2, episode 1.
+
+Absolute numbering only works in <Ui k="panel.follow.modes.series.download.title" /> mode; it does not run in <Ui k="panel.follow.modes.series.notify.title" /> mode.
 
 1. In <Ui k="panel.nav.follow" />, open the series and in the <Ui k="panel.follow.episodeOrder.title" /> section choose <Ui k="panel.follow.episodeOrder.configure" /> (or <Ui k="panel.follow.episodeOrder.edit" /> if already set).
-2. Torsher selects the <Ui k="panel.follow.episodeOrder.order" /> if there is only one. If several are available, choose the order that matches your releases. Choose <Ui k="panel.follow.episodeOrder.findReleases" /> to search your indexers and pick a familiar result from <Ui k="panel.follow.episodeOrder.foundReleases" />. If you already have the full <Ui k="panel.follow.episodeOrder.releaseTitle" />, enter it and choose <Ui k="panel.follow.episodeOrder.check" />.
+2. Torsher selects the <Ui k="panel.follow.episodeOrder.order" /> if there is only one. If several are available, choose the order that matches your releases. Choose <Ui k="panel.follow.episodeOrder.findReleases" /> to search your indexers and pick a familiar result from <Ui k="panel.follow.episodeOrder.foundReleases" />. If you already have the full <Ui k="panel.follow.episodeOrder.releaseTitle" />, enter it and choose <Ui k="panel.follow.episodeOrder.check" />. The example release must include a release group tag (such as `[SubGroup]`) and a single absolute episode number without `SxxEyy` or episode ranges.
 3. Compare the proposed <Ui k="panel.follow.episodeOrder.episode" /> and release group with the release you know. For example, `025 → S02E01` shows how the selected order numbers the episode. Check the episode name and date and use the release page when a link is available. If the group restarts numbering and you cannot identify the release confidently, leave the order unconfirmed.
 4. Choose <Ui k="panel.common.save" /> to confirm. The next search in <Ui k="panel.follow.modes.series.download.title" /> mode uses this order. You can also use <Ui k="panel.follow.actions.searchNow" />.
 
