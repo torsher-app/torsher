@@ -31,7 +31,7 @@ Your avatar and name are near the bottom of the side menu. Select them to return
 | <Ui k="mine.sections.watchlist" />, <Ui k="mine.sections.favorites" />, ratings, watched and dropped titles | Sort and filters on <Ui k="sources.title" /> |
 | Showcase language and last chosen Mine section | Recent searches |
 | Subtitle size, background, position and color, <Ui k="player.settings.autoNext" /> | |
-| Service ratings on posters | |
+| Service ratings on posters, Simkl sync and MDBList Watch later lists | |
 
 Mine filters are remembered on the device separately for each profile. Diary and title notes are stored on the server and follow the profile between devices.
 
@@ -79,7 +79,7 @@ After an update, reopen an already open player if its old stream link no longer 
 
 ## Delete a profile
 
-In the profile's menu in the panel, delete it and choose what happens to its personal data: move it to another profile or delete it. This includes diary entries, positions, lists, ratings, notes and Mine preferences. If the move reports conflicting personal data, both profiles stay in place so you can resolve the conflict or choose another action. Devices that used the profile switch to the default one, or ask <Ui k="profiles.title" /> if the default profile has a PIN.
+In the profile's menu in the panel, delete it and choose what happens to its personal data: move it to another profile or delete it. This includes diary entries, positions, lists, ratings, notes and Mine preferences. Connected Simkl sync and MDBList external lists for that profile are removed when the profile is deleted. If the move reports conflicting personal data, both profiles stay in place so you can resolve the conflict or choose another action. Devices that used the profile switch to the default one, or ask <Ui k="profiles.title" /> if the default profile has a PIN.
 
 ## If something went wrong
 

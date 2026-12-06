@@ -5,7 +5,7 @@ description: "Forgot the owner password? Reset it with a command on the machine 
 
 # Reset the password
 
-Torsher has one account and sends no email, so there is no recovery link. Whoever can run commands on the server sets a new password with one command.
+Torsher has one server owner account and sends no email, so there is no recovery link for the owner. Whoever can run commands on the server sets a new owner password with one command. (To reset a guest account password instead, issue a one-time reset link from [Profiles and devices](/docs/panel/profiles-devices#guests-and-requests).)
 
 ::: tip What you'll get
 A new owner password and access to the control panel again.

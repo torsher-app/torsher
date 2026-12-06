@@ -31,7 +31,7 @@ This is the address of the panel without `/panel/` at the end. On the server its
 
 The browser shows <Ui k="connect.titleWeb" /> with a six-character code. Enter it in the panel under <Ui k="panel.nav.people panel.people.pairDevice" />, from your phone or another computer. Details: [Connect a device](/docs/tv/connect).
 
-If you are signed in to the panel in the same browser, the showcase opens without a code. On the code screen, <Ui k="connect.owner" /> takes you to the panel sign-in and back.
+If you are signed in to the panel in the same browser, the showcase opens without a code. On the code screen, <Ui k="connect.owner" /> takes you to the panel sign-in and back, and invited guests can select <Ui k="guest.signIn" /> to sign in with their guest account.
 
 Then pick a profile, if the server has more than one.
 
@@ -50,7 +50,7 @@ The showcase is made for a TV remote, and a mouse and keyboard work as well:
 
 Digits type a profile PIN. On a touch screen, a tap selects and a long tap opens the actions, like a right-click.
 
-For a TV-like picture on a computer, switch the browser to full screen. More about sections and the player: [Showcase and remote](/docs/watch/showcase).
+For a TV-like picture on a computer, switch the browser to full screen. The browser showcase also supports [Watch Together](/docs/watch/showcase#watch-together) for synchronized library playback. More about sections and the player: [Showcase and remote](/docs/watch/showcase).
 
 ::: info On a phone
 The showcase opens on a phone, but its layout is made for a landscape TV screen and scales to the width of the window: in portrait, everything is small. Turn the phone sideways, or use the phone for the panel and for entering codes.

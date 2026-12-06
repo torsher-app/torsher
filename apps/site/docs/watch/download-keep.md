@@ -13,7 +13,7 @@ What is downloaded while you watch, when to use <Ui k="download.keep" /> and whe
 
 ## While you watch
 
-Torsher doesn't download the whole release when you start watching. It fetches about 3 minutes of video ahead of where you are, at least 64 MB and at most 1 GB, and keeps that window filled as you watch. Seek, and the window moves with you. Leave the player, and the download stops.
+Torsher doesn't download the whole release when you start watching a public torrent. It fetches about 3 minutes of video ahead of where you are, at least 64 MB and at most 1 GB, and keeps that window filled as you watch. Seek, and the window moves with you. Leave the player, and the download stops. Private torrents download in full and stay protected from cache removal while a [seeding requirement](/docs/panel/downloads#seeding-requirements) is active.
 
 What you watched stays in the cache, in the downloads folder. Open the same release again and the downloaded parts play at once. Nothing from the cache goes to your library.
 
@@ -21,7 +21,7 @@ What you watched stays in the cache, in the downloads folder. Open the same rele
 
 The cache has a size limit, and the server keeps some disk space free. When the cache is over its limit, or free space drops below the reserve, Torsher deletes the releases that haven't been opened for the longest time.
 
-- What you keep or download, and what someone is watching right now, is never deleted.
+- What you keep or download, private torrents with an active seeding requirement, and what someone is watching right now, are never deleted.
 - Your watch position stays. If you open a deleted release again, it downloads again.
 
 Both numbers are in the panel under <Ui k="panel.nav.settings panel.settings.nav.storage" />: <Ui k="panel.settings.storage.cacheTitle" /> and <Ui k="panel.settings.storage.reserveTitle" />. The same page lists what goes first. See [Storage](/docs/setup/storage).
@@ -51,7 +51,7 @@ While it downloads, the button on the title page shows the progress, the release
 - <Ui k="download.cancel" />: <Ui k="download.cancelHint" />.
 - Another release, or the next season.
 
-When everything is in the library, the button goes away. To get the same title in another release, select <Ui k="actions.more" /> on the title page and pick <Ui k="download.other" />, or another release of the season for a series.
+When everything is in the library, the button goes away. To get the same title in another release, select <Ui k="actions.more" /> on the title page and pick <Ui k="download.other" />, or another release of the season for a series. If [Usenet with SABnzbd](/docs/setup/indexers#usenet-with-sabnzbd) is connected, you can also send a movie or episode to SABnzbd with <Ui k="usenet.title" /> and wait for Torsher to import it into the library.
 
 ## Where files go
 

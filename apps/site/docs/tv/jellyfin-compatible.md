@@ -37,6 +37,14 @@ Movies with several file versions appear as one item. When switching players, ch
 
 Open <Ui k="panel.nav.people" /> and disconnect its entry in the device list. Access ends on the next request. Signing out in the player also revokes its token; changing the owner's username or password revokes all these connections.
 
+## Guest accounts
+
+The owner can explicitly enable guest direct play with `GUEST_JELLYFIN_ENABLED=true`. This uses the guest's own username and password and issues a token for the Jellyfin-compatible interface. It shows their permitted library files and shares playback progress with their showcase profile. Create requests and manage devices in the showcase. Transcoding remains unavailable through this interface.
+
+Guest access through Jellyfin is off by default. On December 1, 2026, we tested guest sign-in, library visibility, direct play, seeking and resuming an Infuse playback position in the Torsher showcase. We used Infuse 8.5.9 on macOS 27.0.1 with synthetic H.264/AAC MP4 home videos.
+
+Disconnecting a guest device revokes its current session and stops sending data on open streams. The player may still play video it has already buffered. Infuse can sign in again automatically with saved credentials. Use <Ui k="guest.revokeAccess" /> in <Ui k="panel.nav.people" /> to block subsequent sign-ins for that guest. To keep the account and invalidate the saved password, use <Ui k="guest.resetPassword" /> and give the guest a fresh reset link.
+
 ## If something went wrong
 
 - **Sign-in fails.** Check the owner's credentials and the server URL. A profile name and PIN cannot sign in. After repeated failed attempts, wait for the sign-in limit to expire.
@@ -48,16 +56,10 @@ Library visibility and age limits apply to the connected profile. With an age li
 
 The device checks above apply to macOS. iPhone and iPad still need separate testing. Android Jellyfin clients, Swiftfin and Findroid are outside this initial compatibility scope.
 
+If you run an external Jellyfin server alongside Torsher, you can also [notify Jellyfin automatically when library files change](/docs/setup/storage#use-the-library-with-plex-or-jellyfin) and [import watched marks from Jellyfin](/docs/panel/profiles-devices#import-watched-marks-from-jellyfin).
+
 ## Next
 
 - [Library and home videos](/docs/watch/library).
 - [Profiles and devices](/docs/panel/profiles-devices).
 - [Other devices](/docs/tv/other-devices).
-
-## Guest accounts
-
-The owner can explicitly enable guest direct play with `GUEST_JELLYFIN_ENABLED=true`. This uses the guest's own username and password and issues a token for the Jellyfin-compatible interface. It shows their permitted library files and shares playback progress with their showcase profile. Create requests and manage devices in the showcase. Transcoding remains unavailable through this interface.
-
-Guest access through Jellyfin is off by default. On December 1, 2026, we tested guest sign-in, library visibility, direct play, seeking and resuming an Infuse playback position in the Torsher showcase. We used Infuse 8.5.9 on macOS 27.0.1 with synthetic H.264/AAC MP4 home videos.
-
-Disconnecting a guest device revokes its current session and stops sending data on open streams. The player may still play video it has already buffered. Infuse can sign in again automatically with saved credentials. Use <Ui k="guest.revokeAccess" /> in <Ui k="panel.nav.people" /> to block subsequent sign-ins for that guest. To keep the account and invalidate the saved password, use <Ui k="guest.resetPassword" /> and give the guest a fresh reset link.

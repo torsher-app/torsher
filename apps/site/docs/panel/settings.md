@@ -19,7 +19,8 @@ Where each setting lives, what the defaults are, and which page explains it in d
 - <Ui k="panel.settings.storage.cacheTitle" /> and <Ui k="panel.settings.storage.reserveTitle" />. Until you change them, defaults based on the disk size apply;
 - <Ui k="panel.settings.storage.queue.title" />: the torrents the cache removes first;
 - <Ui k="panel.settings.storage.library.title" />: how much the library takes and whether kept files are hard-linked or copied;
-- <Ui k="panel.settings.storage.folders.title" />: the downloads and library folders, and moving existing data to a new folder.
+- <Ui k="panel.settings.storage.folders.title" />: the downloads and library folders, and moving existing data to a new folder;
+- <Ui k="panel.settings.storage.mediaServers.title" />: automatic library change notifications for external Plex and Jellyfin servers.
 
 See [Storage](/docs/setup/storage).
 
@@ -27,7 +28,7 @@ See [Storage](/docs/setup/storage).
 
 <Ui k="panel.nav.settings panel.settings.nav.torrent" /> controls speed, the download queue, seeding and the engine's network. Each card shows its default and saves on its own.
 
-For VPN routing and the peer port forwarded by your VPN provider, see [VPN with Gluetun](/docs/install/vpn-gluetun).
+For VPN routing and the peer port forwarded by your VPN provider, see [VPN with Gluetun](/docs/install/vpn-gluetun) and [Restrict torrent traffic to an interface on Linux](/docs/setup/network#restrict-torrent-traffic-to-an-interface-on-linux).
 
 ### Speed
 
@@ -52,12 +53,13 @@ For VPN routing and the peer port forwarded by your VPN provider, see [VPN with 
 - **<Ui k="panel.settings.torrent.port.title" />.** The port peers connect to, from 1024 to 65,535. By default it's the `ENGINE_PEER_PORT` variable or, without it, a random port chosen once. If the port is open on the router, you get more peers. In Docker, publish the same port in the port mapping of the container, in `docker-compose.yml` or in the container settings on a NAS: the card warns when the port here differs from `ENGINE_PEER_PORT`. See [Configuration](/docs/install/configuration).
 
   <Ui k="panel.settings.torrent.port.upnp" /> lets the router open the port itself. It's off by default: not every router does this safely.
-- **<Ui k="panel.settings.torrent.discovery.title" />.** Where the engine looks for peers besides trackers: <Ui k="panel.settings.torrent.discovery.dht" />, a shared peer network without trackers, and <Ui k="panel.settings.torrent.discovery.pex" />, where peers share the addresses of other peers. Both are on by default. Private trackers require them off. Without DHT, watching takes longer to find peers, and magnet links without trackers won't open.
+- **<Ui k="panel.settings.torrent.binding.title" />.** Restricts torrent engine traffic on Linux to a specific network interface (for example a VPN tunnel) when `torsher-network-guard` is enabled, or shows <Ui k="panel.settings.torrent.binding.env" /> when set through `ENGINE_BIND_INTERFACE`. See [Network](/docs/setup/network#restrict-torrent-traffic-to-an-interface-on-linux).
+- **<Ui k="panel.settings.torrent.discovery.title" />.** Where the engine looks for peers besides trackers: <Ui k="panel.settings.torrent.discovery.dht" />, a shared peer network without trackers, and <Ui k="panel.settings.torrent.discovery.pex" />, where peers share the addresses of other peers. Both are on by default. Private torrents disable DHT, PEX and holepunching automatically for their own sessions, so you do not need to turn these off globally for private sources. Without DHT, watching takes longer to find peers, and magnet links without trackers won't open.
 - **<Ui k="panel.settings.torrent.encryption.title" />** of connections with peers. <Ui k="panel.settings.torrent.encryption.prefer" /> (the default) encrypts when the peer supports it and keeps the most peers. <Ui k="panel.settings.torrent.encryption.require" /> allows encrypted connections only: fewer peers, and playback starts slower.
 
 ### Engine restart
 
-The engine reads the port, UPnP, peer discovery and encryption when it starts. Their cards are marked <Ui k="panel.settings.torrent.restartBadge" />, and after you save one, the page says <Ui k="panel.settings.torrent.restart.title" />. Select <Ui k="panel.settings.torrent.restart.button" />: playback on every device pauses for a few seconds and resumes on its own, and downloads continue. The dialog says how many torrents are being watched right now. While downloads are being moved to another folder, the restart is unavailable until the move finishes.
+The engine reads the port, UPnP, network interface binding, peer discovery and encryption when it starts. Their cards are marked <Ui k="panel.settings.torrent.restartBadge" />, and after you save one, the page says <Ui k="panel.settings.torrent.restart.title" />. Select <Ui k="panel.settings.torrent.restart.button" />: playback on every device pauses for a few seconds and resumes on its own, and downloads continue. The dialog says how many torrents are being watched right now. While downloads are being moved to another folder, the restart is unavailable until the move finishes.
 
 All other torrent settings apply right away.
 
@@ -91,10 +93,10 @@ See [Network](/docs/setup/network).
 Use <Ui k="panel.settings.externalLists.title" /> to add movies and series from a public MDBList list to one profile's [Watch later](/docs/watch/mine). The server reads the list automatically. Adding a title leaves the library, downloads and following rules alone.
 
 1. Get a free API key from [MDBList Preferences](https://mdblist.com/preferences/), paste it into <Ui k="panel.settings.externalLists.key" /> and select <Ui k="panel.common.save" />.
-2. Select <Ui k="panel.settings.externalLists.connect" />. Enter the public list URL or numeric list ID, choose a profile and pick what to import. The default interval is 24 hours.
+2. Select <Ui k="panel.settings.externalLists.connect" />. Enter the public list URL or numeric list ID, choose a profile and pick what to import. You can connect up to 20 lists, checking every 12, 24 (default) or 48 hours.
 3. Select <Ui k="panel.settings.externalLists.preview" />. Check the destination profile and the titles to be added, then select <Ui k="panel.settings.externalLists.enable" />.
 
-Each list can have up to 500 entries. Torsher can add up to 50 titles per run and checks the remaining titles on later runs. <Ui k="panel.settings.externalLists.run" /> checks the source between scheduled runs, subject to the API quota. If the source loses an entry or you disconnect the list, the titles already in Watch later stay there.
+Each list can have up to 500 entries. Torsher can add up to 50 titles per run and checks the remaining titles on later runs, skipping titles the profile has already watched or dropped and titles hidden by its age limit. <Ui k="panel.settings.externalLists.run" /> checks the source between scheduled runs, subject to the API quota. If the source loses an entry or you disconnect the list, the titles already in Watch later stay there.
 
 When someone removes a title from Watch later, other connected lists also skip it for that profile. Open <Ui k="panel.settings.externalLists.exclusions" />, choose the profile, and select <Ui k="panel.settings.externalLists.resetExclusion" /> next to the title to let a later run consider it again. You can still add the title manually from the showcase.
 
@@ -104,6 +106,7 @@ When someone removes a title from Watch later, other connected lists also skip i
 
 - **<Ui k="panel.settings.playback.accel.title" />.** Whether a GPU was found and passed the test encode on startup, and what it decodes. Turn off <Ui k="panel.settings.playback.useGpu" /> if the GPU produces artifacts: the CPU encodes instead. <Ui k="panel.settings.playback.check" /> repeats the test.
 - **<Ui k="panel.settings.playback.transcode.title" />.** Up to which resolution the CPU keeps up, measured on startup, and how HDR video is converted for screens without HDR. Larger video is scaled down.
+- **<Ui k="panel.settings.playback.subtitles.title" />.** Connect OpenSubtitles.com to allow paired devices to search from the player (<Ui k="panel.settings.playback.subtitles.deviceSearch" />) and optionally enable <Ui k="panel.settings.playback.subtitles.autoDownload" /> with <Ui k="panel.settings.playback.subtitles.languages" /> (up to 12 languages). You can also add a SubDL API key for manual subtitle search by the owner while signed in to the browser showcase. Use <Ui k="panel.settings.playback.subtitles.test" /> to verify credentials and remaining quota, or <Ui k="panel.settings.playback.subtitles.disconnect" /> to remove a provider. See [Find subtitles](/docs/watch/player#find-subtitles).
 
 See [Hardware transcoding](/docs/install/hardware-acceleration).
 
@@ -130,7 +133,7 @@ See [Hardware transcoding](/docs/install/hardware-acceleration).
    | --- | --- | --- |
    | <Ui k="panel.notifications.groups.problems" /> | The same problems as <Ui k="panel.overview.attention.title" />: engine, storage, indexers, network, TMDB | Yes |
    | <Ui k="panel.notifications.groups.updates" /> | A new Torsher version is available | Yes |
-   | <Ui k="panel.notifications.groups.downloads" /> | Files you chose to download are fully downloaded | No |
+   | <Ui k="panel.notifications.groups.downloads" /> | Files you chose to download are fully downloaded, and new guest media requests | No |
    | <Ui k="panel.notifications.groups.devices" /> | A TV was connected with a code | No |
    | <Ui k="panel.notifications.groups.follow" /> | New episodes in the library, and episodes with no releases for a long time | Yes |
 
@@ -157,7 +160,7 @@ Tokens and passwords are stored encrypted and aren't shown again. When you edit 
 
 ## Account
 
-<Ui k="panel.nav.settings panel.settings.nav.account" /> holds the server owner account. There is only one: the household watches through profiles, see [Profiles and devices](/docs/panel/profiles-devices).
+<Ui k="panel.nav.settings panel.settings.nav.account" /> holds the single server owner account that administers the panel. Household members watch through profiles, and invited friends or family outside the household can use separate guest accounts; see [Profiles and devices](/docs/panel/profiles-devices).
 
 - **<Ui k="panel.settings.account.usernameTitle" />.** You sign in with it, and the panel calls you by it. 2 to 64 characters; changing it needs your current password.
 - **<Ui k="panel.settings.account.passwordTitle" />.** Enter the current password and a new one of at least 8 characters, twice.

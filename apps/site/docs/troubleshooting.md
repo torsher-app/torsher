@@ -200,6 +200,12 @@ docker compose restart torsher
 
 If it keeps crashing, look for <Ui k="panel.logs.sources.engine" /> entries in <Ui k="panel.nav.logs" /> and [report it](/docs/maintain/logs#what-to-put-in-a-bug-report).
 
+### Engine network protection is unavailable {#engine-bind}
+
+<Ui k="panel.overview.attention.title" /> reports that engine network protection is unavailable: the torrent engine keeps serving its local API, while torrent traffic stays disabled so it cannot use another interface.
+
+Check that the `torsher-network-guard` helper container is running, its socket is mounted at `ENGINE_BIND_GUARD_SOCKET` (`/run/torsher-network/guard.sock` by default), and the configured network interface exists and is up. See [Restrict torrent traffic to an interface on Linux](/docs/setup/network#restrict-torrent-traffic-to-an-interface-on-linux).
+
 ## TVs and devices
 
 ### The TV doesn't show a code {#tv-no-code}
