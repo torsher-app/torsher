@@ -50,6 +50,36 @@ Rules apply to every subscribed profile, whether changed in this panel or in the
 - **<Ui k="panel.follow.actions.searchNow" />.** Searches your indexers within a minute, outside the hourly limit. The card shows when the last search was and when the next one is due.
 - **<Ui k="panel.follow.actions.pause" />** stops searching and downloading but keeps the rules and the profiles. **<Ui k="panel.follow.actions.delete" />** removes the follow and unsubscribes the profiles. In both cases downloaded files stay in the library. A new profile can subscribe while the follow is paused, but only resuming it in the panel restarts automation.
 
+## Follow a series with absolute episode numbers {#absolute-episode-numbers}
+
+Some releases use a running episode number across seasons. Set up that numbering once for the series. For example, Torsher can search for release `025` and put it in your library as season 2, episode 1.
+
+1. In <Ui k="panel.nav.follow" />, open the series and in the <Ui k="panel.follow.episodeOrder.title" /> section choose <Ui k="panel.follow.episodeOrder.configure" /> (or <Ui k="panel.follow.episodeOrder.edit" /> if already set).
+2. Torsher selects the <Ui k="panel.follow.episodeOrder.order" /> if there is only one. If several are available, choose the order that matches your releases. Choose <Ui k="panel.follow.episodeOrder.findReleases" /> to search your indexers and pick a familiar result from <Ui k="panel.follow.episodeOrder.foundReleases" />. If you already have the full <Ui k="panel.follow.episodeOrder.releaseTitle" />, enter it and choose <Ui k="panel.follow.episodeOrder.check" />.
+3. Compare the proposed <Ui k="panel.follow.episodeOrder.episode" /> and release group with the release you know. For example, `025 → S02E01` shows how the selected order numbers the episode. Check the episode name and date and use the release page when a link is available. If the group restarts numbering and you cannot identify the release confidently, leave the order unconfirmed.
+4. Choose <Ui k="panel.common.save" /> to confirm. The next search in <Ui k="panel.follow.modes.series.download.title" /> mode uses this order. You can also use <Ui k="panel.follow.actions.searchNow" />.
+
+Reopen the dialog to see which release and episode you used. You can save again after editing the selection or the example.
+
+As episode and season data is added to TMDB and its Absolute order, Torsher picks it up automatically. The same setup applies across season boundaries. Your source, quality and audio rules still apply. The release must contain one main video whose filename confirms the same episode.
+
+### Use your own numbering
+
+Switch to <Ui k="panel.follow.episodeOrder.custom" /> if the TMDB order differs from what your release group uses. If there is no TMDB Absolute order, the dialog opens in this mode.
+
+1. Choose <Ui k="panel.follow.episodeOrder.findReleases" /> and select a release from the group you want to follow (or paste its title manually).
+2. Select its season and <Ui k="panel.follow.episodeOrder.episode" /> from the catalog. Review the match and choose <Ui k="panel.common.save" />.
+
+For example, if release `040` is the last episode of season 2, the next search looks for `041` when season 3, episode 1 becomes available. The released numbers must keep increasing by one within the same group and title. Torsher pauses this numbering if TMDB changes the sequence it already verified.
+
+### If a release was skipped
+
+A release group must use the chosen numbering consistently. The catalog can lag behind a release. Releases with explicit season and episode numbers can still be found by the usual follow rules. Use manual selection for releases that reset numbering by part, specials and batches. You can [assign an episode manually](/docs/panel/library#releases-that-werent-recognized) to a file in a connected library folder. A suffix such as `v2` or `v3` is allowed on the first copy and does not trigger a replacement.
+
+If the release number could refer to another season, Torsher skips it. Open the episode in the follow's card to see the rejected release. Choose a release with an explicit season and episode number, or match the file manually in the library.
+
+To remove the saved order, reopen <Ui k="panel.follow.episodeOrder.title" /> and select <Ui k="panel.follow.episodeOrder.disable" />. Completed library imports stay in place.
+
 ## Remove watched downloads automatically {#library-maintenance}
 
 Set up <Ui k="panel.maintenance.commonRule" /> once in <Ui k="panel.nav.settings panel.settings.nav.storage" />. It covers all current and future followed titles. Use <Ui k="panel.maintenance.preview" /> to see which groups qualify before saving. Automatic deletion requires the separate <Ui k="panel.maintenance.execution" /> switch, initially off.
