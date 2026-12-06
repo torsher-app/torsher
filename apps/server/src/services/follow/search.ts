@@ -3,7 +3,7 @@ import { withMaintenanceLease } from '../libraryMaintenance/admission.ts'
 import { suppressedEpisodes } from '../libraryMaintenance/suppression.ts'
 import type { Follow } from '../../db/schema.ts'
 import type { SearchOutcome } from '../sources/search.ts'
-import type { EpisodeWithState } from './wanted.ts'
+import type { EpisodeRef, EpisodeWithState } from './wanted.ts'
 import { and, eq, gte, isNull } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { follows, followSeasons, trackedTopics } from '../../db/schema.ts'
@@ -24,6 +24,11 @@ import {
   searchReleases,
 } from '../sources/search.ts'
 import { getTitleIdentity, TmdbError } from '../tmdb/index.ts'
+import {
+  hasAnimeNumbering,
+  matchingAnimeEntries,
+  refreshAnimeNumbering,
+} from './animeMap.ts'
 import { recordHistory } from './history.ts'
 import { withPendingReleases } from './feed.ts'
 import { followById } from './index.ts'
@@ -77,6 +82,7 @@ const QUIET_AFTER_START_MS = 5 * MINUTE_MS
 const SEARCH_DEADLINE_MS = 20_000
 const SEARCH_CONCURRENCY = 2
 const TEXT_QUERIES = 2
+const animeSearchOffsets = new Map<string, number>()
 
 /**
  * `manual` — «Искать сейчас», без бюджета; `retry` — после зависшей закачки;
@@ -220,6 +226,7 @@ export interface DueSearch {
   follow: Follow
   request?: SearchRequest
   airedToday: boolean
+  wanted?: EpisodeRef[]
 }
 
 /**
@@ -413,12 +420,36 @@ export async function followReleases(
   follow: Follow,
   now: Date,
   refresh = false,
+  wanted: EpisodeRef[] = [],
 ): Promise<
   | { outcome: SearchOutcome, network: boolean }
   | { nextAt?: Date, paused?: boolean }
   | undefined
 > {
-  const viewer = peekSearch(`${follow.titleId}:all`)
+  const eligible
+    = follow.kind === 'series'
+      && follow.mode === 'download'
+      && wanted.length
+      && hasAnimeNumbering(follow.titleId)
+  const animeIdentity = eligible
+    ? await getTitleIdentity(follow.titleId)
+    : undefined
+  const animeAliases = animeIdentity
+    ? syncTitleAliases(follow.titleId, animeIdentity)
+    : undefined
+  const numberingReady
+    = animeAliases && (await refreshAnimeNumbering(follow.titleId)) === 'ready'
+  const wantedKeys = new Set(wanted.map(episodeKey))
+  const animeTargets
+    = animeAliases && numberingReady
+      ? matchingAnimeEntries(
+          follow.titleId,
+          animeAliases.map(alias => alias.value),
+        ).filter(entry => wantedKeys.has(episodeKey(entry)))
+      : []
+  const offset = animeSearchOffsets.get(follow.titleId) ?? 0
+  const target = animeTargets[offset % animeTargets.length]
+  const viewer = target ? undefined : peekSearch(`${follow.titleId}:all`)
 
   if (
     viewer
@@ -429,7 +460,9 @@ export async function followReleases(
     return { outcome: automationOutcome(viewer.outcome), network: false }
   }
 
-  const key = `follow:${follow.titleId}`
+  const key = target
+    ? `follow:anime:${target.revision}`
+    : `follow:${follow.titleId}`
   const own = peekSearch(key)
 
   if (
@@ -438,6 +471,12 @@ export async function followReleases(
     && now.getTime() - own.updatedAt.getTime() < SEARCH_TTL_MS
   ) {
     logSearchCacheHit(own.outcome)
+    if (target) {
+      animeSearchOffsets.set(
+        follow.titleId,
+        (offset + 1) % animeTargets.length,
+      )
+    }
     return { outcome: automationOutcome(own.outcome), network: false }
   }
 
@@ -449,12 +488,15 @@ export async function followReleases(
   if (!available.length)
     return { nextAt, paused: all.length > 0 }
 
-  const identity = await getTitleIdentity(follow.titleId)
+  const identity = animeIdentity ?? (await getTitleIdentity(follow.titleId))
 
   if (!identity)
     return undefined
 
-  const aliases = syncTitleAliases(follow.titleId, identity)
+  const aliases = animeAliases ?? syncTitleAliases(follow.titleId, identity)
+  const absoluteEpisodeQuery
+    = target
+      && `${target.alias} ${String(target.absolute).padStart(target.numberWidth, '0')}`
   const search = await cachedSearch(
     key,
     async () => {
@@ -466,6 +508,7 @@ export async function followReleases(
           deadlineMs: SEARCH_DEADLINE_MS,
           concurrency: SEARCH_CONCURRENCY,
           textQueries: TEXT_QUERIES,
+          absoluteEpisodeQuery,
           indexerPause,
           onRetryAfter: rememberIndexerRetryAfter,
         },
@@ -485,6 +528,8 @@ export async function followReleases(
     return { nextAt, paused: true }
   }
 
+  if (target)
+    animeSearchOffsets.set(follow.titleId, (offset + 1) % animeTargets.length)
   return { outcome: automationOutcome(search.outcome), network: true }
 }
 
@@ -510,7 +555,12 @@ export function torznabPassAllowsUsenet(outcome: SearchOutcome) {
 /** Целевой поиск по слежению и прогон решателя по найденному */
 async function runSearchImpl(due: DueSearch, now: Date) {
   const { follow } = due
-  const found = await followReleases(follow, now, due.request === 'manual')
+  const found = await followReleases(
+    follow,
+    now,
+    due.request === 'manual',
+    due.wanted,
+  )
 
   // Проход начался раньше: слежение могли остановить или удалить
   if (followById(follow.id)?.state !== 'active')
@@ -655,7 +705,12 @@ export async function searchPass(active: Follow[], now = new Date()) {
       continue
     }
 
-    due.push({ follow, request, airedToday: airedToday(plan.states, now) })
+    due.push({
+      follow,
+      request,
+      airedToday: airedToday(plan.states, now),
+      wanted: plan.wanted,
+    })
   }
 
   const first = due.sort(compareDue)[0]
@@ -695,6 +750,7 @@ export async function searchPass(active: Follow[], now = new Date()) {
 
 /** Тесты: чистая очередь и бюджет, тишина после старта задаётся явно */
 export function resetFollowSearch(startedAt = 0) {
+  animeSearchOffsets.clear()
   state.startedAt = startedAt
   state.starts = []
   state.requested.clear()

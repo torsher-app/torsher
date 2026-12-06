@@ -10,6 +10,9 @@ import type {
   FollowCandidatesResponse,
   FollowDetails,
   FollowEpisode,
+  FollowEpisodeOrder,
+  FollowEpisodeOrderCatalog,
+  FollowEpisodeOrderReleases,
   FollowListResponse,
   FollowQueueItem,
   FollowQueueResponse,
@@ -827,6 +830,63 @@ del<MessageResponse>('/api/follows/:id', ({ params }) => {
   searchDone.delete(follow.id)
 
   return { message: 'Follow deleted' }
+})
+
+get<FollowEpisodeOrder>('/api/follows/:id/episode-order', ({ params }) => {
+  findFollow(params.id!)
+  return {
+    savedOrderId: null,
+    releaseGroup: null,
+    revision: null,
+    confirmation: null,
+    orders: [],
+  }
+})
+
+get<FollowEpisodeOrderReleases>(
+  '/api/follows/:id/episode-order/releases',
+  ({ params }) => {
+    findFollow(params.id!)
+    return { status: 'ready', items: [] }
+  },
+)
+
+get<FollowEpisodeOrderCatalog>(
+  '/api/follows/:id/episode-order/catalog',
+  ({ params, query }) => {
+    const follow = findFollow(params.id!)
+    const title = findTitle(follow.titleId)
+    const season = Number(query.get('season'))
+    return {
+      seasons: (title?.seasons ?? []).map((_, index) => ({
+        number: index + 1,
+        name: `Season ${index + 1}`,
+      })),
+      episodes: Array.from(
+        { length: title ? airedEpisodes(title, season) : 0 },
+        (_, index) => ({
+          number: index + 1,
+          name: `Episode ${index + 1}`,
+          airDate: null,
+        }),
+      ),
+    }
+  },
+)
+
+post('/api/follows/:id/episode-order/preview', ({ params }) => {
+  findFollow(params.id!)
+  throw new DemoError(422, { message: 'episode_order_mismatch' })
+})
+
+put('/api/follows/:id/episode-order', ({ params }) => {
+  findFollow(params.id!)
+  throw new DemoError(422, { message: 'episode_order_mismatch' })
+})
+
+del<MessageResponse>('/api/follows/:id/episode-order', ({ params }) => {
+  findFollow(params.id!)
+  return { message: 'Episode order disabled' }
 })
 
 get<FollowCandidatesResponse>(

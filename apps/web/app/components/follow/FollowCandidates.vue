@@ -149,7 +149,12 @@ onMounted(load)
           >{{ reasons(item) }}</span>
         </span>
         <span
-          v-if="item.verdict !== 'grab' || notify"
+          v-if="
+            (item.verdict !== 'grab' || notify)
+              && !item.rejections.some(
+                (rejection) => rejection.code === 'anime_number_ambiguous',
+              )
+          "
           class="flex items-center"
         >
           <span

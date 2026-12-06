@@ -3,7 +3,12 @@ import { activeUsenetTargets } from '../usenet/index.ts'
 import type { ParsedRelease } from '@torsher/release-parser'
 import type { Torrent } from '../../db/schema.ts'
 import type { RankedRelease } from './rank.ts'
-import { matchFiles } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  fileEpisodeNumbering,
+  matchFiles,
+  parseRelease,
+} from '@torsher/release-parser'
 import { and, desc, eq } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { torrents } from '../../db/schema.ts'
@@ -14,6 +19,7 @@ import { ensureSpaceFor } from '../storage/index.ts'
 import { parseCatalogId } from '../tmdb/mappers.ts'
 import {
   downloadFiles,
+  DownloadSelectionCancelledError,
   getTorrent,
   isVideoFile,
   linkTitle,
@@ -132,22 +138,35 @@ export function coversSeason(parsed: ParsedRelease, seasonEpisodes?: number) {
 
 /** Видео раздачи из этого сезона по `matchFiles`; сезон без номера — сезон раздачи */
 export function seasonFiles(
-  torrent: Pick<Torrent, 'files'>,
+  torrent: Pick<Torrent, 'files'>
+    & Partial<Pick<Torrent, 'animeBinding' | 'name'>>,
   parsed: ParsedRelease,
   season: number,
 ) {
+  if (
+    torrent.animeBinding
+    || classifyEpisodeNumbering(parsed)
+    || (torrent.name && classifyEpisodeNumbering(parseRelease(torrent.name)))
+  ) {
+    return []
+  }
   const entries = (torrent.files ?? [])
     .map((file, index) => ({ ...file, index }))
     .filter(file => !file.padding)
-  const matches = matchFiles(
-    entries.map(({ path, size }) => ({ path, size })),
-    parsed,
+  const paths = entries.map(({ path, size }) => ({ path, size }))
+  const withContext = matchFiles(paths, parsed)
+  const unresolved = withContext.map(
+    file => file.kind === 'video' && fileEpisodeNumbering(file.path),
   )
+  const skipInferred = unresolved.some(Boolean)
+  const matches = skipInferred ? matchFiles(paths) : withContext
 
   return entries.flatMap((file, i) => {
     const match = matches[i]
 
     return match?.kind === 'video'
+      && !unresolved[i]
+      && (!skipInferred || match.episode !== undefined)
       && seasonOfFile(match.season, parsed) === season
       ? [file.index]
       : []
@@ -177,6 +196,7 @@ export async function startDownload(
   files: number[],
   isCurrent: () => boolean = () => true,
   origin: 'follow' | 'manual' = 'manual',
+  onCommit?: () => void,
 ) {
   const reference = torrent.titleId
     ? parseCatalogId(torrent.titleId)
@@ -231,7 +251,19 @@ export async function startDownload(
           ...files.filter(index => !torrent.selectedFiles?.includes(index)),
         ]
       : files
-  const updated = await downloadFiles(torrent, selected, { origin })
+  let updated
+  try {
+    updated = await downloadFiles(torrent, selected, {
+      origin,
+      ...(origin === 'follow'
+        && torrent.animeBinding && { isCurrent, onCommit }),
+    })
+  }
+  catch (error) {
+    if (error instanceof DownloadSelectionCancelledError)
+      return undefined
+    throw error
+  }
 
   return {
     status: 'started' as const,

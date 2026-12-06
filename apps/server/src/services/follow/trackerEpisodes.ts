@@ -1,6 +1,7 @@
 import type { ParsedRelease } from '@torsher/release-parser'
 import type { TitleDetails } from '../../dto/catalog.ts'
 import type { FoundRelease } from '../sources/rank.ts'
+import { classifyEpisodeNumbering } from '@torsher/release-parser'
 import { and, eq, isNotNull, lte, sql } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { follows, followSeasons, trackerEpisodes } from '../../db/schema.ts'
@@ -65,7 +66,10 @@ export async function recordTrackerEpisodes(
   now = new Date(),
 ) {
   const ranged = releases.filter(
-    release => release.match.confidence === 'high' && release.parsed.episodes,
+    release =>
+      release.match.confidence === 'high'
+      && release.parsed.episodes
+      && !classifyEpisodeNumbering(release.parsed),
   )
 
   if (!ranged.length)

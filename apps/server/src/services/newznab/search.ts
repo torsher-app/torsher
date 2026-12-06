@@ -5,6 +5,7 @@ import type { IndexerFailure } from '../sources/search.ts'
 import type { NewznabConnection, NewznabRelease } from './client.ts'
 import { createHash, randomUUID } from 'node:crypto'
 import {
+  classifyEpisodeNumbering,
   matchTitle,
   parseRelease,
   videoResolution,
@@ -188,7 +189,8 @@ function candidateOf(
   const parsed = parseRelease(release.title)
   const series = identity.kind === 'series'
   if (
-    parsed.isPack
+    classifyEpisodeNumbering(parsed)
+    || parsed.isPack
     || parsed.isOngoing
     || (series
       && (parsed.seasons.length !== 1

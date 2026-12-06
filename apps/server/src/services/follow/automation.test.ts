@@ -1,4 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import pino from 'pino'
@@ -11,7 +17,7 @@ import {
 } from '../logs/index.ts'
 import { projectRecord, projectRingEntry } from '../logs/reportProjection.ts'
 import { LOG_RETENTION_MS } from '../logs/ring.ts'
-import { deleteSetting, setSetting } from '../settings/index.ts'
+import { deleteSetting, getSetting, setSetting } from '../settings/index.ts'
 import * as picks from './pick.ts'
 import * as watch from '../sources/watch.ts'
 import * as storage from '../storage/index.ts'
@@ -31,6 +37,7 @@ import {
   vi,
 } from 'vitest'
 import { createApp } from '../../app.ts'
+import { runCli } from '../../cli.ts'
 import { ACCESS_TOKEN_COOKIE } from '../../config.ts'
 import { getDb, migrateDb } from '../../db/index.ts'
 import {
@@ -56,7 +63,11 @@ import {
 import { parseRelease } from '@torsher/release-parser'
 import { setEngineDown, setEngineReady } from '../engine/index.ts'
 import { sampleTorrentFile } from '../engine/fixtures/index.ts'
-import { clearSearchCache } from '../sources/cache.ts'
+import { setTorrentTitle } from '../library/index.ts'
+import { planVideos, sourcePathOf, syncLibrary } from '../library/linker.ts'
+import { protectGroup } from '../libraryMaintenance/index.ts'
+import { groupForTorrent } from '../libraryMaintenance/provenance.ts'
+import { cachedSearch, clearSearchCache } from '../sources/cache.ts'
 import { tvOngoing } from '../tmdb/fixtures/index.ts'
 import { pinVoice } from '../sources/voices.ts'
 import { confirmUnsure } from './feed.ts'
@@ -75,9 +86,17 @@ import {
   reportMissing,
 } from './pass.ts'
 import { followNewEpisodes } from './badges.ts'
+import { claimAnimeTorrent } from './animeBinding.ts'
+import {
+  animeEntry,
+  animeProof,
+  checkAnimeMapping,
+  installAnimeMap,
+} from './animeMap.ts'
 import { openPick, PickError, settlePicks } from './pick.ts'
 import { followAutomation, followTick, underFollowLock } from './schedule.ts'
 import {
+  followReleases,
   requestedSearch,
   requestFollowSearch,
   resetFollowSearch,
@@ -155,6 +174,7 @@ function season2() {
     season_number: 2,
     name: 'S2',
     episodes: Array.from({ length: 12 }, (_, index) => ({
+      id: 70000 + index + 1,
       episode_number: index + 1,
       name: `Episode ${index + 1}`,
       air_date: day(-1 - (7 - index) * 7),
@@ -226,6 +246,8 @@ const partial = details(
 let items: Item[] = []
 let live: EngineTorrentState[] = []
 let inspected = pack
+let inspectionOverride: typeof inspected | undefined
+let animeMapDir: string | undefined
 let indexerSearches = 0
 let indexerRequests = 0
 let torrentDownloads = 0
@@ -380,6 +402,8 @@ beforeEach(() => {
   ])
     getDb().delete(table).run()
 
+  deleteSetting('follow.absolute_numbering')
+
   getDb()
     .update(indexers)
     .set({
@@ -401,6 +425,7 @@ beforeEach(() => {
   items = []
   live = []
   inspected = pack
+  inspectionOverride = undefined
   indexerSearches = 0
   indexerRequests = 0
   torrentDownloads = 0
@@ -459,11 +484,13 @@ beforeEach(() => {
       if (downloadFailure)
         return downloadFailure.clone()
 
-      inspected = url.pathname.endsWith(SINGLE_HASH)
-        ? single
-        : url.pathname.endsWith(PARTIAL_HASH)
-          ? partial
-          : pack
+      inspected
+        = inspectionOverride
+          ?? (url.pathname.endsWith(SINGLE_HASH)
+            ? single
+            : url.pathname.endsWith(PARTIAL_HASH)
+              ? partial
+              : pack)
       return new Response(sampleTorrentFile())
     }
 
@@ -498,9 +525,1206 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  if (animeMapDir) {
+    rmSync(animeMapDir, { recursive: true, force: true })
+    installAnimeMap(animeMapDir)
+    animeMapDir = undefined
+  }
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   setEngineDown('stopped')
+})
+
+describe('абсолютная нумерация «Следить»', () => {
+  const title = '[ExampleGroup] Quiet Harbor - 025v2 [1080p WEB-DL] Original'
+  const video = '[ExampleGroup] Quiet Harbor - 025v2 [1080p].mkv'
+  const episode = { season: 2, episode: 8 }
+
+  function setupMap(tmdbEpisodeId = 70008, sourceNote = 'Synthetic fixture') {
+    animeMapDir ??= mkdtempSync(join(tmpdir(), 'torsher-anime-map-'))
+    const data = {
+      schemaVersion: 1,
+      rules: [
+        {
+          tmdbSeriesId: 3000,
+          alias: 'Quiet Harbor',
+          releaseGroup: 'ExampleGroup',
+          numberWidth: 3,
+          entries: [{ absolute: 25, ...episode, tmdbEpisodeId, sourceNote }],
+        },
+      ],
+    }
+    writeFileSync(
+      join(animeMapDir, 'anime-episode-map.json'),
+      JSON.stringify(data),
+    )
+    installAnimeMap(animeMapDir)
+    const databasePath = join(animeMapDir, 'database-placeholder')
+    writeFileSync(databasePath, '')
+    return { dataDir: animeMapDir, databasePath }
+  }
+
+  function candidates(raw = title) {
+    return [
+      {
+        id: SINGLE_HASH,
+        title: raw,
+        infoHash: SINGLE_HASH,
+        link: {
+          url: `https://a.indexer.example/download/${SINGLE_HASH}`,
+          indexerId: 'indexer-001',
+          indexerOrigin: 'https://a.indexer.example',
+        },
+        indexers: [{ id: 'indexer-001', name: 'Indexer A' }],
+        size: GB,
+        seeders: 30,
+        parsed: parseRelease(raw),
+        match: { confidence: 'high' as const, issues: [] },
+      },
+    ]
+  }
+
+  function following(overrides: Partial<Follow> = {}) {
+    return insertFollow({
+      startSeason: 2,
+      startEpisode: 8,
+      audio: 'original',
+      requireRussian: false,
+      waitHours: 0,
+      ...overrides,
+    })
+  }
+
+  function metadata(paths: string[]) {
+    inspectionOverride = {
+      ...single,
+      name: 'Unnumbered Container',
+      files: paths.map(path => ({ path, length: 4, padding: false })),
+    }
+  }
+
+  it('проверяет TMDB в CLI, ищет в отдельном слоте и импортирует доказанный файл как S02E08', async () => {
+    const paths = setupMap()
+    const out: string[] = []
+    const errors: string[] = []
+    expect(
+      await runCli(
+        ['anime-map', '3000', title],
+        {
+          out: line => out.push(line),
+          err: line => errors.push(line),
+          readStdin: async () => '',
+        },
+        paths,
+      ),
+    ).toBe(0)
+    expect(errors).toEqual([])
+    expect(out).toContain('25 -> S2E8 (TMDB episode 70008): verified')
+    expect(torrentDownloads).toBe(0)
+
+    const follow = following()
+    metadata([video])
+    const downloadPath = join(paths.dataDir, 'downloads')
+    const libraryPath = join(paths.dataDir, 'library')
+    mkdirSync(downloadPath)
+    mkdirSync(libraryPath)
+    vi.stubEnv('DOWNLOADS_PATH', downloadPath)
+    vi.stubEnv('LIBRARY_PATH', libraryPath)
+    writeFileSync(join(downloadPath, video), 'demo')
+    items = [{ title, hash: SINGLE_HASH }]
+
+    const viewerKey = `${SERIES}:all`
+    await cachedSearch(viewerKey, async () => ({
+      releases: [],
+      unmatched: [],
+      indexerCount: 1,
+      failed: [],
+    }))
+    const scoped = await followReleases(follow, new Date(), false, [episode])
+    expect(scoped && 'outcome' in scoped && scoped.network).toBe(true)
+    const releases
+      = scoped && 'outcome' in scoped ? scoped.outcome.releases : []
+    expect(releases).toHaveLength(1)
+    const queries = fetchMock.mock.calls.flatMap(([input]) => {
+      const url = new URL(String(input))
+      return url.pathname === '/torznab/api' ? [url.searchParams.get('q')] : []
+    })
+    expect(queries).toEqual(['Quiet Harbor 025', 'Quiet Harbor'])
+
+    await decideFollow(follow, releases)
+    const grabbed = rows(follow.id)[0]
+    const torrent = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.infoHash, SINGLE_HASH))
+      .get()
+    expect(grabbed).toMatchObject({
+      ...episode,
+      torrentId: torrent?.id,
+      fileIndex: 0,
+    })
+    expect(torrent).toMatchObject({
+      animeBinding: {
+        ...episode,
+        absolute: 25,
+        tmdbEpisodeId: 70008,
+        fileIndex: 0,
+      },
+      selectedFiles: [0],
+    })
+    expect(planVideos(torrent!, 'series')).toEqual([{ fileIndex: 0, episode }])
+
+    live = [
+      {
+        ...liveOf(SINGLE_HASH, 4),
+        fileProgress: [4],
+        bytesWanted: 4,
+        selected: [0],
+      },
+    ]
+    expect(await sourcePathOf(torrent!, 0)).toBe(join(downloadPath, video))
+    await syncLibrary()
+    await syncLibrary()
+    const placed = getDb()
+      .select()
+      .from(mediaFiles)
+      .where(eq(mediaFiles.titleId, SERIES))
+      .all()
+    expect(placed).toEqual([
+      expect.objectContaining({
+        ...episode,
+        torrentId: torrent?.id,
+        fileIndex: 0,
+      }),
+    ])
+
+    // Перезапуск с другой картой и потеря связи со слежением не переводят
+    // сохранённый torrent guard на обычные эвристики импортёра.
+    setupMap(90008)
+    getDb().delete(follows).where(eq(follows.id, follow.id)).run()
+    expect(planVideos(torrent!, 'series')).toEqual([])
+    expect(
+      getDb()
+        .select()
+        .from(mediaFiles)
+        .where(eq(mediaFiles.titleId, SERIES))
+        .all(),
+    ).toEqual(placed)
+  })
+
+  it.each(['tmdb', 'custom', 'custom-with-absolute', 'custom-overlap'])(
+    'проверяет новый сезон по одному сохранённому порядку %s без JSON и перезапуска',
+    async (mode) => {
+      animeMapDir = mkdtempSync(join(tmpdir(), 'torsher-anime-series-'))
+      const databasePath = join(animeMapDir, 'database-placeholder')
+      writeFileSync(databasePath, '')
+      const paths = { dataDir: animeMapDir, databasePath }
+      const downloadPath = join(paths.dataDir, 'downloads')
+      const libraryPath = join(paths.dataDir, 'library')
+      mkdirSync(downloadPath)
+      mkdirSync(libraryPath)
+      vi.stubEnv('DOWNLOADS_PATH', downloadPath)
+      vi.stubEnv('LIBRARY_PATH', libraryPath)
+
+      const custom = mode !== 'tmdb'
+      const overlap = mode === 'custom-overlap'
+      const absoluteGroupId = '533333333333333333333333'
+      const groupId = custom ? 'custom' : absoluteGroupId
+      const orders
+        = mode === 'custom' ? [] : [{ id: absoluteGroupId, name: 'Absolute' }]
+      const anchorNumber = overlap ? 2 : custom ? 40 : 16
+      const nextNumber = String(anchorNumber + 1).padStart(3, '0')
+      const anchor = `[ExampleGroup] Quiet Harbor - ${String(anchorNumber).padStart(3, '0')} [1080p WEB-DL] Original`
+      const next = `[ExampleGroup] Quiet Harbor - ${nextNumber}v3 [1080p WEB-DL] Original`
+      const nextFile = `[ExampleGroup] Quiet Harbor - ${nextNumber}v3 [1080p].mkv`
+      const newEpisode = { season: 3, episode: 1 }
+      const groups = [1, 2].map(season => ({
+        order: season - 1,
+        episodes: Array.from({ length: 8 }, (_, order) => ({
+          order,
+          show_id: 3000,
+          season_number: season,
+          episode_number: order + 1,
+          id: 50000 + season * 10000 + order + 1,
+        })),
+      }))
+      let nextSeason = false
+      let groupStatus = 200
+      let reordered = false
+      const original = fetchMock.getMockImplementation()!
+      fetchMock.mockImplementation(async (input, init) => {
+        const { pathname } = new URL(String(input))
+        if (pathname === '/3/tv/3000/episode_groups') {
+          return json({
+            id: 3000,
+            results: orders.map(order => ({ ...order, type: 2 })),
+          })
+        }
+        if (pathname === `/3/tv/episode_group/${absoluteGroupId}`) {
+          const parts = structuredClone(groups)
+          if (reordered) {
+            parts[0]!.episodes[0]!.order = 1
+            parts[0]!.episodes[1]!.order = 0
+          }
+          if (nextSeason) {
+            parts.push({
+              order: 2,
+              episodes: [
+                {
+                  order: 0,
+                  id: 80001,
+                  show_id: 3000,
+                  season_number: 3,
+                  episode_number: 1,
+                },
+              ],
+            })
+          }
+          return json(
+            {
+              id: absoluteGroupId,
+              type: 2,
+              groups: parts,
+              group_count: parts.length,
+              episode_count: nextSeason ? 17 : 16,
+            },
+            groupStatus,
+          )
+        }
+        if (pathname === '/3/tv/3000') {
+          const current = series()
+          const seasons = current.seasons.map(season => ({
+            ...season,
+            episode_count: 8,
+          }))
+          const airing = {
+            season_number: 3,
+            episode_number: 1,
+            air_date: day(-1),
+          }
+          return json({
+            ...current,
+            seasons: nextSeason
+              ? [
+                  ...seasons,
+                  {
+                    season_number: 3,
+                    name: 'S3',
+                    episode_count: 1,
+                    air_date: day(-1),
+                  },
+                ]
+              : seasons,
+            last_episode_to_air: nextSeason
+              ? airing
+              : current.last_episode_to_air,
+            next_episode_to_air: null,
+          })
+        }
+        if (pathname === '/3/tv/3000/season/2') {
+          return json({
+            ...season2(),
+            episodes: season2().episodes.slice(0, 8),
+          })
+        }
+        if (nextSeason && pathname === '/3/tv/3000/season/3') {
+          return json(
+            {
+              season_number: 3,
+              name: 'S3',
+              episodes: [
+                {
+                  id: custom && reordered ? 80002 : 80001,
+                  episode_number: 1,
+                  name: 'Episode 1',
+                  air_date: day(-1),
+                  runtime: 50,
+                },
+              ],
+            },
+            custom ? groupStatus : 200,
+          )
+        }
+        return original(input, init)
+      })
+      const errors: string[] = []
+      const out: string[] = []
+      const io = {
+        out: (line: string) => out.push(line),
+        err: (line: string) => errors.push(line),
+        readStdin: async () => '',
+      }
+      const follow = following({ startSeason: 2, startEpisode: 9 })
+      const url = `/api/follows/${follow.id}/episode-order`
+      const previewUrl = `${url}/preview`
+      const releaseUrl = `${url}/releases`
+      const catalogUrl = `${url}/catalog?season=2`
+      const request = {
+        groupId,
+        releaseTitle: anchor,
+        season: 2,
+        episode: 8,
+        tmdbEpisodeId: 70008,
+        revision: null,
+      }
+      expect((await app.inject({ url })).statusCode).toBe(401)
+      expect((await app.inject({ url: releaseUrl })).statusCode).toBe(401)
+      expect((await app.inject({ url: catalogUrl })).statusCode).toBe(401)
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: previewUrl,
+            payload: request,
+          })
+        ).statusCode,
+      ).toBe(401)
+      expect(
+        (await app.inject({ method: 'PUT', url, payload: request })).statusCode,
+      ).toBe(401)
+      expect((await app.inject({ method: 'DELETE', url })).statusCode).toBe(
+        401,
+      )
+      const initial = await app.inject({ url, cookies: owner })
+      expect(initial.json()).toEqual({
+        savedOrderId: null,
+        releaseGroup: null,
+        revision: null,
+        confirmation: null,
+        orders,
+      })
+      const catalog = await app.inject({ url: catalogUrl, cookies: owner })
+      expect(catalog.statusCode).toBe(200)
+      expect(catalog.json().episodes).toContainEqual(
+        expect.objectContaining({ number: 8, name: 'Episode 8' }),
+      )
+
+      items = [{ title: anchor, hash: PARTIAL_HASH }]
+      const examples = await app.inject({ url: releaseUrl, cookies: owner })
+      expect(examples.json()).toMatchObject({
+        status: 'ready',
+        items: [{ title: anchor, indexer: 'Indexer A' }],
+      })
+      const preview = await app.inject({
+        method: 'POST',
+        url: previewUrl,
+        payload: {
+          groupId,
+          releaseTitle: examples.json().items[0].title,
+          ...(custom ? { season: 2, episode: 8 } : {}),
+        },
+        cookies: owner,
+      })
+      expect(preview.json()).toMatchObject({
+        groupId,
+        releaseGroup: 'ExampleGroup',
+        absolute: anchorNumber,
+        season: 2,
+        episode: 8,
+        tmdbEpisodeId: 70008,
+        name: 'Episode 8',
+      })
+      if (mode === 'custom-with-absolute') {
+        const wrongOrder = await app.inject({
+          method: 'POST',
+          url: previewUrl,
+          payload: { groupId: absoluteGroupId, releaseTitle: anchor },
+          cookies: owner,
+        })
+        expect(wrongOrder.statusCode).toBe(422)
+      }
+      if (custom) {
+        const missing = await app.inject({
+          method: 'POST',
+          url: previewUrl,
+          payload: { groupId, releaseTitle: anchor, season: 2, episode: 99 },
+          cookies: owner,
+        })
+        expect(missing.statusCode).toBe(422)
+      }
+      expect(torrentDownloads).toBe(0)
+      expect(getSetting('follow.absolute_numbering')).toBeUndefined()
+      const staleEpisode = await app.inject({
+        method: 'PUT',
+        url,
+        payload: { ...request, tmdbEpisodeId: 70007 },
+        cookies: owner,
+      })
+      expect(staleEpisode.statusCode).toBe(422)
+
+      const mismatch = await app.inject({
+        method: 'PUT',
+        url,
+        payload: { ...request, episode: 7 },
+        cookies: owner,
+      })
+      expect(mismatch.statusCode).toBe(422)
+      expect(getSetting('follow.absolute_numbering')).toBeUndefined()
+
+      const configured = await app.inject({
+        method: 'PUT',
+        url,
+        payload: request,
+        cookies: owner,
+      })
+      expect(configured.statusCode).toBe(200)
+      expect(configured.json()).toEqual({
+        groupId,
+        absolute: anchorNumber,
+        season: 2,
+        episode: 8,
+      })
+      expect(
+        (
+          await app.inject({
+            method: 'PUT',
+            url,
+            payload: request,
+            cookies: owner,
+          })
+        ).statusCode,
+      ).toBe(409)
+      expect((await app.inject({ url, cookies: owner })).json()).toMatchObject({
+        savedOrderId: groupId,
+        releaseGroup: 'ExampleGroup',
+        confirmation: { releaseTitle: anchor, season: 2, episode: 8 },
+      })
+      const saved = getSetting<Record<string, unknown>[]>(
+        'follow.absolute_numbering',
+      )!
+      const savedRevision = (await app.inject({ url, cookies: owner })).json().revision
+
+      expect(await followStates(follow)).not.toContainEqual(
+        expect.objectContaining(newEpisode),
+      )
+      expect(await runCli(['anime-map', '3000', anchor], io, paths)).toBe(0)
+      const confirmed = animeEntry(SERIES, parseRelease(anchor), [
+        'Quiet Harbor',
+      ])
+      if (!('entry' in confirmed))
+        throw new Error(confirmed.error)
+      const reset = animeEntry(
+        SERIES,
+        parseRelease('[ExampleGroup] Quiet Harbor - 01 [1080p]'),
+        ['Quiet Harbor'],
+      )
+      if (custom) {
+        expect(reset).toHaveProperty('error')
+      }
+      else {
+        if (!('entry' in reset))
+          throw new Error(reset.error)
+        expect(reset.entry).toMatchObject({ season: 1, episode: 1 })
+        expect(await checkAnimeMapping(animeProof(reset.entry))).toBe(
+          'mismatch',
+        )
+        const [{ confirmation: _confirmation, ...legacy }] = saved as [
+          Record<string, unknown>,
+        ]
+        setSetting('follow.absolute_numbering', [legacy])
+        expect(
+          (await app.inject({ url, cookies: owner })).json(),
+        ).toMatchObject({
+          savedOrderId: groupId,
+          confirmation: {
+            releaseTitle: '[ExampleGroup] Quiet Harbor - 016',
+            season: 2,
+            episode: 8,
+          },
+        })
+        setSetting('follow.absolute_numbering', saved)
+      }
+      expect(await checkAnimeMapping(animeProof(confirmed.entry))).toBe(
+        overlap ? 'mismatch' : 'verified',
+      )
+
+      nextSeason = true
+      // Истекли штатные TTL расписания и порядка в работающем процессе.
+      getDb()
+        .update(metaCache)
+        .set({ fetchedAt: new Date(Date.now() - 8 * DAY_MS) })
+        .run()
+      items = [{ title: next, hash: SINGLE_HASH }]
+      metadata([nextFile])
+      writeFileSync(join(downloadPath, nextFile), 'demo')
+      expect(await searchPass([follow], new Date())).toBe(true)
+      if (overlap) {
+        expect(torrentDownloads).toBe(0)
+        expect(rows(follow.id)).toEqual([])
+        expect(
+          getDb()
+            .select()
+            .from(mediaFiles)
+            .where(eq(mediaFiles.titleId, SERIES))
+            .all(),
+        ).toEqual([])
+        const card = await app.inject({
+          url: `/api/follows/${follow.id}`,
+          cookies: owner,
+        })
+        expect(card.json().episodes).toContainEqual(
+          expect.objectContaining({
+            ...newEpisode,
+            candidates: 1,
+            state: 'searching',
+          }),
+        )
+        const listing = await app.inject({
+          url: `/api/follows/${follow.id}/candidates?season=3&episode=1`,
+          cookies: owner,
+        })
+        expect(listing.json()).toMatchObject({
+          firstSeenAt: null,
+          items: [
+            {
+              title: next,
+              verdict: 'rejected',
+              rejections: [
+                { code: 'anime_number_ambiguous', type: 'permanent' },
+              ],
+            },
+          ],
+        })
+        const ambiguous = animeEntry(SERIES, parseRelease(next), [
+          'Quiet Harbor',
+        ])
+        if (!('entry' in ambiguous))
+          throw new Error(ambiguous.error)
+        expect(await checkAnimeMapping(animeProof(ambiguous.entry))).toBe(
+          'mismatch',
+        )
+        expect(
+          (await app.inject({ method: 'DELETE', url, cookies: owner }))
+            .statusCode,
+        ).toBe(200)
+        const cleared = await app.inject({
+          url: `/api/follows/${follow.id}/candidates?season=3&episode=1`,
+          cookies: owner,
+        })
+        expect(cleared.json()).toEqual({ firstSeenAt: null, items: [] })
+        return
+      }
+      expect(rows(follow.id)).toContainEqual(
+        expect.objectContaining({ ...newEpisode, fileIndex: 0 }),
+      )
+      const queries = fetchMock.mock.calls.flatMap(([input]) => {
+        const url = new URL(String(input))
+        return url.pathname === '/torznab/api'
+          ? [url.searchParams.get('q')]
+          : []
+      })
+      expect(queries).toContain(`Quiet Harbor ${nextNumber}`)
+      expect(await checkAnimeMapping(animeProof(confirmed.entry))).toBe(
+        'verified',
+      )
+
+      const torrent = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.infoHash, SINGLE_HASH))
+        .get()!
+      expect(torrent.animeBinding).toMatchObject({
+        ...newEpisode,
+        absolute: anchorNumber + 1,
+        tmdbEpisodeId: 80001,
+      })
+      live = [
+        {
+          ...liveOf(SINGLE_HASH, 4),
+          fileProgress: [4],
+          bytesWanted: 4,
+          selected: [0],
+        },
+      ]
+      await syncLibrary()
+      expect(
+        getDb()
+          .select()
+          .from(mediaFiles)
+          .where(eq(mediaFiles.titleId, SERIES))
+          .all(),
+      ).toEqual([
+        expect.objectContaining({
+          ...newEpisode,
+          torrentId: torrent.id,
+          fileIndex: 0,
+        }),
+      ])
+      if (custom) {
+        expect(getSetting('follow.absolute_numbering')).toMatchObject([
+          { ...saved[0]!, observed: { through: 2 } },
+        ])
+        expect(
+          (await app.inject({ url, cookies: owner })).json().revision,
+        ).toBe(savedRevision)
+        installAnimeMap(paths.dataDir)
+        expect(await checkAnimeMapping(torrent.animeBinding!)).toBe('verified')
+      }
+      else {
+        expect(getSetting('follow.absolute_numbering')).toEqual(saved)
+      }
+      expect(() =>
+        readFileSync(join(paths.dataDir, 'anime-episode-map.json')),
+      ).toThrow(/ENOENT/)
+
+      const groupKey = custom
+        ? 'tmdb:tv:3000:season:3:en-US'
+        : `tmdb:tv:3000:absolute:${groupId}:v1`
+      getDb()
+        .update(metaCache)
+        .set({ fetchedAt: new Date(Date.now() - 2 * DAY_MS) })
+        .where(eq(metaCache.key, groupKey))
+        .run()
+      groupStatus = 503
+      expect(await checkAnimeMapping(torrent.animeBinding!)).toBe(
+        'unavailable',
+      )
+      groupStatus = 200
+      reordered = true
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+      try {
+        expect(await checkAnimeMapping(torrent.animeBinding!)).toBe('mismatch')
+      }
+      finally {
+        clock.mockRestore()
+      }
+      expect(
+        (await app.inject({ method: 'DELETE', url, cookies: owner }))
+          .statusCode,
+      ).toBe(200)
+      expect((await app.inject({ url, cookies: owner })).json()).toMatchObject({
+        savedOrderId: null,
+      })
+      expect(await checkAnimeMapping(torrent.animeBinding!)).toBe('mismatch')
+      expect(
+        getDb()
+          .select()
+          .from(mediaFiles)
+          .where(eq(mediaFiles.titleId, SERIES))
+          .all(),
+      ).toEqual([
+        expect.objectContaining({
+          ...newEpisode,
+          torrentId: torrent.id,
+          fileIndex: 0,
+        }),
+      ])
+    },
+  )
+
+  it.each([false, true])(
+    'перезапускает ожидающий захват с проверкой ревизии: $0',
+    async (changed) => {
+      setupMap()
+      const follow = following()
+      metadata(['S02E08.mkv'])
+      inspected = inspectionOverride!
+      const torrent = getDb()
+        .insert(torrents)
+        .values({
+          infoHash: SINGLE_HASH,
+          source: 'file',
+          name: inspected.name,
+          titleId: SERIES,
+          status: 'ready',
+          files: [
+            { path: '.pad/1', padding: true, size: 1 },
+            { path: 'S02E08.mkv', padding: false, size: 4 },
+          ],
+          torrentFile: Buffer.from(sampleTorrentFile()),
+        })
+        .returning()
+        .get()
+      const release = candidates()[0]!
+      const match = animeEntry(SERIES, release.parsed, ['Quiet Harbor'])
+      if (!('entry' in match))
+        throw new Error(match.error)
+      const pending = pendingOf({
+        ...release,
+        animeEpisode: animeProof(match.entry),
+      })
+      expect(
+        claimAnimeTorrent(torrent, follow, pending)?.animeBinding?.fileIndex,
+      ).toBeNull()
+      getDb()
+        .insert(followEpisodes)
+        .values({
+          followId: follow.id,
+          ...episode,
+          firstSeenAt: new Date(),
+          torrentId: torrent.id,
+          pending,
+        })
+        .run()
+
+      setupMap(
+        70008,
+        changed ? 'Revised synthetic evidence' : 'Synthetic fixture',
+      )
+      await continueGrabs(followById)
+
+      const resumed = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.id, torrent.id))
+        .get()!
+      if (changed) {
+        expect(rows(follow.id)[0]).toMatchObject({
+          torrentId: null,
+          pending: null,
+        })
+        expect(resumed.selectedFiles).toBeNull()
+        expect(planVideos(resumed, 'series')).toEqual([])
+        expect(getDb().select().from(releaseBlocklist).all()).toEqual([])
+        expect(claimAnimeTorrent(torrent, follow, pending)).toBeUndefined()
+      }
+      else {
+        expect(resumed.selectedFiles).toEqual([1])
+        expect(resumed.animeBinding).toMatchObject({ fileIndex: 1 })
+        expect(planVideos(resumed, 'series')).toEqual([
+          { fileIndex: 1, episode },
+        ])
+      }
+    },
+  )
+
+  it('сохраняет ручную привязку, сделанную после проверки метаданных', async () => {
+    setupMap()
+    metadata([video])
+    const follow = following()
+    const entered = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const ensure = storage.ensureSpaceFor
+    const space = vi
+      .spyOn(storage, 'ensureSpaceFor')
+      .mockImplementationOnce(async (...args) => {
+        entered.resolve()
+        await resume.promise
+        return ensure(...args)
+      })
+    const running = decideFollow(follow, candidates())
+
+    try {
+      await entered.promise
+      const torrent = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.infoHash, SINGLE_HASH))
+        .get()!
+      expect(torrent.animeBinding).toMatchObject({ fileIndex: 0 })
+      await setTorrentTitle(torrent, SERIES)
+      resume.resolve()
+      await running
+
+      const current = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.id, torrent.id))
+        .get()!
+      expect(current).toMatchObject({
+        matchStatus: 'user',
+        selectedFiles: null,
+      })
+      expect(planVideos(current, 'series')).toEqual([])
+      expect(rows(follow.id)[0]).toMatchObject({
+        torrentId: null,
+        pending: null,
+      })
+    }
+    finally {
+      resume.resolve()
+      await running
+      space.mockRestore()
+    }
+  })
+
+  it('возвращает прежний выбор движка, если режим изменили во время POST', async () => {
+    setupMap()
+    metadata([video])
+    const follow = following()
+    const entered = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const original = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (input, init) => {
+      if (
+        new URL(String(input)).pathname === '/torrents'
+          && init?.method === 'POST'
+      ) {
+        entered.resolve()
+        await resume.promise
+      }
+      return original(input, init)
+    })
+
+    const running = decideFollow(follow, candidates())
+    try {
+      await entered.promise
+      getDb()
+        .update(follows)
+        .set({ mode: 'notify' })
+        .where(eq(follows.id, follow.id))
+        .run()
+      resume.resolve()
+      await running
+
+      const torrent = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.infoHash, SINGLE_HASH))
+        .get()!
+      expect(torrent).toMatchObject({
+        retention: 'cache',
+        selectedFiles: null,
+      })
+      expect(enginePuts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            path: `/torrents/${SINGLE_HASH}/files`,
+            body: expect.objectContaining({ files: [] }),
+          }),
+        ]),
+      )
+      expect(rows(follow.id)[0]).toMatchObject({
+        torrentId: null,
+        pending: null,
+      })
+    }
+    finally {
+      resume.resolve()
+      await running
+    }
+  })
+
+  it('освобождает устаревшую привязку после начала загрузки и допускает свежую карту', async () => {
+    setupMap()
+    metadata([video])
+    const follow = following()
+    await decideFollow(follow, candidates())
+
+    const original = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.infoHash, SINGLE_HASH))
+      .get()!
+    expect(original.animeBinding).toMatchObject({ fileIndex: 0 })
+    expect(rows(follow.id)[0]).toMatchObject({
+      torrentId: original.id,
+      fileIndex: 0,
+      pending: null,
+    })
+
+    setupMap(70008, 'Revised synthetic evidence')
+    live = [
+      {
+        ...liveOf(SINGLE_HASH, 4),
+        fileProgress: [4],
+        bytesWanted: 4,
+        selected: [0],
+      },
+    ]
+    await syncLibrary()
+    await syncLibrary()
+
+    const stale = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.id, original.id))
+      .get()!
+    expect(stale).toMatchObject({
+      retention: 'cache',
+      selectedFiles: null,
+      animeBinding: original.animeBinding,
+    })
+    expect(rows(follow.id)[0]).toMatchObject({
+      torrentId: null,
+      fileIndex: null,
+      pending: null,
+    })
+    expect(planVideos(stale, 'series')).toEqual([])
+
+    await decideFollow(follow, candidates())
+    const renewed = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.id, original.id))
+      .get()!
+    expect(renewed.animeBinding?.revision).not.toBe(
+      original.animeBinding?.revision,
+    )
+    expect(renewed.selectedFiles).toEqual([0])
+    expect(rows(follow.id)[0]).toMatchObject({
+      torrentId: renewed.id,
+      fileIndex: 0,
+    })
+  })
+
+  it('восстанавливает выбор после сбоя компенсации даже без активного слежения', async () => {
+    setupMap()
+    metadata([video])
+    const follow = following()
+    const entered = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const original = fetchMock.getMockImplementation()!
+    let fail = true
+    fetchMock.mockImplementation(async (input, init) => {
+      const path = new URL(String(input)).pathname
+      if (path === '/torrents' && init?.method === 'POST') {
+        entered.resolve()
+        await resume.promise
+      }
+      if (path.endsWith('/files') && init?.method === 'PUT' && fail)
+        return new Response('temporarily unavailable', { status: 503 })
+      return original(input, init)
+    })
+
+    const running = decideFollow(follow, candidates())
+    try {
+      await entered.promise
+      const attempted = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.infoHash, SINGLE_HASH))
+        .get()!
+      expect(attempted.animeBinding).toMatchObject({
+        fileIndex: 0,
+        selectionPending: true,
+      })
+      getDb().delete(follows).where(eq(follows.id, follow.id)).run()
+      resume.resolve()
+      await running
+
+      const unresolved = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.id, attempted.id))
+        .get()!
+      expect(unresolved.animeBinding?.selectionPending).toBe(true)
+      const replacementFollow = following()
+      const release = candidates()[0]!
+      const replacement = pendingOf({
+        ...release,
+        animeEpisode: animeProof(unresolved.animeBinding!),
+      })
+      expect(
+        claimAnimeTorrent(unresolved, replacementFollow, replacement),
+      ).toBeUndefined()
+      getDb().delete(follows).where(eq(follows.id, replacementFollow.id)).run()
+      fail = false
+      await followAutomation()
+
+      const recovered = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.id, attempted.id))
+        .get()!
+      expect(recovered).toMatchObject({
+        retention: 'cache',
+        selectedFiles: null,
+      })
+      expect(recovered.animeBinding?.selectionPending).toBeUndefined()
+      expect(enginePuts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            body: expect.objectContaining({ files: [] }),
+          }),
+        ]),
+      )
+      const resumedFollow = following()
+      expect(
+        claimAnimeTorrent(recovered, resumedFollow, replacement)?.animeBinding?.followId,
+      ).toBe(resumedFollow.id)
+    }
+    finally {
+      resume.resolve()
+      await running
+    }
+  })
+
+  it('отключает чисто автоматическую закачку после удаления слежения до импорта', async () => {
+    setupMap()
+    metadata([video])
+    const follow = following()
+    await decideFollow(follow, candidates())
+
+    const original = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.infoHash, SINGLE_HASH))
+      .get()!
+    getDb().delete(follows).where(eq(follows.id, follow.id)).run()
+    live = [
+      {
+        ...liveOf(SINGLE_HASH, 4),
+        fileProgress: [4],
+        bytesWanted: 4,
+        selected: [0],
+      },
+    ]
+    await syncLibrary()
+    await syncLibrary()
+
+    const stale = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.id, original.id))
+      .get()!
+    expect(stale).toMatchObject({
+      retention: 'cache',
+      selectedFiles: null,
+      animeBinding: original.animeBinding,
+    })
+    expect(planVideos(stale, 'series')).toEqual([])
+  })
+
+  it('возвращает выбор, если владелец защитил группу во время освобождения устаревшей привязки', async () => {
+    setupMap()
+    metadata([video])
+    const follow = following()
+    await decideFollow(follow, candidates())
+    const original = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.infoHash, SINGLE_HASH))
+      .get()!
+    const group = groupForTorrent(original.id)!
+    const entered = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    const engine = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (input, init) => {
+      if (
+        new URL(String(input)).pathname.endsWith('/files')
+          && init?.method === 'PUT'
+          && JSON.parse(String(init.body)).files.length === 0
+      ) {
+        entered.resolve()
+        await resume.promise
+      }
+      return engine(input, init)
+    })
+
+    setupMap(70008, 'Revised synthetic evidence')
+    live = [
+      {
+        ...liveOf(SINGLE_HASH, 4),
+        fileProgress: [4],
+        bytesWanted: 4,
+        selected: [0],
+      },
+    ]
+    const running = syncLibrary().then(() => syncLibrary())
+    try {
+      await entered.promise
+      expect(protectGroup(group.id, true, group.revision)).toBeDefined()
+      resume.resolve()
+      await running
+
+      expect(enginePuts.map(call => call.body)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ files: [] }),
+          expect.objectContaining({ files: [0] }),
+        ]),
+      )
+      expect(groupForTorrent(original.id)?.manualProtection).toBe(true)
+      const protectedTorrent = getDb()
+        .select()
+        .from(torrents)
+        .where(eq(torrents.id, original.id))
+        .get()!
+      expect(protectedTorrent).toMatchObject({
+        retention: 'keep',
+        selectedFiles: [0],
+      })
+      expect(protectedTorrent.animeBinding?.selectionPending).toBeUndefined()
+      expect(rows(follow.id)[0]).toMatchObject({
+        torrentId: null,
+        fileIndex: null,
+      })
+    }
+    finally {
+      resume.resolve()
+      await running
+    }
+  })
+
+  it('v3 с лучшим качеством не заменяет уже размещённую каноническую серию', async () => {
+    setupMap()
+    libraryEpisodes(8)
+    const follow = following()
+
+    await decideFollow(
+      follow,
+      candidates('[ExampleGroup] Quiet Harbor - 025v3 [2160p WEB-DL] Original'),
+    )
+
+    expect(torrentDownloads).toBe(0)
+    expect(
+      getDb()
+        .select()
+        .from(mediaFiles)
+        .where(eq(mediaFiles.titleId, SERIES))
+        .all(),
+    ).toEqual([expect.objectContaining({ ...episode, torrentId: null })])
+  })
+
+  it.each([
+    { paths: ['[ExampleGroup] Quiet Harbor - 026 [1080p].mkv'] },
+    { paths: [video, 'Another full episode.mkv'] },
+    { paths: ['025.mkv'] },
+    { paths: [`Season 7/${video}`] },
+    { paths: [`Cour 2/${video}`] },
+    { paths: ['S02E08 [OVA].mkv'] },
+  ])('не запускает payload для неверных файлов: $paths', async ({ paths }) => {
+    setupMap()
+    metadata(paths)
+    const follow = following()
+
+    await decideFollow(follow, candidates())
+
+    expect(torrentDownloads).toBe(1)
+    const downloads = fetchMock.mock.calls.filter(
+      ([input, init]) =>
+        new URL(String(input)).pathname === '/torrents'
+          && init?.method === 'POST',
+    )
+    expect(downloads).toEqual([])
+    const torrent = getDb()
+      .select()
+      .from(torrents)
+      .where(eq(torrents.infoHash, SINGLE_HASH))
+      .get()
+    expect(torrent).toMatchObject({
+      animeBinding: { fileIndex: null },
+      selectedFiles: null,
+    })
+    expect(rows(follow.id)[0]?.torrentId).toBeNull()
+    expect(getDb().select().from(releaseBlocklist).all()).toEqual([])
+  })
+
+  it.each([
+    { tmdbEpisodeId: 90008, raw: title, mode: 'download' as const },
+    { tmdbEpisodeId: 70008, raw: title, mode: 'notify' as const },
+    {
+      tmdbEpisodeId: 70008,
+      raw: '[DifferentGroup] Quiet Harbor - 025 [1080p]',
+      mode: 'download' as const,
+    },
+    {
+      tmdbEpisodeId: 70008,
+      raw: 'Quiet Harbor S2 Part 2 - 08 [1080p]',
+      mode: 'download' as const,
+    },
+  ])(
+    'отказывает до захвата при неподтверждённой схеме или режиме: $raw $mode $tmdbEpisodeId',
+    async ({ tmdbEpisodeId, raw, mode }) => {
+      setupMap(tmdbEpisodeId)
+      const follow = following({ mode })
+
+      await decideFollow(follow, candidates(raw))
+
+      expect(torrentDownloads).toBe(0)
+      expect(rows(follow.id)).toEqual([])
+    },
+  )
 })
 
 describe('автоматика «Следить»', () => {

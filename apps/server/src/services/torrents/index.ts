@@ -67,6 +67,7 @@ import {
   storagePath,
   torrentDir,
 } from '../storage/paths.ts'
+import { isStreaming } from '../storage/streams.ts'
 import { parseMagnet } from './magnet.ts'
 import type { TorrentSourcePolicy } from './privatePolicy.ts'
 import { snapshotSeedObligations } from './privatePolicy.ts'
@@ -671,6 +672,14 @@ export class NotReadyError extends Error {
   }
 }
 
+/** Пока выбор ждал очередь движка, его разрешение устарело. */
+export class DownloadSelectionCancelledError extends Error {
+  constructor() {
+    super('Download selection is no longer current')
+    this.name = 'DownloadSelectionCancelledError'
+  }
+}
+
 /** Раздачи нет в движке — ставить на паузу нечего */
 export class NotInEngineError extends Error {
   constructor() {
@@ -741,6 +750,7 @@ async function addToEngineImpl(
   spaceKind: 'stream' | 'download' | 'unknown' = 'unknown',
   priorities?: Pick<Torrent, 'firstFiles' | 'lowFiles'>,
   recovery = false,
+  isCurrent?: () => boolean,
 ) {
   const current = getTorrent(torrent.id)
   if (!current?.torrentFile)
@@ -761,6 +771,8 @@ async function addToEngineImpl(
     ...new Set([...files, ...(streamFile === undefined ? [] : [streamFile])]),
   ]
   const doAdd = async (actualDir = torrentDir(torrent)) => {
+    if (isCurrent?.() === false)
+      throw new DownloadSelectionCancelledError()
     const details = await addTorrent(
       torrent.torrentFile!,
       downloadOrder(torrent, files),
@@ -838,15 +850,99 @@ function addToEngine(...args: Parameters<typeof addToEngineImpl>) {
  * свой каталог раздачи (`download_dir`): новая версия обновлённой темы
  * ложится туда, где лежит старая.
  */
+function reconciledAnimeBinding(torrent: Torrent) {
+  if (!torrent.animeBinding)
+    return null
+  const binding = { ...torrent.animeBinding }
+  delete binding.selectionPending
+  return binding
+}
+
+/** Отменённый запрос движка мог успеть применить выбор; файлы остаются в кэше. */
+async function restoreEngineSelection(previous: Torrent) {
+  const selected = previous.selectedFiles ?? []
+  await ignoreMissing(
+    selectFiles(
+      previous.infoHash,
+      downloadOrder(previous, selected),
+      priorityWithin(previous, selected, 'firstFiles') ?? [],
+      priorityWithin(previous, selected, 'lowFiles') ?? [],
+    ),
+  )
+  if (
+    previous.pauseReason
+    || (!selected.length
+      && (previous.isPrivate || previous.fullDownload)
+      && !isStreaming(previous.id))
+  ) {
+    await ignoreMissing(pauseTorrent(previous.infoHash))
+  }
+  const current = getTorrent(previous.id)
+  if (current?.animeBinding?.selectionPending)
+    update(current.id, { animeBinding: reconciledAnimeBinding(current) })
+}
+
+/** Включая случаи, когда исходное слежение уже выключено или удалено. */
+export async function reconcileAnimeSelections(): Promise<void> {
+  if (!isEngineReady())
+    return
+
+  const rows = getDb()
+    .select({
+      id: torrents.id,
+      infoHash: torrents.infoHash,
+      animeBinding: torrents.animeBinding,
+    })
+    .from(torrents)
+    .where(
+      sql`json_extract(${torrents.animeBinding}, '$.selectionPending') = 1`,
+    )
+    .all()
+  for (const snapshot of rows) {
+    try {
+      await withMaintenanceLease({ torrentId: snapshot.id }, () =>
+        withEngineMutation(snapshot.id, async () => {
+          const current = getTorrent(snapshot.id)
+          const binding = current?.animeBinding
+          if (
+            current
+            && current.infoHash === snapshot.infoHash
+            && binding?.selectionPending
+            && binding.revision === snapshot.animeBinding?.revision
+            && binding.fileIndex === snapshot.animeBinding?.fileIndex
+            && binding.followId === snapshot.animeBinding?.followId
+            && binding.listingTitle === snapshot.animeBinding?.listingTitle
+          ) {
+            // После ручного действия SQLite уже описывает новый выбор владельца.
+            // Применяем именно его, пока тот же mutex исключает другой выбор.
+            await restoreEngineSelection(current)
+          }
+        }))
+    }
+    catch (error) {
+      if (!(error instanceof MaintenanceBusyError)) {
+        logFor('catalog').warn(
+          { torrentId: snapshot.id },
+          'Anime download selection is awaiting recovery',
+        )
+      }
+    }
+  }
+}
+
 async function downloadFilesImpl(
   torrent: Torrent,
   chosen: number[],
   options: {
     dir?: Torrent['downloadDir']
     origin?: 'follow' | 'manual' | 'preserve'
+    isCurrent?: () => boolean
+    onCommit?: () => void
     priorities?: { index: number, priority: 'high' | 'medium' | 'low' }[]
   } = {},
 ) {
+  if (options.isCurrent?.() === false)
+    throw new DownloadSelectionCancelledError()
   torrent = getTorrent(torrent.id) ?? torrent
   if (!torrent.torrentFile)
     throw new NotReadyError()
@@ -873,30 +969,69 @@ async function downloadFilesImpl(
     protectTorrent(torrent.id)
 
   const pauseReason = origin === 'preserve' ? torrent.pauseReason : null
-  torrent = await addToEngine(
-    torrent,
-    files,
-    options.dir,
-    undefined,
-    pauseReason !== null,
-    'download',
-    priorities,
-  )
+  const previous = torrent
+  let attempted = false
+  const allowed = options.isCurrent
+    ? () => {
+        const valid = options.isCurrent!()
+        if (valid && !attempted) {
+          const binding = getTorrent(torrent.id)?.animeBinding
+          if (binding) {
+            update(torrent.id, {
+              animeBinding: { ...binding, selectionPending: true },
+            })
+          }
+          attempted = true
+        }
+        return valid
+      }
+    : undefined
+  try {
+    torrent = await addToEngine(
+      torrent,
+      files,
+      options.dir,
+      undefined,
+      pauseReason !== null,
+      'download',
+      priorities,
+      false,
+      allowed,
+    )
+    if (options.isCurrent?.() === false)
+      throw new DownloadSelectionCancelledError()
 
-  update(torrent.id, {
-    inEngine: true,
-    selectedFiles: files,
-    ...priorities,
-    retention: 'keep',
-    pauseReason,
-  })
-
-  const updated = getTorrent(torrent.id) ?? torrent
-  if (origin !== 'preserve') {
-    const legacyKeep
-      = torrent.retention === 'keep' && !groupForTorrent(torrent.id)
-    recordDownload(updated, legacyKeep ? 'manual' : origin)
+    const commit = () => {
+      const updated = update(torrent.id, {
+        inEngine: true,
+        selectedFiles: files,
+        ...priorities,
+        retention: 'keep',
+        pauseReason,
+        ...(torrent.animeBinding?.selectionPending && {
+          animeBinding: reconciledAnimeBinding(torrent),
+        }),
+      })
+      if (origin !== 'preserve') {
+        const legacyKeep
+          = torrent.retention === 'keep' && !groupForTorrent(torrent.id)
+        recordDownload(updated, legacyKeep ? 'manual' : origin)
+      }
+      options.onCommit?.()
+    }
+    if (options.onCommit)
+      getDb().transaction(commit)
+    else commit()
   }
+  catch (error) {
+    if (attempted) {
+      await restoreEngineSelection(previous)
+      if (options.isCurrent?.() === false)
+        throw new DownloadSelectionCancelledError()
+    }
+    throw error
+  }
+
   await enforceStorage()
 
   return getTorrent(torrent.id) ?? torrent

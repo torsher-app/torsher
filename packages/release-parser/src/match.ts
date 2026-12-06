@@ -294,7 +294,8 @@ export function matchTitle(
     issues.push('similarTitle')
   }
 
-  const isSeriesRelease = parsed.seasons.length > 0 || !!parsed.episodes
+  const isSeriesRelease
+    = parsed.seasons.length > 0 || !!parsed.episodes || !!parsed.absolute
   // Фильмом парсер считает и всё, где нет серий; чужим такое считаем
   // только при явной пометке в названии
   const isMovieRelease

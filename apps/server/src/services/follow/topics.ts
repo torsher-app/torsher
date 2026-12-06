@@ -18,7 +18,11 @@ import type { FoundRelease } from '../sources/rank.ts'
 import type { GrabResult } from './grab.ts'
 import type { EpisodeRef } from './wanted.ts'
 import { join, resolve } from 'node:path'
-import { parseRelease, videoResolution } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  parseRelease,
+  videoResolution,
+} from '@torsher/release-parser'
 import { and, eq, inArray, isNotNull } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import {
@@ -113,7 +117,7 @@ export function isTopicRelease(parsed: ParsedRelease) {
 export function topicShape(title: string): TopicShape | undefined {
   const parsed = parseRelease(title)
 
-  if (!isTopicRelease(parsed))
+  if (classifyEpisodeNumbering(parsed) || !isTopicRelease(parsed))
     return undefined
 
   return {
@@ -989,6 +993,9 @@ async function runRefreshImpl(
   )
   const isCurrent = () =>
     guard()
+    && !next.animeBinding
+    && !old?.animeBinding
+    && !classifyEpisodeNumbering(parseRelease(refresh.title))
     && !!automationIndexer(topic.indexerId)
     && pendingSourceAllowed(refresh.candidate)
     && follow.state === 'active'

@@ -12,7 +12,12 @@ import type {
 import type { HistoryQuery } from './history.ts'
 import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
-import { followEpisodes, followHistory, follows } from '../../db/schema.ts'
+import {
+  followAnimeRejections,
+  followEpisodes,
+  followHistory,
+  follows,
+} from '../../db/schema.ts'
 import { listIndexers } from '../indexers/index.ts'
 import { getTorrent, liveTorrents } from '../torrents/index.ts'
 import {
@@ -31,6 +36,31 @@ function episodeRows(followId: string) {
     .from(followEpisodes)
     .where(eq(followEpisodes.followId, followId))
     .all()
+}
+
+export function animeRejectionsOf(followId: string) {
+  return (
+    getDb()
+      .select({ decisions: followAnimeRejections.decisions })
+      .from(followAnimeRejections)
+      .where(eq(followAnimeRejections.followId, followId))
+      .get()
+      ?.decisions ?? {}
+  )
+}
+
+export function candidateDecisions(
+  regular: FollowDecision[] | null | undefined,
+  ambiguous: FollowDecision[] | undefined,
+) {
+  if (!ambiguous?.length)
+    return regular ?? []
+
+  const contradicted = new Set(ambiguous.map(item => item.id))
+  return [
+    ...(regular ?? []).filter(item => !contradicted.has(item.id)),
+    ...ambiguous,
+  ]
 }
 
 /** Снимок кандидатов серии: что нашли и почему отклонили */
@@ -54,10 +84,14 @@ export function followCandidates(
   const follow = followById(followId)
   const blocked = follow && blockedReleases(follow.titleId, now)
   const key = episodeKey({ season, episode })
+  const decisions = candidateDecisions(
+    row?.decisions,
+    animeRejectionsOf(followId)[key],
+  )
 
   return {
     firstSeenAt: row?.firstSeenAt.toISOString() ?? null,
-    items: (row?.decisions ?? []).map(({ sources, ...item }) => {
+    items: decisions.map(({ sources, ...item }) => {
       const part
         = blocked && blockedPart(decisionRelease(item, sources), blocked)
 

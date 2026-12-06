@@ -366,28 +366,54 @@ export function seasonKey(tmdbId: number, number: number, language: string) {
   return `tmdb:tv:${tmdbId}:season:${number}:${language}`
 }
 
+export async function canonicalTmdbSeasons(tmdbId: number) {
+  const { details } = await loadTitle({ type: 'tv', tmdbId }, 'en-US', {
+    requireFresh: true,
+  })
+  return (details.seasons ?? []).filter(season => season.number > 0)
+}
+
+export function canonicalTmdbSeason(tmdbId: number, season: number) {
+  return loadSeason(tmdbId, season, 'en-US', false)
+}
+
 /** Нумерация TMDB без эпизодов, добавленных из раздач. */
-export async function tmdbEpisodeExists(
+export async function canonicalTmdbEpisode(
   tmdbId: number,
   season: number,
   episode: number,
   language: string,
   expectedEpisodeId?: number,
+  allowStale = true,
 ) {
-  const result = await loadSeason(tmdbId, season, language)
-  return (
-    result.season_number === season
-    && result.episodes.some(
-      item =>
-        item.episode_number === episode
-        && (expectedEpisodeId === undefined || item.id === expectedEpisodeId),
-    )
+  const result = await loadSeason(tmdbId, season, language, allowStale)
+  if (result.season_number !== season)
+    return undefined
+  return result.episodes.find(
+    item =>
+      item.episode_number === episode
+      && (expectedEpisodeId === undefined || item.id === expectedEpisodeId),
   )
 }
 
-function loadSeason(tmdbId: number, number: number, language: string) {
-  return withMetaCache(seasonKey(tmdbId, number, language), SEASON_TTL_MS, () =>
-    tmdbGet<TmdbSeason>(`/tv/${tmdbId}/season/${number}`, { language }))
+export async function tmdbEpisodeExists(
+  ...args: Parameters<typeof canonicalTmdbEpisode>
+) {
+  return !!(await canonicalTmdbEpisode(...args))
+}
+
+function loadSeason(
+  tmdbId: number,
+  number: number,
+  language: string,
+  allowStale = true,
+) {
+  return withMetaCache(
+    seasonKey(tmdbId, number, language),
+    SEASON_TTL_MS,
+    () => tmdbGet<TmdbSeason>(`/tv/${tmdbId}/season/${number}`, { language }),
+    allowStale,
+  )
 }
 
 /** Языки, на которых детали сериала лежат в кэше; нет ни одного — английский */

@@ -5,7 +5,7 @@ import type {
   VideoClass,
   VideoResolution,
 } from '@torsher/release-parser'
-import type { FollowAudio } from '../../db/schema.ts'
+import type { AnimeEpisodeProof, FollowAudio } from '../../db/schema.ts'
 import type { TorznabSeedRequirements } from '../torznab/search.ts'
 import type { RankingProfile, VoiceRef } from './profile.ts'
 import { videoResolution } from '@torsher/release-parser'
@@ -14,6 +14,8 @@ import { videoResolution } from '@torsher/release-parser'
 export interface ReleaseSource extends TorznabSeedRequirements {
   id: string
   name: string
+  title?: string
+  publishedAt?: Date
   detailsUrl?: string
   link?: { url: string, indexerId: string, indexerOrigin: string }
   magnet?: string
@@ -44,6 +46,7 @@ export interface FoundRelease extends TorznabSeedRequirements {
   publishedAt?: Date
   parsed: ParsedRelease
   match: TitleMatch
+  animeEpisode?: AnimeEpisodeProof
 }
 
 /**
