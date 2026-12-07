@@ -90,6 +90,7 @@ function setup(
     clockReady: boolean
     clockOffset: number
     seekOnly: boolean
+    webosMse?: boolean
     native?: PlayerSnapshot | null
     nativeSeekLimit?: number
   } = {
@@ -338,6 +339,65 @@ it('uses document and native visibility together and checks presence on the effe
   await vi.advanceTimersByTimeAsync(200)
   expect(el.play).toHaveBeenCalledTimes(2)
   expect(api.postWatchTogetherStatus).toHaveBeenCalledTimes(2)
+  controller.leave()
+})
+
+it('refreshes presence after an in-flight response when playback fails', async () => {
+  const { controller, snapshot } = setup(0, 0)
+  await controller.presence()
+  api.postWatchTogetherStatus.mockClear()
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  api.postWatchTogetherStatus
+    .mockImplementationOnce(async () => {
+      await pending
+      return { snapshot, pending: [] }
+    })
+    .mockResolvedValueOnce({
+      snapshot: { ...snapshot, stateVersion: 2, members: [] },
+      pending: [],
+    })
+
+  void controller.presence()
+  const stillActive = controller.confirmActive()
+  expect(api.postWatchTogetherStatus).toHaveBeenCalledTimes(1)
+  release()
+
+  await expect(stillActive).resolves.toBe(false)
+  expect(api.postWatchTogetherStatus).toHaveBeenCalledTimes(2)
+  expect(controller.ended.value).toBe(true)
+})
+
+it('keeps a small webOS playback lag and leads the moving clock on a larger correction', async () => {
+  const { controller, media, position, seeks, rate, snapshot, send } = setup(
+    100,
+    100,
+  )
+  media.seekOnly = true
+  media.webosMse = true
+  send({
+    ...snapshot,
+    stateVersion: 2,
+    members: snapshot.members.map(member => ({ ...member, status: 'ready' })),
+  })
+  let lag = 0
+  const progress = setInterval(() => {
+    position(100 + performance.now() / 1000 - lag)
+  }, 50)
+
+  await vi.advanceTimersByTimeAsync(1000)
+  lag = 0.5
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(seeks).toEqual([])
+
+  lag = 1.2
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(seeks).toHaveLength(1)
+  expect(seeks[0]).toBeGreaterThan(106.5)
+  expect(rate).not.toHaveBeenCalled()
+  clearInterval(progress)
   controller.leave()
 })
 

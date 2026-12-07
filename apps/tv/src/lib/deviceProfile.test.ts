@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deviceProfileOf } from './deviceProfile.ts'
+import { deviceProfileOf, webosRoomProfile } from './deviceProfile.ts'
 
 function supportOf(
   types: string[],
@@ -64,5 +64,28 @@ describe('deviceProfileOf', () => {
     expect(
       deviceProfileOf(supportOf(['application/vnd.apple.mpegurl'])).hls,
     ).toBe(true)
+  })
+})
+
+describe('webosRoomProfile', () => {
+  it('requests HLS with H.264 and AAC on a webOS device with MSE', () => {
+    expect(
+      webosRoomProfile(supportOf(CHROME, { webos: true, audioTracks: true })),
+    ).toEqual({
+      containers: [],
+      video: ['h264'],
+      audio: ['aac'],
+      audioTracks: false,
+      embeddedSubtitles: false,
+      hls: true,
+    })
+  })
+
+  it('requires MSE even if the device has built-in HLS', () => {
+    expect(
+      webosRoomProfile(
+        supportOf(['application/vnd.apple.mpegurl'], { webos: true }),
+      ).hls,
+    ).toBe(false)
   })
 })

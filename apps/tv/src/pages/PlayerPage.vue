@@ -291,21 +291,23 @@ const stageTitle = computed(
 const video = ref<HTMLVideoElement>()
 // Ошибка сети — повтор; разбор сегментов не удался — ошибка медиа
 const hls = useHls((kind, detail) => {
-  diagnosticError(
-    'hls',
-    undefined,
-    kind === 'network'
-      ? 'hls_network'
-      : kind === 'media'
-        ? 'hls_media'
-        : 'hls_other',
-    { ...diagnosticContext, session: playback.value?.sessionId },
-  )
-  if (kind === 'network')
-    recover('unknown')
-  else if (kind === 'media')
-    void onMediaFailure({ detail })
-  else failAt('unknown', { detail })
+  withActivePlayback(() => {
+    diagnosticError(
+      'hls',
+      undefined,
+      kind === 'network'
+        ? 'hls_network'
+        : kind === 'media'
+          ? 'hls_media'
+          : 'hls_other',
+      { ...diagnosticContext, session: playback.value?.sessionId },
+    )
+    if (kind === 'network')
+      recover('unknown')
+    else if (kind === 'media')
+      void onMediaFailure({ detail })
+    else failAt('unknown', { detail })
+  })
 })
 
 // starting — запрашиваем адрес, buffering — ждём первые кадры, playing —
@@ -318,6 +320,7 @@ const stalled = ref(false)
 const paused = ref(false)
 const restarting = ref(false)
 let leaving = false
+let roomPauseHandled = false
 const attachedSession = ref<string>()
 const roomClockReady = computed(() => {
   const current = playback.value
@@ -343,13 +346,15 @@ const room
         ) {
           return undefined
         }
+        const webosMse = isWebos()
         return {
           element,
           generation,
           sourceTime: hls.sourceTime,
           mediaTime: hls.mediaTime,
           clockReady: roomClockReady.value,
-          seekOnly: hasNativePlayer || isWebos(),
+          seekOnly: hasNativePlayer || webosMse,
+          webosMse,
           native: hasNativePlayer
             ? (nativePlaybackSnapshot(element) ?? null)
             : undefined,
@@ -361,6 +366,10 @@ const room
         player.captureCheckpoint('seek')
       },
       () => exit(true),
+      () => {
+        if (!leaving && !roomPauseHandled)
+          void save('pause')
+      },
     )
 const roomError = ref(false)
 const openingRoom = ref(false)
@@ -428,6 +437,18 @@ async function openRoom() {
 }
 
 if (room) {
+  watch(
+    () => room.snapshot.value.phase,
+    (phase) => {
+      if (phase !== 'paused') {
+        roomPauseHandled = false
+      }
+      else if (video.value?.paused) {
+        showRoomPause()
+      }
+    },
+    { flush: 'sync' },
+  )
   watch(room.ended, (closed) => {
     if (closed && !leaving)
       exit()
@@ -2005,6 +2026,11 @@ async function begin(from: number) {
 
   if (!el || !current?.streamUrl)
     return
+  // The webOS system player can acknowledge a seek while showing a keyframe.
+  if (room && isWebos() && current.mode !== 'hls') {
+    room.unavailable()
+    return
+  }
   attachedSession.value = undefined
   room?.mediaChanged()
   pendingSeek = undefined
@@ -2656,12 +2682,26 @@ function onWaiting() {
     stalled.value = true
 }
 
+function showRoomPause() {
+  if (
+    !room
+    || leaving
+    || roomPauseHandled
+    || room.snapshot.value.phase !== 'paused'
+    || room.isHidden()
+  ) {
+    return
+  }
+  roomPauseHandled = true
+  paused.value = true
+  osd.show()
+  void save('pause')
+}
+
 function onPause() {
   if (room) {
     paused.value = true
-    osd.show()
-    if (!leaving)
-      void save('pause')
+    showRoomPause()
     return
   }
   if (holding || player.viewingConflict?.value)
@@ -2764,33 +2804,46 @@ function onTimeUpdate() {
   }
 }
 
+function withActivePlayback(handle: () => void) {
+  if (leaving || restarting.value)
+    return
+  if (!room) {
+    handle()
+    return
+  }
+  const run = launch
+  // The server can close the media session before the room update arrives.
+  void room.confirmActive().then((active) => {
+    if (active && run === launch && !leaving && !restarting.value)
+      handle()
+  })
+}
+
 // Код 2 — сеть (движок упал, поток оборвался), остальное — ошибка медиа.
 // При перезапуске прежний поток обрывается намеренно
 function onError() {
-  if (restarting.value)
-    return
-
-  clearTimeout(metadataTimer)
-
   const error = video.value?.error
-  diagnosticError(
-    hasNativePlayer ? 'native' : 'media',
-    undefined,
-    error?.code === 1
-      ? 'media_aborted'
-      : error?.code === 2
-        ? 'media_network'
-        : error?.code === 3
-          ? 'media_decode'
-          : error?.code === 4
-            ? 'media_source'
-            : 'unknown',
-    { ...diagnosticContext, session: playback.value?.sessionId },
-  )
-
-  if (error?.code === 2)
-    recover('unknown')
-  else void onMediaFailure({ mediaError: error?.code, detail: error?.message })
+  withActivePlayback(() => {
+    clearTimeout(metadataTimer)
+    diagnosticError(
+      hasNativePlayer ? 'native' : 'media',
+      undefined,
+      error?.code === 1
+        ? 'media_aborted'
+        : error?.code === 2
+          ? 'media_network'
+          : error?.code === 3
+            ? 'media_decode'
+            : error?.code === 4
+              ? 'media_source'
+              : 'unknown',
+      { ...diagnosticContext, session: playback.value?.sessionId },
+    )
+    if (error?.code === 2)
+      recover('unknown')
+    else
+      void onMediaFailure({ mediaError: error?.code, detail: error?.message })
+  })
 }
 
 /** Плеер не разобрал данные: повтор или ошибка — по `mediaFailureAction` */

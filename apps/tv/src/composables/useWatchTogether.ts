@@ -19,6 +19,7 @@ interface RoomMedia {
   mediaTime: (time: number) => number
   clockReady: boolean
   seekOnly: boolean
+  webosMse?: boolean
   native?: PlayerSnapshot | null
   nativeSeekLimit?: number
 }
@@ -26,12 +27,15 @@ interface RoomMedia {
 const CLOCK_READY_MS = 15_000
 const PREPARATION_TOLERANCE_SEC = 0.28
 const NATIVE_FRAME_TOLERANCE_SEC = 1
+const WEBOS_CORRECTION_TOLERANCE_SEC = 0.75
+const WEBOS_DECODER_RESUME_MS = 350
 
 export function useWatchTogether(
   entry: RoomEntry,
   media: () => RoomMedia | undefined,
   onSeek: () => void,
   onUnavailable: () => void,
+  onBackground?: () => void,
 ) {
   const binding = entry.binding
   const snapshot = shallowRef(entry.snapshot)
@@ -60,7 +64,7 @@ export function useWatchTogether(
   let lostSince: number | undefined
   let clock: { rtt: number, offset: number } | undefined
   let clockRun = 0
-  let refreshing = false
+  let presenceRequest: Promise<void> | undefined
   let reportPending = false
   let catchingUp = false
   let hidden = false
@@ -249,10 +253,24 @@ export function useWatchTogether(
     retryTimer = setTimeout(connect, 750 + Math.random() * 500)
   }
 
-  async function presence() {
-    if (stopped || refreshing)
+  function presence() {
+    if (stopped)
       return
-    refreshing = true
+    presenceRequest ??= readPresence().finally(() => {
+      presenceRequest = undefined
+    })
+    return presenceRequest
+  }
+
+  async function confirmActive() {
+    // The pending response may describe the room before the media failure.
+    if (presenceRequest)
+      await presenceRequest
+    await presence()
+    return !stopped
+  }
+
+  async function readPresence() {
     try {
       const state = await api.watchTogether.postWatchTogetherStatus({
         binding,
@@ -284,9 +302,6 @@ export function useWatchTogether(
       ) {
         reconnect()
       }
-    }
-    finally {
-      refreshing = false
     }
   }
 
@@ -719,7 +734,12 @@ export function useWatchTogether(
       sampledPosition = undefined
     }
 
-    const threshold = input.seekOnly ? 0.45 : 0.35
+    // On webOS, restarting the decoder can cost more than a small stable drift.
+    const threshold = input.webosMse
+      ? WEBOS_CORRECTION_TOLERANCE_SEC
+      : input.seekOnly
+        ? 0.45
+        : 0.35
     if (Math.abs(error) < threshold) {
       largeSamples = 0
       correctionFailures = 0
@@ -742,7 +762,10 @@ export function useWatchTogether(
       lastCorrectionAt = now
       largeSamples = 0
       rateUntil = 0
-      seek(input, target)
+      const lead = input.webosMse
+        ? Math.min(1, (seekLatencyMs + WEBOS_DECODER_RESUME_MS) / 1000)
+        : 0
+      seek(input, Math.min(current.durationSec, target + lead))
       if (++correctionFailures >= 2) {
         correctionFailures = 0
         prepared = false
@@ -762,6 +785,8 @@ export function useWatchTogether(
       return
 
     hidden = nextHidden
+    if (hidden)
+      onBackground?.()
     visibilityEpoch++
     clockRun++
     clock = undefined
@@ -806,11 +831,13 @@ export function useWatchTogether(
     ended,
     start,
     visibilityChanged,
+    isHidden,
     mediaChanged,
     unavailable,
     leave,
     command,
     presence,
+    confirmActive,
     enablePlayback,
     observedPosition: () => observed,
     canCheckpoint: () => {
