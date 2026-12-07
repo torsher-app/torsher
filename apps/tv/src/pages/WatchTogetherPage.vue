@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
               v-focusable
               type="submit"
               primary
-              :disabled="code.length !== CODE_LENGTH"
+              :aria-disabled="code.length !== CODE_LENGTH || undefined"
               :label="t('watchTogether.join')"
               class="join-room__submit"
             />
@@ -326,7 +326,10 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
+}
+
+.join-room__form > * + * {
+  margin-top: var(--space-4);
 }
 
 .join-room__label {
@@ -337,12 +340,18 @@ onBeforeUnmount(() => {
 .join-room__cells {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 28);
 }
 
 .join-room__group {
   display: flex;
-  gap: calc(var(--u) * 12);
+}
+
+.join-room__group + .join-room__group {
+  margin-left: calc(var(--u) * 28);
+}
+
+.join-room__cell + .join-room__cell {
+  margin-left: calc(var(--u) * 12);
 }
 
 .join-room__cell {
@@ -398,12 +407,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
   padding: var(--space-5) 0;
 }
 
 .join-room__status {
-  margin: 0;
+  margin: var(--space-3) 0 0;
   font-size: var(--font-size-m);
   font-weight: 500;
 }
@@ -419,7 +427,7 @@ onBeforeUnmount(() => {
   width: 100%;
 }
 
-.join-room__submit:disabled {
+.join-room__submit[aria-disabled='true']:not(:focus) {
   opacity: 0.4;
 }
 </style>

@@ -70,7 +70,13 @@ async function waitForRestart() {
   }
 }
 
+/** Настройки с поверхности обновляются явно и не глотают ошибку */
+async function refresh() {
+  settings.value = await api.settings.getTorrentSettings()
+  state.value = 'ready'
+}
+
 /** Настройки торрент-движка: скорость, очередь, раздача, сеть */
 export function useTorrentSettings() {
-  return { settings, state, load, save, restart }
+  return { settings, state, load, refresh, save, restart }
 }

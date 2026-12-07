@@ -218,6 +218,8 @@ describe('backAction', () => {
       '/series',
       '/search',
       '/mine',
+      '/guest/requests',
+      '/guest/devices',
       '/settings',
       '/about',
     ]) {

@@ -134,6 +134,12 @@ function keepFocus() {
 function focusContent() {
   if (!props.active || !visible.value)
     return
+  if (confirming.value) {
+    returningTitle = undefined
+    focusPending = false
+    focus.activate('pin-keys')
+    return
+  }
   const returning
     = returningTitle
       && [
@@ -296,6 +302,21 @@ function load() {
   const controller = new AbortController()
   request = controller
   void readList(controller, context, id)
+  if (focusPending) {
+    void nextTick(() => {
+      if (
+        focusPending
+        && props.active
+        && visible.value
+        && !result.value
+        && !failed.value
+        && !confirming.value
+        && !focus.current()
+      ) {
+        focus.activate(CONTENT)
+      }
+    })
+  }
 }
 
 function cancelPermission() {
@@ -344,6 +365,19 @@ async function revoke() {
     return
   clearList()
   focusPending = true
+  void nextTick(() => {
+    if (
+      focusPending
+      && props.active
+      && visible.value
+      && !result.value
+      && !failed.value
+      && !confirming.value
+      && !focus.current()
+    ) {
+      focus.activate(CONTENT)
+    }
+  })
   const controller = new AbortController()
   permission = controller
   changingPermission.value = true
@@ -388,21 +422,28 @@ function open(id: string) {
   void router.push(`/title/${id}`)
 }
 
+function ownsFocus() {
+  const current = focus.current()
+  return (
+    !!root.value?.contains(current ?? null)
+    || ((focusPending || changingPermission.value) && !current)
+  )
+}
+
+function returnToSections() {
+  focusPending = false
+  emit('returnSections')
+}
+
 const stopKey = focus.onKey((action) => {
-  if (
-    action.type !== 'back'
-    || !props.active
-    || !root.value?.contains(focus.current() ?? null)
-  ) {
+  if (action.type !== 'back' || !props.active || !ownsFocus())
     return false
-  }
   if (picking.value && partnerId.value) {
     picking.value = false
     focusPending = true
   }
   else {
-    focusPending = false
-    emit('returnSections')
+    returnToSections()
   }
   return true
 })
@@ -449,7 +490,7 @@ onBeforeUnmount(() => {
   clearList()
 })
 
-defineExpose({ focusContent })
+defineExpose({ focusContent, pinActive: confirming })
 </script>
 
 <template>
@@ -458,8 +499,9 @@ defineExpose({ focusContent })
       class="shared-watchlist__header"
       :title="t('mine.sharedWatchlist.title')"
     >
-      <template v-if="partner && !confirming" #actions>
+      <template v-if="partner" #actions>
         <FocusSection
+          v-if="!confirming"
           :name="ACTIONS"
           class="shared-watchlist__actions"
           :edges="{ left: 'mine-sections', down: CONTENT }"
@@ -480,31 +522,38 @@ defineExpose({ focusContent })
             v-if="result?.canRevoke"
             v-focusable
             chip
+            :aria-disabled="changingPermission || undefined"
             :label="t('mine.sharedWatchlist.revoke')"
             @click="revoke"
           />
         </FocusSection>
+        <div v-else class="shared-watchlist__actions">
+          <span class="shared-watchlist__partner">{{ partner.name }}</span>
+        </div>
       </template>
 
       <template #content>
         <div
           ref="viewport"
           class="shared-watchlist__content"
+          :class="{ 'shared-watchlist__content--pin': confirming }"
           @scroll.passive="offset = viewport?.scrollTop ?? 0"
         >
+          <PinPad
+            v-if="confirming && session.profile"
+            :profile="session.profile"
+            :verify="verify"
+            compact
+            :edges="{ left: 'mine-sections' }"
+            @cancel="exitPin"
+            @done="finishPin"
+          />
           <FocusSection
+            v-else
             :name="CONTENT"
-            :edges="confirming ? {} : { left: 'mine-sections', up: ACTIONS }"
+            :edges="{ left: 'mine-sections', up: ACTIONS }"
           >
-            <PinPad
-              v-if="confirming && session.profile"
-              :profile="session.profile"
-              :verify="verify"
-              @cancel="exitPin"
-              @done="finishPin"
-            />
-
-            <template v-else-if="!partner">
+            <template v-if="!partner">
               <h3>{{ t("mine.sharedWatchlist.chooseProfile") }}</h3>
               <div class="shared-watchlist__choices">
                 <ActionButton
@@ -526,7 +575,7 @@ defineExpose({ focusContent })
               <ActionButton
                 v-focusable
                 :label="t('common.back')"
-                @click="emit('returnSections')"
+                @click="returnToSections"
               />
             </div>
 
@@ -558,7 +607,7 @@ defineExpose({ focusContent })
                 v-else
                 v-focusable
                 :label="t('common.back')"
-                @click="emit('returnSections')"
+                @click="returnToSections"
               />
             </template>
 
@@ -567,7 +616,7 @@ defineExpose({ focusContent })
               <ActionButton
                 v-focusable
                 :label="t('common.back')"
-                @click="emit('returnSections')"
+                @click="returnToSections"
               />
             </template>
 
@@ -616,18 +665,37 @@ defineExpose({ focusContent })
   margin-left: var(--space-2);
 }
 
+.shared-watchlist__actions :deep(.chip) {
+  margin-right: 0;
+}
+
+.shared-watchlist__actions :deep(.action-button--valued) {
+  height: auto;
+  min-height: calc(var(--u) * 64);
+  padding: calc(var(--u) * 8) calc(var(--u) * 26);
+  border-radius: calc(var(--u) * 40);
+}
+
+.shared-watchlist__actions :deep(.action-button__text) {
+  line-height: 1.15;
+}
+
 .shared-watchlist__partner {
   max-width: calc(var(--action-max-width) - var(--space-6) * 2);
 }
 
 span.shared-watchlist__partner {
   max-width: calc(var(--action-max-width) - var(--space-6));
+  color: var(--color-text-muted);
   overflow-wrap: break-word;
 }
 
 .shared-watchlist__choices {
   flex-wrap: wrap;
-  gap: var(--space-2);
+}
+
+.shared-watchlist__choices :deep(.action) {
+  margin-bottom: var(--space-2);
 }
 
 .shared-watchlist__content {
@@ -638,6 +706,10 @@ span.shared-watchlist__partner {
   left: calc(var(--focus-ring-gap) * -1);
   overflow-y: auto;
   padding: var(--focus-ring-gap) 0 calc(var(--u) * 160) var(--focus-ring-gap);
+}
+
+.shared-watchlist__content--pin {
+  padding-bottom: var(--safe-y);
 }
 
 .shared-watchlist__content p {

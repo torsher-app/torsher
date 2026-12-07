@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { TorrentSettings } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
 import * as z from 'zod'
-import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import LoadingButton from '~/components/LoadingButton.vue'
@@ -14,25 +15,44 @@ import TorrentRestartBadge from './TorrentRestartBadge.vue'
 
 const props = defineProps<{ settings: TorrentSettings }>()
 const { t } = useI18n()
-const { load, save } = useTorrentSettings()
+const { refresh, save } = useTorrentSettings()
+const refreshing = ref(false)
 const key = 'panel.settings.torrent.binding'
 const current = computed(() => props.settings.networkBinding)
 const env = computed(() => props.settings.bindInterfaceEnv)
 const interfaces = computed(
   () => current.value?.interfaces.filter(item => !item.loopback) ?? [],
 )
+const isOffline = computed(
+  () =>
+    !!current.value
+    && current.value.status !== 'bound'
+    && current.value.status !== 'unbound',
+)
+const isUnavailable = computed(
+  () => !current.value && !!props.settings.values.bindInterface,
+)
 const description = computed(() => {
   if (current.value?.status === 'bound') {
     return t(`${key}.bound`, { interface: current.value.bindInterface })
   }
-  if (current.value && current.value.status !== 'unbound') {
-    return t(`${key}.offline`)
-  }
-  if (!current.value && props.settings.values.bindInterface) {
-    return t('panel.overview.attention.engine_bind_unavailable')
-  }
   return t(`${key}.any`)
 })
+
+async function onRefresh() {
+  if (refreshing.value)
+    return
+  refreshing.value = true
+  try {
+    await refresh()
+  }
+  catch {
+    // Ошибку показывает глобальный обработчик API-клиента
+  }
+  finally {
+    refreshing.value = false
+  }
+}
 
 const fieldError = () => t('panel.notifications.validation.invalid')
 const { handleSubmit, defineField, errors, isSubmitting, meta, resetForm }
@@ -76,6 +96,16 @@ const onSubmit = handleSubmit(async ({ bindInterface }) => {
       <template #badge>
         <TorrentRestartBadge v-if="!env" />
       </template>
+      <Alert v-if="isOffline || isUnavailable" variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription>
+          {{
+            isOffline
+              ? t(`${key}.offline`)
+              : t("panel.overview.attention.engine_bind_unavailable")
+          }}
+        </AlertDescription>
+      </Alert>
       <div class="grid gap-2">
         <Label for="torrent-interface" class="sr-only">{{
           t(`${key}.title`)
@@ -126,15 +156,22 @@ const onSubmit = handleSubmit(async ({ bindInterface }) => {
       </div>
       <template #action>
         <div class="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" @click="load">
+          <LoadingButton
+            type="button"
+            variant="outline"
+            size="sm"
+            :loading="refreshing"
+            :disabled="isSubmitting"
+            @click="onRefresh"
+          >
             {{ t("sources.refresh") }}
-          </Button>
+          </LoadingButton>
           <LoadingButton
             v-if="!env"
             type="submit"
             size="sm"
             :loading="isSubmitting"
-            :disabled="!meta.dirty"
+            :disabled="!meta.dirty || refreshing"
           >
             {{ t("panel.common.save") }}
           </LoadingButton>

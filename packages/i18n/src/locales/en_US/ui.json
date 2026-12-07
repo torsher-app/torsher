@@ -60,7 +60,8 @@
     "manualImport": "Manual import required",
     "requestLimit": "Request limit reached",
     "newRequest": "New media request",
-    "requestDownload": "Request download"
+    "requestDownload": "Request download",
+    "actions": "Actions for {name}"
   },
   "addons": {
     "title": "HTTP add-ons",
@@ -4038,7 +4039,8 @@
           "noGroup": "Release title has no release group, such as [Group]",
           "invalidNumbering": "Needs a single-episode release with an absolute number, without SxxEyy or ranges",
           "outOfOrder": "This number is missing from the selected TMDB order"
-        }
+        },
+        "loadError": "Couldn't load episode numbering options"
       },
       "rules": {
         "title": "Rules",
@@ -4743,6 +4745,8 @@
     "postProcessing": "Post-processing",
     "importing": "Importing to the library",
     "checkFailed": "Could not verify the connection",
+    "loadError": "Couldn't load SABnzbd settings",
+    "actionFailed": "Couldn't update the Usenet job",
     "pathUnreadable": "The folder is not readable",
     "reconcile": "Reconcile job",
     "release": "Allow another attempt",

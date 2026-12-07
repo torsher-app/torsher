@@ -11,7 +11,7 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../api.ts'
-import { useFocus } from '../../focus/index.ts'
+import { NATIVE_WHEEL_ATTRIBUTE, useFocus } from '../../focus/index.ts'
 import { formatCode } from '../../lib/pairing.ts'
 import { inviteUrl, watchTogetherInvitation } from '../../lib/watchTogether.ts'
 import { platform } from '../../platform/index.ts'
@@ -132,11 +132,10 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 
 <template>
   <PlayerPanel :title="t('watchTogether.watch')" @close="emit('close')">
-    <div ref="controls" class="room">
+    <div ref="controls" class="room" :[NATIVE_WHEEL_ATTRIBUTE]="true">
       <FocusSection
         name="watch-together-controls"
         autofocus
-        manual-scroll
         class="room__section"
       >
         <template v-if="host">
@@ -151,7 +150,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
             <ActionButton
               v-focusable
               :icon="copied ? 'check' : undefined"
-              :disabled="!link"
+              :aria-disabled="!link || undefined"
               :label="t('watchTogether.copy')"
               @click="copy"
             />
@@ -172,9 +171,9 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
               <input
                 v-model="address"
                 v-focusable
-                class="room__input"
+                class="field room__field"
                 type="url"
-                :aria-invalid="!link"
+                :aria-invalid="!link || undefined"
                 @input="copying = false"
               >
             </label>
@@ -182,7 +181,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
               v-if="copying && link"
               ref="linkInput"
               v-focusable
-              class="room__input room__input--copy"
+              class="field room__field room__field--copy"
               readonly
               :value="link"
               :aria-label="t('watchTogether.copy')"
@@ -230,6 +229,8 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
             <ActionButton
               v-if="host && member.role === 'participant'"
               v-focusable
+              icon-only
+              icon="close"
               class="room__kick"
               :label="t('watchTogether.remove')"
               @click="kick(member.memberId)"
@@ -285,10 +286,17 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
   overflow-y: auto;
 }
 
+.room::-webkit-scrollbar {
+  display: none;
+}
+
 .room__section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+}
+
+.room__section > * + * {
+  margin-top: var(--space-3);
 }
 
 .room__code-card {
@@ -319,48 +327,52 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 .room__address {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 }
 
 .room__field-label {
+  margin-bottom: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--font-size-s);
 }
 
-.room__input {
+.room__field {
   width: 100%;
   padding: var(--space-2) var(--space-3);
-  border: calc(var(--u) * 2) solid var(--color-line);
-  border-radius: var(--radius-s);
+  border-radius: var(--radius-m);
   background: var(--color-glass);
-  color: var(--color-text);
-  font: inherit;
   font-size: var(--font-size-s);
 }
 
-.room__input:focus {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+.room__field[aria-invalid='true'] {
+  box-shadow: 0 0 0 calc(var(--u) * 2) var(--color-bad);
+}
+
+.room__field[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--color-focus);
 }
 
 .room__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.room__list > * + * {
+  margin-top: var(--space-2);
+}
+
 .room__request {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius-m);
   background: var(--color-surface-raised);
 }
 
 .room__request-name {
+  margin-bottom: var(--space-2);
   font-weight: 600;
 }
 
@@ -368,7 +380,6 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-m);
   background: var(--color-surface-raised);
@@ -377,7 +388,6 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 .room__member-info {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -391,6 +401,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
   flex-shrink: 0;
   width: calc(var(--u) * 14);
   height: calc(var(--u) * 14);
+  margin-right: var(--space-2);
   border-radius: 50%;
   background: var(--color-text-muted);
 }
@@ -411,10 +422,13 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 
 .room__kick {
   flex-shrink: 0;
+  justify-content: center;
+  width: calc(var(--u) * 64);
   height: calc(var(--u) * 64);
+  margin-left: var(--space-3);
   margin-right: 0;
-  padding: 0 calc(var(--u) * 20);
-  font-size: var(--font-size-s);
+  padding: 0;
+  font-size: calc(var(--u) * 28);
 }
 
 .room__error {
@@ -426,7 +440,10 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 .room__footer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.room__footer > * + * {
   margin-top: var(--space-2);
 }
 </style>

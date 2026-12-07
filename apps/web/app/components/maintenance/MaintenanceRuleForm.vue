@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { MaintenanceRuleOptionsInput } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -199,6 +200,7 @@ watch(() => props.titleId, reload, { immediate: true })
       </p>
     </details>
     <Alert v-if="error" variant="destructive">
+      <CircleAlertIcon />
       <AlertDescription>
         {{ t(`panel.maintenance.${error}`) }}
         <details v-if="detail">
@@ -232,9 +234,14 @@ watch(() => props.titleId, reload, { immediate: true })
           )
         }}
       </p>
-      <p v-if="config.rule.rosterChanged" role="alert">
-        {{ t("panel.maintenance.rosterChanged") }}
-      </p>
+      <Alert v-if="config.rule.rosterChanged" variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription>
+          {{
+            t("panel.maintenance.rosterChanged")
+          }}
+        </AlertDescription>
+      </Alert>
       <div class="flex items-center justify-between gap-3">
         <Label :for="`maintenance-enabled-${titleId}`">{{
           t(
@@ -431,6 +438,7 @@ watch(() => props.titleId, reload, { immediate: true })
               }}
             </p>
           </AlertDialogHeader><Alert v-if="error" variant="destructive">
+            <CircleAlertIcon />
             <AlertDescription>
               {{ t(`panel.maintenance.${error}`) }}
             </AlertDescription>

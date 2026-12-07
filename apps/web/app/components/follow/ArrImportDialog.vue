@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getErrorBody } from '@torsher/api-client'
+import { CircleAlertIcon, InfoIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -29,6 +30,7 @@ import LoadingButton from '~/components/LoadingButton.vue'
 import SecretInput from '~/components/SecretInput.vue'
 import { dialogSheetClass } from '~/lib/dialog'
 import { httpUrlSchema } from '~/lib/sourceForms'
+import { cn } from '~/lib/utils'
 import { api } from '~/services/api'
 
 const emit = defineEmits<{ applied: [] }>()
@@ -303,7 +305,7 @@ const onSubmit = handleSubmit(async (values) => {
   errorKind.value = undefined
 
   try {
-    const request = withErrorMode('silent', () =>
+    const job = await withErrorMode('silent', () =>
       api.transfer.postArrPreview({
         connectionId,
         approveLan: approved.value,
@@ -311,22 +313,19 @@ const onSubmit = handleSubmit(async (values) => {
         profileId: values.profileId,
         language,
       }))
-    setFieldValue('apiKey', '', false)
-    const job = await request
 
     if (current !== revision) {
       discard(job.id)
       return
     }
 
+    setFieldValue('apiKey', '', false)
     previewId.value = job.id
     void loadPreview(job.id, current)
   }
   catch (error) {
     const problem = await readError(error)
     if (current === revision) {
-      connection.value = undefined
-      approved.value = false
       errorKind.value = problem
     }
   }
@@ -389,8 +388,12 @@ function retry() {
       <slot />
     </DialogTrigger>
     <DialogContent
-      class="sm:max-w-xl"
-      :class="[dialogSheetClass]"
+      :class="
+        cn(
+          [dialogSheetClass, 'sm:max-w-xl'],
+          'grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
+        )
+      "
       :show-close-button="busy !== 'applying'"
       @escape-key-down="busy === 'applying' && $event.preventDefault()"
       @interact-outside="busy === 'applying' && $event.preventDefault()"
@@ -402,254 +405,262 @@ function retry() {
         </DialogDescription>
       </DialogHeader>
 
-      <form
-        v-if="!previewId"
-        :id="`${dialogId}-form`"
-        class="grid gap-4"
-        novalidate
-        @submit.prevent="onSubmit"
+      <div
+        class="-m-1 grid min-h-0 min-w-0 content-start gap-4 overflow-y-auto p-1"
       >
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div class="grid gap-2">
-            <Label :for="`${dialogId}-kind`">{{ t(`${base}.source`) }}</Label>
-            <Select v-model="kind" :disabled="!!busy">
-              <SelectTrigger :id="`${dialogId}-kind`" class="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="sonarr">
-                  Sonarr
-                </SelectItem>
-                <SelectItem value="radarr">
-                  Radarr
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div class="grid gap-2">
-            <Label :for="`${dialogId}-profile`">{{
-              t(`${base}.profile`)
-            }}</Label>
-            <Select
-              v-model="profileId"
-              :disabled="!!busy || !eligibleProfiles.length"
-            >
-              <SelectTrigger
-                :id="`${dialogId}-profile`"
-                class="w-full"
-                :aria-invalid="!!errors.profileId"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem
-                  v-for="profile in eligibleProfiles"
-                  :key="profile.id"
-                  :value="profile.id"
-                >
-                  {{ profile.name }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <p
-              v-if="
-                errors.profileId
-                  || (profilesState === 'ready' && !eligibleProfiles.length)
-              "
-              class="text-sm text-destructive"
-            >
-              {{ errors.profileId || t(`${base}.error.profile`) }}
-            </p>
-            <Button
-              v-if="profilesState === 'error'"
-              variant="outline"
-              type="button"
-              @click="loadProfiles"
-            >
-              {{ t("panel.common.retry") }}
-            </Button>
-          </div>
-        </div>
-
-        <div class="grid gap-2">
-          <Label :for="`${dialogId}-url`">{{
-            t("panel.sources.importDialog.url")
-          }}</Label>
-          <Input
-            :id="`${dialogId}-url`"
-            v-model="url"
-            v-bind="urlProps"
-            type="url"
-            :placeholder="
-              kind === 'radarr' ? 'http://radarr:7878' : 'http://sonarr:8989'
-            "
-            :aria-invalid="!!errors.url"
-            :aria-describedby="errors.url ? `${dialogId}-url-error` : undefined"
-            :disabled="!!busy"
-          />
-          <p
-            v-if="errors.url"
-            :id="`${dialogId}-url-error`"
-            class="text-sm text-destructive"
-          >
-            {{ errors.url }}
-          </p>
-        </div>
-
-        <Alert v-if="connection?.addresses.length && !approved">
-          <AlertDescription class="grid gap-3">
-            <p class="break-all">
-              {{
-                t(`${base}.lanHint`, {
-                  origin: connection.origin,
-                  addresses: connection.addresses.join(", "),
-                })
-              }}
-            </p>
-            <Button
-              class="justify-self-start"
-              variant="outline"
-              type="button"
-              @click="approved = true"
-            >
-              {{ t(`${base}.allowConnection`) }}
-            </Button>
-          </AlertDescription>
-        </Alert>
-
-        <div v-if="readyForKey" class="grid gap-2">
-          <Label :for="`${dialogId}-key`">{{
-            t("panel.sources.importDialog.apiKey")
-          }}</Label>
-          <SecretInput
-            :id="`${dialogId}-key`"
-            v-model="apiKey"
-            v-bind="apiKeyProps"
-            autocomplete="off"
-            :show-label="t('panel.common.showKey')"
-            :hide-label="t('panel.common.hideKey')"
-            :aria-invalid="!!errors.apiKey"
-            :disabled="!!busy"
-          />
-          <p v-if="errors.apiKey" class="text-sm text-destructive">
-            {{ errors.apiKey }}
-          </p>
-        </div>
-      </form>
-
-      <p
-        v-else-if="loadingPreview"
-        class="text-sm text-muted-foreground"
-        role="status"
-      >
-        {{
-          preview?.total
-            ? t(`${base}.progress`, {
-              checked: preview.checked,
-              total: preview.total,
-            })
-            : t(`${base}.prepare`)
-        }}
-      </p>
-
-      <template v-if="preview?.state === 'ready'">
-        <div v-if="!result" class="grid gap-2">
-          <p class="text-sm font-medium">
-            {{ kind === "sonarr" ? "Sonarr" : "Radarr" }} ·
-            {{ t(kind === "sonarr" ? "title.series" : "title.movie") }}
-          </p>
-          <p v-if="kind === 'sonarr'" class="text-sm text-muted-foreground">
-            {{ t(`${base}.seriesHint`) }}
-          </p>
-          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p class="mr-auto text-sm font-medium" aria-live="polite">
-              {{ selectedLabel }}
-            </p>
-            <Button
-              v-if="preview.rows.some((row) => row.selectable)"
-              size="sm"
-              variant="ghost"
-              :disabled="!!submitted"
-              @click="selectAll"
-            >
-              {{ t(`${base}.selectAll`) }}
-            </Button>
-            <Button
-              v-if="selected.length"
-              size="sm"
-              variant="ghost"
-              :disabled="!!submitted"
-              @click="selected = []"
-            >
-              {{ t(`${base}.clear`) }}
-            </Button>
-          </div>
-        </div>
-        <ul
-          v-if="rows?.length"
-          class="max-h-[42dvh] min-w-0 divide-y overflow-y-auto rounded-md border"
+        <form
+          v-if="!previewId"
+          :id="`${dialogId}-form`"
+          class="grid gap-4"
+          novalidate
+          @submit.prevent="onSubmit"
         >
-          <li
-            v-for="row in rows"
-            :key="row.id"
-            class="flex min-w-0 items-start gap-3 px-3 py-2.5"
-          >
-            <Checkbox
-              v-if="row.selectable && !result"
-              :id="`${dialogId}-row-${row.id}`"
-              class="mt-0.5 shrink-0"
-              :model-value="selectedIds.has(row.id)"
-              :disabled="!!submitted"
-              @update:model-value="setSelected(row.id, $event)"
-            />
-            <div class="min-w-0">
-              <Label
-                v-if="row.selectable && !result"
-                :for="`${dialogId}-row-${row.id}`"
-                class="block break-words"
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-2">
+              <Label :for="`${dialogId}-kind`">{{ t(`${base}.source`) }}</Label>
+              <Select v-model="kind" :disabled="!!busy">
+                <SelectTrigger :id="`${dialogId}-kind`" class="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sonarr">
+                    Sonarr
+                  </SelectItem>
+                  <SelectItem value="radarr">
+                    Radarr
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div class="grid gap-2">
+              <Label :for="`${dialogId}-profile`">{{
+                t(`${base}.profile`)
+              }}</Label>
+              <Select
+                v-model="profileId"
+                :disabled="!!busy || !eligibleProfiles.length"
               >
-                {{ row.sourceTitle || row.title
-                }}{{ row.year ? ` (${row.year})` : "" }}
-              </Label>
-              <p
-                v-else-if="row.sourceTitle || row.title"
-                class="text-sm font-medium break-words"
-              >
-                {{ row.sourceTitle || row.title
-                }}{{ row.year ? ` (${row.year})` : "" }}
-              </p>
+                <SelectTrigger
+                  :id="`${dialogId}-profile`"
+                  class="w-full"
+                  :aria-invalid="!!errors.profileId"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="profile in eligibleProfiles"
+                    :key="profile.id"
+                    :value="profile.id"
+                  >
+                    {{ profile.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               <p
                 v-if="
-                  row.title && row.sourceTitle && row.title !== row.sourceTitle
+                  errors.profileId
+                    || (profilesState === 'ready' && !eligibleProfiles.length)
                 "
-                class="text-sm break-words"
+                class="text-sm text-destructive"
               >
-                {{ row.title }}
+                {{ errors.profileId || t(`${base}.error.profile`) }}
               </p>
-              <p v-if="result" class="text-xs text-muted-foreground">
-                {{ t(`${base}.reason.${resultById.get(row.id)?.reason}`) }}
-              </p>
-              <p
-                v-else-if="row.sourceStatus || row.reasons.length"
-                class="text-xs text-muted-foreground"
+              <Button
+                v-if="profilesState === 'error'"
+                variant="outline"
+                type="button"
+                @click="loadProfiles"
               >
-                {{ rowNotes(row) }}
-              </p>
+                {{ t("panel.common.retry") }}
+              </Button>
             </div>
-          </li>
-        </ul>
-        <p v-else class="text-sm text-muted-foreground">
-          {{ t(`${base}.empty`) }}
-        </p>
-      </template>
+          </div>
 
-      <Alert v-if="errorKind" variant="destructive">
-        <AlertDescription>
+          <div class="grid gap-2">
+            <Label :for="`${dialogId}-url`">{{
+              t("panel.sources.importDialog.url")
+            }}</Label>
+            <Input
+              :id="`${dialogId}-url`"
+              v-model="url"
+              v-bind="urlProps"
+              type="url"
+              :placeholder="
+                kind === 'radarr' ? 'http://radarr:7878' : 'http://sonarr:8989'
+              "
+              :aria-invalid="!!errors.url"
+              :aria-describedby="
+                errors.url ? `${dialogId}-url-error` : undefined
+              "
+              :disabled="!!busy"
+            />
+            <p
+              v-if="errors.url"
+              :id="`${dialogId}-url-error`"
+              class="text-sm text-destructive"
+            >
+              {{ errors.url }}
+            </p>
+          </div>
+
+          <Alert
+            v-if="connection?.addresses.length && !approved"
+            variant="info"
+          >
+            <InfoIcon />
+            <AlertDescription class="grid gap-3">
+              <p class="break-all">
+                {{
+                  t(`${base}.lanHint`, {
+                    origin: connection.origin,
+                    addresses: connection.addresses.join(", "),
+                  })
+                }}
+              </p>
+              <Button
+                class="justify-self-start"
+                variant="outline"
+                type="button"
+                @click="approved = true"
+              >
+                {{ t(`${base}.allowConnection`) }}
+              </Button>
+            </AlertDescription>
+          </Alert>
+
+          <div v-if="readyForKey" class="grid gap-2">
+            <Label :for="`${dialogId}-key`">{{
+              t("panel.sources.importDialog.apiKey")
+            }}</Label>
+            <SecretInput
+              :id="`${dialogId}-key`"
+              v-model="apiKey"
+              v-bind="apiKeyProps"
+              autocomplete="off"
+              :show-label="t('panel.common.showKey')"
+              :hide-label="t('panel.common.hideKey')"
+              :aria-invalid="!!errors.apiKey"
+              :disabled="!!busy"
+            />
+            <p v-if="errors.apiKey" class="text-sm text-destructive">
+              {{ errors.apiKey }}
+            </p>
+          </div>
+        </form>
+
+        <p
+          v-else-if="loadingPreview"
+          class="text-sm text-muted-foreground"
+          role="status"
+        >
           {{
-            t(`${base}.error.${errorKind}`)
+            preview?.total
+              ? t(`${base}.progress`, {
+                checked: preview.checked,
+                total: preview.total,
+              })
+              : t(`${base}.prepare`)
           }}
-        </AlertDescription>
-      </Alert>
+        </p>
+
+        <template v-if="preview?.state === 'ready'">
+          <div v-if="!result" class="grid gap-2">
+            <p class="text-sm font-medium">
+              {{ kind === "sonarr" ? "Sonarr" : "Radarr" }} ·
+              {{ t(kind === "sonarr" ? "title.series" : "title.movie") }}
+            </p>
+            <p v-if="kind === 'sonarr'" class="text-sm text-muted-foreground">
+              {{ t(`${base}.seriesHint`) }}
+            </p>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p class="mr-auto text-sm font-medium" aria-live="polite">
+                {{ selectedLabel }}
+              </p>
+              <Button
+                v-if="preview.rows.some((row) => row.selectable)"
+                size="sm"
+                variant="ghost"
+                :disabled="!!submitted"
+                @click="selectAll"
+              >
+                {{ t(`${base}.selectAll`) }}
+              </Button>
+              <Button
+                v-if="selected.length"
+                size="sm"
+                variant="ghost"
+                :disabled="!!submitted"
+                @click="selected = []"
+              >
+                {{ t(`${base}.clear`) }}
+              </Button>
+            </div>
+          </div>
+          <ul v-if="rows?.length" class="min-w-0 divide-y rounded-md border">
+            <li
+              v-for="row in rows"
+              :key="row.id"
+              class="flex min-w-0 items-start gap-3 px-3 py-2.5"
+            >
+              <Checkbox
+                v-if="row.selectable && !result"
+                :id="`${dialogId}-row-${row.id}`"
+                class="mt-0.5 shrink-0"
+                :model-value="selectedIds.has(row.id)"
+                :disabled="!!submitted"
+                @update:model-value="setSelected(row.id, $event)"
+              />
+              <div class="min-w-0">
+                <Label
+                  v-if="row.selectable && !result"
+                  :for="`${dialogId}-row-${row.id}`"
+                  class="block break-words"
+                >
+                  {{ row.sourceTitle || row.title
+                  }}{{ row.year ? ` (${row.year})` : "" }}
+                </Label>
+                <p
+                  v-else-if="row.sourceTitle || row.title"
+                  class="text-sm font-medium break-words"
+                >
+                  {{ row.sourceTitle || row.title
+                  }}{{ row.year ? ` (${row.year})` : "" }}
+                </p>
+                <p
+                  v-if="
+                    row.title
+                      && row.sourceTitle
+                      && row.title !== row.sourceTitle
+                  "
+                  class="text-sm break-words"
+                >
+                  {{ row.title }}
+                </p>
+                <p v-if="result" class="text-xs text-muted-foreground">
+                  {{ t(`${base}.reason.${resultById.get(row.id)?.reason}`) }}
+                </p>
+                <p
+                  v-else-if="row.sourceStatus || row.reasons.length"
+                  class="text-xs text-muted-foreground"
+                >
+                  {{ rowNotes(row) }}
+                </p>
+              </div>
+            </li>
+          </ul>
+          <p v-else class="text-sm text-muted-foreground">
+            {{ t(`${base}.empty`) }}
+          </p>
+        </template>
+
+        <Alert v-if="errorKind" variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription>
+            {{ t(`${base}.error.${errorKind}`) }}
+          </AlertDescription>
+        </Alert>
+      </div>
 
       <DialogFooter>
         <Button

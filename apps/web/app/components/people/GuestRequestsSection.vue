@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { GuestRequest } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import ListGroup from '~/components/ListGroup.vue'
+import LoadingButton from '~/components/LoadingButton.vue'
 import { api } from '~/services/api'
 
 const { t } = useI18n()
@@ -10,7 +13,10 @@ const { tvUrl } = useRuntimeConfig().public
 const requests = shallowRef<GuestRequest[]>([])
 const failure = ref(false)
 const loading = ref(false)
-const submitting = ref(false)
+const activeAction = ref<{ id: string, action: 'decline' | 'observe' } | null>(
+  null,
+)
+const submitting = computed(() => activeAction.value !== null)
 const states = {
   pending: 'guest.pending',
   approved: 'guest.inProgress',
@@ -50,7 +56,7 @@ async function load() {
 async function decide(id: string, action: 'decline' | 'observe') {
   if (submitting.value)
     return
-  submitting.value = true
+  activeAction.value = { id, action }
   try {
     await withErrorMode('silent', async () => {
       if (action === 'observe')
@@ -63,7 +69,7 @@ async function decide(id: string, action: 'decline' | 'observe') {
     failure.value = true
   }
   finally {
-    submitting.value = false
+    activeAction.value = null
   }
 }
 onMounted(load)
@@ -73,19 +79,23 @@ onMounted(load)
   <section :aria-label="t('guest.requests')">
     <ListGroup :title="t('guest.requests')">
       <template #actions>
-        <Button
+        <LoadingButton
           variant="ghost"
           size="sm"
-          :disabled="loading || submitting"
+          :loading="loading"
+          :disabled="submitting"
           @click="load"
         >
           {{ t(failure ? "panel.common.retry" : "sources.refresh") }}
-        </Button>
+        </LoadingButton>
       </template>
     </ListGroup>
-    <p v-if="failure" class="px-4 py-3 text-destructive" role="alert">
-      {{ t("state.unknown.title") }}
-    </p>
+    <div v-if="failure" class="border-b px-4 py-3">
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription>{{ t("state.unknown.title") }}</AlertDescription>
+      </Alert>
+    </div>
     <ul>
       <li
         v-for="request in requests"
@@ -111,31 +121,40 @@ onMounted(load)
             (request.state === 'pending' || request.state === 'approved')
               && request.problem !== 'manual'
           "
-          as="a"
+          as-child
           size="sm"
           variant="outline"
-          :href="sources(request)"
         >
-          {{ t("guest.chooseSource") }}
+          <a :href="sources(request)" target="_blank" rel="noopener">
+            {{ t("guest.chooseSource") }}
+          </a>
         </Button>
-        <Button
+        <LoadingButton
           v-if="request.state === 'pending' && request.hasExistingDownload"
           size="sm"
           variant="outline"
+          :loading="
+            activeAction?.id === request.id
+              && activeAction?.action === 'observe'
+          "
           :disabled="submitting"
           @click="decide(request.id, 'observe')"
         >
           {{ t("guest.attachDownload") }}
-        </Button>
-        <Button
+        </LoadingButton>
+        <LoadingButton
           v-if="request.state === 'pending'"
           size="sm"
           variant="ghost"
+          :loading="
+            activeAction?.id === request.id
+              && activeAction?.action === 'decline'
+          "
           :disabled="submitting"
           @click="decide(request.id, 'decline')"
         >
           {{ t("guest.decline") }}
-        </Button>
+        </LoadingButton>
       </li>
     </ul>
   </section>

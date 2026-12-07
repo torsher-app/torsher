@@ -5,9 +5,26 @@ import type {
   GuestList,
   Library,
 } from '@torsher/api-client'
+import {
+  CircleAlertIcon,
+  EllipsisIcon,
+  KeyRoundIcon,
+  MonitorIcon,
+  PencilIcon,
+  UserXIcon,
+} from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import ListGroup from '~/components/ListGroup.vue'
@@ -27,6 +44,7 @@ const resetMode = ref(false)
 const failure = ref(false)
 const pending = ref(false)
 const link = ref('')
+const linkInvitationId = ref<string>()
 const linkLabel = ref('guest.copyLink')
 const origin = ref('')
 const devicesFor = ref<GuestAccount>()
@@ -60,10 +78,21 @@ function edit(account?: GuestAccount) {
   policyOpen.value = true
 }
 
-function onInvite(url: string, host: string, kind: 'invite' | 'reset') {
+function onInvite(
+  url: string,
+  host: string,
+  kind: 'invite' | 'reset',
+  invitationId?: string,
+) {
   link.value = url
+  linkInvitationId.value = invitationId
   linkLabel.value = kind === 'reset' ? 'guest.resetLink' : 'guest.copyLink'
   origin.value = host
+}
+
+function clearLink() {
+  link.value = ''
+  linkInvitationId.value = undefined
 }
 
 async function copy() {
@@ -121,7 +150,8 @@ function revokeDevice(account: GuestAccount, device: GuestDevice) {
 function revokeInvitation(id: string) {
   return perform(async () => {
     await withErrorMode('silent', () => api.guests.deleteGuestInvitation(id))
-    link.value = ''
+    if (linkInvitationId.value === id)
+      clearLink()
     await load()
   })
 }
@@ -157,25 +187,28 @@ onMounted(() => {
         </Button>
       </template>
     </ListGroup>
-    <div
-      v-if="failure"
-      class="flex items-center gap-3 border-b px-4 py-3"
-      role="alert"
-    >
-      <span>{{ t("state.unknown.title") }}</span>
-      <Button variant="outline" size="sm" @click="load">
-        {{ t("panel.common.retry") }}
-      </Button>
+    <div v-if="failure" class="border-b px-4 py-3">
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription
+          class="flex flex-wrap items-center justify-between gap-3"
+        >
+          <span>{{ t("state.unknown.title") }}</span>
+          <Button variant="outline" size="sm" @click="load">
+            {{ t("panel.common.retry") }}
+          </Button>
+        </AlertDescription>
+      </Alert>
     </div>
     <div v-if="link" class="flex flex-wrap items-end gap-2 border-b px-4 py-3">
-      <div class="grid min-w-0 flex-1 gap-2">
+      <div class="grid min-w-0 flex-1 basis-52 gap-2">
         <Label for="guest-share-link">{{ t(linkLabel) }}</Label>
         <Input id="guest-share-link" :model-value="link" readonly />
       </div>
-      <Button variant="outline" size="sm" @click="copy">
+      <Button variant="outline" @click="copy">
         {{ t("guest.copyLink") }}
       </Button>
-      <Button variant="ghost" size="sm" @click="link = ''">
+      <Button variant="ghost" @click="clearLink">
         {{ t("panel.common.close") }}
       </Button>
     </div>
@@ -185,44 +218,50 @@ onMounted(() => {
         :key="account.id"
         class="border-b px-4 py-3"
       >
-        <div class="flex flex-wrap items-center gap-2">
-          <strong class="mr-auto break-all">{{ account.username }}</strong>
-          <span v-if="!account.active" class="text-muted-foreground">{{
-            t("guest.accessRevoked")
-          }}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            :disabled="pending"
-            @click="edit(account)"
-          >
-            {{ t("panel.people.profiles.edit") }}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            :disabled="pending"
-            @click="showDevices(account)"
-          >
-            {{ t("panel.people.devices.group") }}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            :disabled="pending"
-            @click="passwordReset(account)"
-          >
-            {{ t("guest.resetPassword") }}
-          </Button>
-          <Button
-            v-if="account.active"
-            variant="outline"
-            size="sm"
-            :disabled="pending"
-            @click="revoke = account"
-          >
-            {{ t("guest.revokeAccess") }}
-          </Button>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
+            <strong class="break-words">{{ account.username }}</strong>
+            <Badge v-if="!account.active" variant="secondary">
+              {{ t("guest.accessRevoked") }}
+            </Badge>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="shrink-0 text-muted-foreground"
+                :disabled="pending"
+                :aria-label="t('guest.actions', { name: account.username })"
+              >
+                <EllipsisIcon />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="w-52">
+              <DropdownMenuItem @select="edit(account)">
+                <PencilIcon aria-hidden="true" />
+                {{ t("panel.people.profiles.edit") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem @select="showDevices(account)">
+                <MonitorIcon aria-hidden="true" />
+                {{ t("panel.people.devices.group") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem @select="passwordReset(account)">
+                <KeyRoundIcon aria-hidden="true" />
+                {{ t("guest.resetPassword") }}
+              </DropdownMenuItem>
+              <template v-if="account.active">
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  @select="revoke = account"
+                >
+                  <UserXIcon aria-hidden="true" />
+                  {{ t("guest.revokeAccess") }}
+                </DropdownMenuItem>
+              </template>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <div v-if="revoke?.id === account.id" class="mt-3 flex flex-wrap gap-2">
           <Button

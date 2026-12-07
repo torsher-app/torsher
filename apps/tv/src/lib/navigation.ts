@@ -43,6 +43,8 @@ const SECTIONS = new Set([
   '/search',
   '/mine',
   '/watch-together',
+  '/guest/requests',
+  '/guest/devices',
   '/settings',
   '/about',
 ])

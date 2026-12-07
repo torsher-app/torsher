@@ -21,6 +21,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ActionButton from '../components/ActionButton.vue'
 import AppIcon from '../components/AppIcon.vue'
+import AppLoader from '../components/AppLoader.vue'
 import ButtonRow from '../components/ButtonRow.vue'
 import DownloadPanel from '../components/DownloadPanel.vue'
 import UsenetDownloadPanel from '../components/UsenetDownloadPanel.vue'
@@ -1243,6 +1244,7 @@ function pickDownload() {
 }
 
 const downloadButton = ref<ComponentPublicInstance>()
+const guestRequestButton = ref<ComponentPublicInstance>()
 const primaryButton = ref<ComponentPublicInstance>()
 const watchlistButton = ref<ComponentPublicInstance>()
 
@@ -1404,13 +1406,16 @@ const showGuestRequest = computed(() => {
 async function requestTitle() {
   if (requestBusy.value || !showGuestRequest.value)
     return
+  const titleId = props.id
   requestBusy.value = true
   try {
     const result = await api.guestRequests.postGuestRequest({
-      titleId: props.id,
+      titleId,
       season: isSeries.value ? selectedSeason.value : undefined,
       language: language.value,
     })
+    if (titleId !== props.id)
+      return
     const state = result.available
       ? 'guest.available'
       : result.state === 'approved'
@@ -1419,7 +1424,11 @@ async function requestTitle() {
     followToast.value = t(state)
   }
   catch (err) {
+    if (titleId !== props.id)
+      return
     const problem = await getErrorBody<{ message: string }>(err)
+    if (titleId !== props.id)
+      return
     if (problem?.message === 'request_already_available') {
       followToast.value = t('guest.available')
       void refreshLibrary()
@@ -1436,6 +1445,29 @@ async function requestTitle() {
     requestBusy.value = false
   }
 }
+
+watch(
+  showGuestRequest,
+  (shown, was) => {
+    if (shown || !was)
+      return
+
+    const button = guestRequestButton.value?.$el as HTMLElement | undefined
+
+    if (
+      button
+      && (document.activeElement === button || focus.current() === button)
+    ) {
+      nextTick(() => {
+        const lead = leadButton()
+
+        if (lead)
+          focus.focusOn(lead)
+      })
+    }
+  },
+  { flush: 'pre' },
+)
 const showDownload = computed(
   () => slot.value.kind !== 'none' && offer.value.download,
 )
@@ -1855,7 +1887,7 @@ onBeforeUnmount(() => {
               v-if="!guestSession && title.hasUsenetSources && !isSeries"
               ref="usenetButton"
               v-focusable
-              icon="download"
+              icon="usenet"
               :label="t('usenet.title')"
               :value="t('download.movie')"
               class="title__secondary title__download"
@@ -1874,15 +1906,25 @@ onBeforeUnmount(() => {
             />
             <ActionButton
               v-if="showGuestRequest"
+              ref="guestRequestButton"
               v-focusable
-              icon="plus"
               :label="
                 t(isSeries ? 'guest.requestSeason' : 'guest.requestMovie')
               "
-              :aria-disabled="requestBusy"
+              :aria-disabled="requestBusy || undefined"
+              :aria-busy="requestBusy || undefined"
               class="title__secondary"
               @click="requestTitle"
-            />
+            >
+              <template #icon>
+                <AppLoader
+                  v-if="requestBusy"
+                  class="action-button__icon"
+                  :size="36"
+                />
+                <AppIcon v-else name="plus" class="action-button__icon" />
+              </template>
+            </ActionButton>
             <!-- Остальное — значки: название кнопки в фокусе подписано под ней
                  отдельным слоем, ряд при смене фокуса не двигается -->
             <ActionButton

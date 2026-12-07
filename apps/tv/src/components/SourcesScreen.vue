@@ -827,6 +827,13 @@ watch(searching, (value) => {
   if (!value)
     nextTick(focusList)
 })
+watch(
+  () => addonRequest.status.value,
+  (value) => {
+    if (value !== 'loading' && noSources.value && !focus.current()?.isConnected)
+      nextTick(focusList)
+  },
+)
 
 // Раздачи уже в кэше: список на месте сразу
 onMounted(() => {
@@ -1089,20 +1096,26 @@ const meta = computed(() => {
             type="button"
             class="sources__addon"
             :aria-busy="addonOpening === candidate.id"
-            @click="emit('addon', candidate.id, addonEpisode ?? {})"
+            :aria-disabled="!!addonOpening || undefined"
+            @click="
+              !addonOpening && emit('addon', candidate.id, addonEpisode ?? {})
+            "
           >
             <span class="sources__addon-name">{{ candidate.name }}</span>
-            <span class="sources__state-text">
-              {{
-                [candidate.addonName, candidate.quality]
-                  .filter(Boolean)
-                  .join(" · ")
-              }}
+            <span class="sources__addon-meta">
+              <span class="sources__state-text">
+                {{
+                  [candidate.addonName, candidate.quality]
+                    .filter(Boolean)
+                    .join(" · ")
+                }}
+              </span>
+              <AppLoader
+                v-if="addonOpening === candidate.id"
+                :size="32"
+                class="sources__addon-loader"
+              />
             </span>
-            <AppLoader
-              v-if="addonOpening === candidate.id"
-              :label="t('watch.searching')"
-            />
           </button>
           <ActionButton
             v-if="noSources && addonRequest.status.value !== 'loading'"
@@ -1205,11 +1218,12 @@ const meta = computed(() => {
 
 <style scoped>
 .sources__addons {
-  padding: calc(var(--u) * 12);
+  margin-bottom: var(--space-3);
 }
 
 .sources__addons-title {
-  margin: 0 0 calc(var(--u) * 8);
+  margin: 0 0 calc(var(--u) * 12);
+  font-size: var(--font-size-m);
   font-weight: 700;
 }
 
@@ -1218,32 +1232,58 @@ const meta = computed(() => {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: calc(var(--u) * 58);
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  min-height: calc(var(--u) * 76);
+  margin-bottom: var(--space-1);
+  padding: calc(var(--u) * 20) calc(var(--u) * 28);
   text-align: left;
-  color: inherit;
+  color: var(--color-text);
   border: 0;
-  border-radius: var(--radius-m);
-  background: transparent;
+  border-radius: calc(var(--u) * 16);
+  background: var(--color-surface-raised);
+  font: inherit;
+  transition: transform var(--motion-base) var(--motion-easing);
 }
 
 .sources__addon:focus {
+  --bump-scale: 1.02;
+
   color: var(--color-bg);
   background: var(--color-focus);
   outline: none;
+  transform: scale(var(--bump-scale));
+}
+
+.sources__addon[aria-disabled='true']:not(:focus) {
+  opacity: 0.6;
 }
 
 .sources__addon-name {
   min-width: 0;
-  margin-right: calc(var(--u) * 12);
+  margin-right: calc(var(--u) * 16);
   overflow: hidden;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.sources__addon-meta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.sources__addon-loader {
+  flex-shrink: 0;
+  margin-left: var(--space-2);
+}
+
 .sources__addon .sources__state-text {
   margin: 0;
-  color: inherit;
+  color: var(--color-text-muted);
+}
+
+.sources__addon:focus .sources__state-text {
+  color: var(--color-bg);
 }
 
 .sources {

@@ -82,19 +82,25 @@ async function submit() {
         @submit.prevent="submit"
       >
         <label v-if="mode !== 'reset'">
-          {{ t("panel.auth.username") }}
+          <span class="guest-access__label">{{
+            t("panel.auth.username")
+          }}</span>
           <input
             v-model="username"
             v-focusable
+            class="field guest-access__field"
             required
             autocomplete="username"
           >
         </label>
         <label>
-          {{ t("panel.auth.password") }}
+          <span class="guest-access__label">{{
+            t("panel.auth.password")
+          }}</span>
           <input
             v-model="password"
             v-focusable
+            class="field guest-access__field"
             required
             type="password"
             :autocomplete="
@@ -102,7 +108,7 @@ async function submit() {
             "
           >
         </label>
-        <p v-if="error" role="alert">
+        <p v-if="error" class="guest-access__error" role="alert">
           {{ t(error) }}
         </p>
         <ButtonRow>
@@ -111,7 +117,7 @@ async function submit() {
             type="submit"
             primary
             :label="t(action)"
-            :disabled="submitting"
+            :aria-disabled="submitting || undefined"
           />
           <ActionButton
             v-focusable
@@ -136,20 +142,42 @@ async function submit() {
   margin: auto;
   padding: var(--safe-y) var(--safe-x);
 }
-.guest-access__form,
-.guest-access__form label {
-  display: grid;
-  gap: var(--space-3);
-}
-.guest-access__form input {
-  width: 100%;
-  padding: var(--space-3);
-  font: inherit;
-  color: var(--color-text);
-  background: var(--color-glass);
+
+.guest-access h1 {
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-title);
+  font-weight: 700;
 }
 
-.guest-access__form input:focus {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+.guest-access__form {
+  display: flex;
+  flex-direction: column;
+}
+
+.guest-access__form > * + * {
+  margin-top: var(--space-4);
+}
+
+.guest-access__form label {
+  display: flex;
+  flex-direction: column;
+}
+
+.guest-access__form label > * + * {
+  margin-top: var(--space-2);
+}
+
+.guest-access__label {
+  font-size: var(--text-caption);
+  color: var(--color-muted);
+}
+
+.guest-access__field {
+  width: 100%;
+}
+
+.guest-access__error {
+  margin: 0;
+  color: var(--color-danger);
 }
 </style>

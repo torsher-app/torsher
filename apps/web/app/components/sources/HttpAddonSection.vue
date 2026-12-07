@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { HttpAddon } from '@torsher/api-client'
-import { PencilIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
+import { CircleAlertIcon, PencilIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -12,7 +13,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import ListGroup from '~/components/ListGroup.vue'
 import LoadingButton from '~/components/LoadingButton.vue'
@@ -28,15 +28,18 @@ const editingId = ref<string>()
 const editing = computed(
   () => items.value.find(addon => addon.id === editingId.value) ?? null,
 )
+const busy = ref<string>()
 const deleteTarget = shallowRef<HttpAddon>()
+const deleteFailure = ref(false)
 const deleteOpen = computed({
   get: () => !!deleteTarget.value,
   set: (value) => {
-    if (!value)
+    if (!value && !busy.value) {
       deleteTarget.value = undefined
+      deleteFailure.value = false
+    }
   },
 })
-const busy = ref<string>()
 const failure = ref(false)
 const loading = ref(false)
 
@@ -107,14 +110,14 @@ async function remove() {
   if (!addon || busy.value || loading.value)
     return
   busy.value = addon.id
-  failure.value = false
+  deleteFailure.value = false
   try {
     await withErrorMode('silent', () => api.sources.deleteHttpAddon(addon.id))
     replace(items.value.filter(item => item.id !== addon.id))
     deleteTarget.value = undefined
   }
   catch {
-    failure.value = true
+    deleteFailure.value = true
   }
   finally {
     busy.value = undefined
@@ -140,22 +143,23 @@ onMounted(load)
       </template>
     </ListGroup>
 
-    <div
-      v-if="failure"
-      class="flex items-center justify-between gap-2 border-b px-4 py-2"
-      role="alert"
-    >
-      <p class="text-sm text-destructive">
-        {{ t("panel.sources.errors.unknown") }}
-      </p>
-      <Button
-        variant="outline"
-        size="sm"
-        :disabled="loading || !!busy"
-        @click="load"
-      >
-        {{ t("panel.common.retry") }}
-      </Button>
+    <div v-if="failure" class="border-b px-4 py-3">
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription
+          class="flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>{{ t("panel.sources.errors.unknown") }}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            :disabled="loading || !!busy"
+            @click="load"
+          >
+            {{ t("panel.common.retry") }}
+          </Button>
+        </AlertDescription>
+      </Alert>
     </div>
 
     <ul v-if="items.length">
@@ -165,9 +169,9 @@ onMounted(load)
         class="flex items-center justify-between gap-2 border-b px-4 py-2"
       >
         <div class="min-w-0">
-          <Label :for="`http-addon-enable-${addon.id}`" class="block truncate">
+          <p class="truncate text-sm font-medium">
             {{ addon.capabilities.name || addon.origin }}
-          </Label>
+          </p>
           <p class="truncate text-xs text-muted-foreground">
             {{ addon.origin }}
           </p>
@@ -187,6 +191,7 @@ onMounted(load)
             :id="`http-addon-enable-${addon.id}`"
             class="mr-1.5"
             :model-value="addon.enabled"
+            :aria-label="addon.capabilities.name || addon.origin"
             :disabled="loading || !!busy"
             @update:model-value="toggle(addon, $event)"
           />
@@ -204,7 +209,10 @@ onMounted(load)
             size="icon-sm"
             :aria-label="t('panel.common.delete')"
             :disabled="loading || !!busy"
-            @click="deleteTarget = addon"
+            @click="
+              deleteFailure = false;
+              deleteTarget = addon;
+            "
           >
             <Trash2Icon aria-hidden="true" />
           </Button>
@@ -214,7 +222,10 @@ onMounted(load)
 
     <HttpAddonDialog v-model:open="edit" :addon="editing" @saved="saved" />
     <AlertDialog v-model:open="deleteOpen">
-      <AlertDialogContent :class="dialogSheetClass">
+      <AlertDialogContent
+        :class="dialogSheetClass"
+        @escape-key-down="!!busy && $event.preventDefault()"
+      >
         <AlertDialogHeader class="place-items-start text-left">
           <AlertDialogTitle>
             {{
@@ -227,9 +238,14 @@ onMounted(load)
             {{ deleteTarget?.origin }}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <p v-if="failure" class="text-sm text-destructive" role="alert">
-          {{ t("panel.sources.errors.unknown") }}
-        </p>
+        <Alert v-if="deleteFailure" variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription>
+            {{
+              t("panel.sources.errors.unknown")
+            }}
+          </AlertDescription>
+        </Alert>
         <AlertDialogFooter>
           <AlertDialogCancel :disabled="!!busy">
             {{ t("panel.common.cancel") }}

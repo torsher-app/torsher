@@ -60,6 +60,14 @@ defineEmits<{ select: [] }>()
   transform: scale(var(--bump-scale));
 }
 
+.panel-row[aria-disabled='true']:not(:focus) {
+  opacity: 0.45;
+}
+
+.panel-row[aria-disabled='true']:focus {
+  opacity: 0.7;
+}
+
 .panel-row__check {
   width: calc(var(--u) * 32);
   height: calc(var(--u) * 32);

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { MaintenanceStatus } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -183,12 +185,17 @@ onMounted(load)
             }}
           </DialogDescription>
         </DialogHeader>
-        <p v-if="!common && state === 'error'" role="alert">
-          {{ t("panel.maintenance.loadTitlesError") }}
-          <Button size="sm" variant="outline" @click="load">
-            {{ t("panel.common.retry") }}
-          </Button>
-        </p>
+        <Alert v-if="!common && state === 'error'" variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription
+            class="flex flex-wrap items-center justify-between gap-2"
+          >
+            <span>{{ t("panel.maintenance.loadTitlesError") }}</span>
+            <Button size="sm" variant="outline" @click="load">
+              {{ t("panel.common.retry") }}
+            </Button>
+          </AlertDescription>
+        </Alert>
         <Skeleton v-else-if="!common && state !== 'ready'" class="h-16" />
         <MaintenanceRuleForm
           v-else-if="selectedKind"

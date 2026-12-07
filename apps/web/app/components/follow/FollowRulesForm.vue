@@ -2,6 +2,7 @@
 import type { FollowSummary, UpdateFollowInput } from '@torsher/api-client'
 import { demoStudios } from '@torsher/demo/studios'
 import { studios } from '@torsher/release-parser/studio-search'
+import { CircleAlertIcon } from '@lucide/vue'
 import { getErrorMessage } from '@torsher/api-client'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
@@ -296,6 +297,7 @@ const choiceClass
     </div>
 
     <Alert v-if="formError" variant="destructive">
+      <CircleAlertIcon />
       <AlertDescription>{{ formError }}</AlertDescription>
     </Alert>
 

@@ -4,16 +4,18 @@ import type {
   SubtitleSettings,
   UpdateSubtitleSettingsInput,
 } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 import * as z from 'zod'
-import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import LoadingButton from '~/components/LoadingButton.vue'
+import SecretInput from '~/components/SecretInput.vue'
 import { api } from '~/services/api'
 import SettingsCard from './SettingsCard.vue'
 
@@ -202,15 +204,20 @@ function resetLabel(date: string) {
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="grid gap-2">
           <Label :for="`${kind}-key`">{{ t(`${base}.apiKey`) }}</Label>
-          <Input
+          <SecretInput
             :id="`${kind}-key`"
             v-model="apiKey"
             v-bind="apiKeyProps"
-            type="password"
             autocomplete="new-password"
             maxlength="1024"
-            :aria-invalid="!!errors.apiKey"
+            :placeholder="provider.configured ? '••••••••' : undefined"
+            :show-label="t('panel.common.showKey')"
+            :hide-label="t('panel.common.hideKey')"
+            :aria-invalid="!!errors.apiKey || undefined"
           />
+          <p v-if="errors.apiKey" class="text-[12.5px] text-destructive">
+            {{ errors.apiKey }}
+          </p>
         </div>
         <template v-if="open">
           <div class="grid gap-2">
@@ -223,22 +230,31 @@ function resetLabel(date: string) {
               v-bind="usernameProps"
               autocomplete="off"
               maxlength="1024"
-              :aria-invalid="!!errors.username"
+              :placeholder="provider.configured ? '••••••••' : undefined"
+              :aria-invalid="!!errors.username || undefined"
             />
+            <p v-if="errors.username" class="text-[12.5px] text-destructive">
+              {{ errors.username }}
+            </p>
           </div>
           <div class="grid gap-2">
             <Label for="opensubtitles-password">{{
               t(`${base}.password`)
             }}</Label>
-            <Input
+            <SecretInput
               id="opensubtitles-password"
               v-model="password"
               v-bind="passwordProps"
-              type="password"
               autocomplete="new-password"
               maxlength="1024"
-              :aria-invalid="!!errors.password"
+              :placeholder="provider.configured ? '••••••••' : undefined"
+              :show-label="t('panel.auth.showPassword')"
+              :hide-label="t('panel.auth.hidePassword')"
+              :aria-invalid="!!errors.password || undefined"
             />
+            <p v-if="errors.password" class="text-[12.5px] text-destructive">
+              {{ errors.password }}
+            </p>
           </div>
         </template>
       </div>
@@ -288,11 +304,18 @@ function resetLabel(date: string) {
               }}</Label>
             </div>
           </div>
+          <p
+            v-if="errors.languages"
+            class="mt-1.5 text-[12.5px] text-destructive"
+          >
+            {{ errors.languages }}
+          </p>
         </fieldset>
       </template>
-      <p v-if="message" class="text-sm text-destructive" role="alert">
-        {{ t(`${base}.${message}`) }}
-      </p>
+      <Alert v-if="message" variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription>{{ t(`${base}.${message}`) }}</AlertDescription>
+      </Alert>
       <dl v-if="connection" class="grid gap-1 text-sm text-muted-foreground">
         <div
           v-if="connection.remainingDownloads !== undefined"
@@ -318,19 +341,22 @@ function resetLabel(date: string) {
       </template>
       <template #action>
         <div class="flex flex-wrap gap-2">
-          <Button
+          <LoadingButton
             v-if="provider.configured"
             type="button"
             variant="ghost"
+            size="sm"
+            :loading="disconnecting"
             :disabled="isBusy"
             @click="disconnect"
           >
             {{ t(`${base}.disconnect`) }}
-          </Button>
+          </LoadingButton>
           <LoadingButton
             v-if="provider.configured"
             type="button"
             variant="outline"
+            size="sm"
             :loading="checking"
             :disabled="isBusy || meta.dirty"
             @click="check"
@@ -339,6 +365,7 @@ function resetLabel(date: string) {
           </LoadingButton>
           <LoadingButton
             type="submit"
+            size="sm"
             :loading="isSubmitting"
             :disabled="!canSave || isBusy"
           >

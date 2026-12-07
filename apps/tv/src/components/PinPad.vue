@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import type { PinErrorResponse, Profile } from '@torsher/api-client'
+import type { SectionEdges } from '../focus/index.ts'
 import { getErrorBody, getErrorStatus } from '@torsher/api-client'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFocus } from '../focus/index.ts'
 import { minutesLeft, PIN_LENGTH, popDigit, pushDigit } from '../lib/pin.ts'
 import { chooseProfile } from '../session.ts'
+import AppLoader from './AppLoader.vue'
 import FocusSection from './FocusSection.vue'
 import ProfileAvatar from './ProfileAvatar.vue'
 
 const props = defineProps<{
   profile: Pick<Profile, 'id' | 'name' | 'color'>
   verify?: (pin: string) => Promise<void>
+  compact?: boolean
+  edges?: SectionEdges
 }>()
 
 const emit = defineEmits<{
@@ -159,7 +163,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pin">
+  <div class="pin" :class="{ 'pin--compact': compact }">
     <ProfileAvatar :profile="profile" class="pin__avatar" />
     <h1 class="pin__title">
       {{ t("profiles.pin.title", { name: profile.name }) }}
@@ -168,7 +172,10 @@ onBeforeUnmount(() => {
     <div
       :key="wrongCount"
       class="pin__cells"
-      :class="{ 'pin__cells--wrong': wrongCount > 0 }"
+      :class="{
+        'pin__cells--wrong': wrongCount > 0,
+        'pin__cells--busy': busy,
+      }"
       role="img"
       :aria-label="t('profiles.pin.digits', { n: pin.length })"
     >
@@ -182,14 +189,19 @@ onBeforeUnmount(() => {
 
     <!-- Строка сообщения занимает место всегда: клавиатура под ней не прыгает -->
     <p class="pin__message" aria-live="polite">
-      {{ message }}
+      <AppLoader v-if="busy && !message" :size="28" />
+      <template v-else>
+        {{ message }}
+      </template>
     </p>
 
     <FocusSection
       name="pin-keys"
       autofocus
+      :edges="edges"
       class="pin__keys"
-      :class="{ 'pin__keys--locked': locked }"
+      :class="{ 'pin__keys--locked': locked, 'pin__keys--busy': busy }"
+      :aria-busy="busy || undefined"
     >
       <button
         v-for="digit in KEYS"
@@ -197,6 +209,7 @@ onBeforeUnmount(() => {
         v-focusable
         class="action pin__key"
         type="button"
+        :aria-disabled="busy || locked || undefined"
         @click="press(digit)"
       >
         {{ digit }}
@@ -214,6 +227,7 @@ onBeforeUnmount(() => {
         v-focusable
         class="action pin__key"
         type="button"
+        :aria-disabled="busy || locked || undefined"
         @click="press(0)"
       >
         0
@@ -222,6 +236,7 @@ onBeforeUnmount(() => {
         v-focusable
         class="action pin__key pin__key--word"
         type="button"
+        :aria-disabled="busy || locked || undefined"
         @click="erase"
       >
         {{ t("profiles.pin.erase") }}
@@ -293,6 +308,9 @@ onBeforeUnmount(() => {
 }
 
 .pin__message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: calc(var(--font-size-s) * var(--line-height));
   margin: var(--space-3) 0 var(--space-4);
   color: var(--color-bad);
@@ -306,9 +324,41 @@ onBeforeUnmount(() => {
   grid-gap: calc(var(--u) * 20);
 }
 
-/* Профиль закрыт после неверных попыток: цифры видны, но не нажимаются; «Отмена» работает */
-.pin__keys--locked .pin__key:not(.pin__key--cancel) {
+/* Профиль закрыт после неверных попыток или идёт проверка: цифры приглушены */
+.pin__keys--locked .pin__key:not(.pin__key--cancel),
+.pin__keys--busy .pin__key:not(.pin__key--cancel) {
   opacity: 0.4;
+}
+
+.pin__cells--busy .pin__cell--filled::after {
+  animation: pin-busy 700ms var(--motion-easing) infinite alternate;
+}
+
+.pin--compact .pin__avatar {
+  width: calc(var(--u) * 96);
+  height: calc(var(--u) * 96);
+  margin-bottom: var(--space-2);
+  font-size: calc(var(--u) * 44);
+}
+
+.pin--compact .pin__title {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-m);
+}
+
+.pin--compact .pin__cell {
+  width: calc(var(--u) * 60);
+  height: calc(var(--u) * 60);
+}
+
+.pin--compact .pin__message {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.pin--compact .pin__keys {
+  grid-template-columns: repeat(3, calc(var(--u) * 168));
+  grid-auto-rows: calc(var(--u) * 76);
+  grid-gap: calc(var(--u) * 14);
 }
 
 .pin__key {
@@ -338,6 +388,16 @@ onBeforeUnmount(() => {
   40%,
   80% {
     transform: translateX(calc(var(--u) * 14));
+  }
+}
+
+@keyframes pin-busy {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 </style>
