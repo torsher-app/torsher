@@ -10,6 +10,7 @@ const props = defineProps<{
   bufferEnd: number
   /** Цель перемотки, пока её набирают стрелками */
   scrubTarget: number | null
+  locked?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -53,7 +54,20 @@ function onClick(event: MouseEvent) {
 </script>
 
 <template>
+  <div v-if="locked" class="timeline timeline--locked" aria-hidden="true">
+    <span class="timeline__track">
+      <span
+        class="timeline__fill timeline__fill--buffer"
+        :style="{ transform: `scaleX(${buffered})` }"
+      />
+      <span
+        class="timeline__fill timeline__fill--played"
+        :style="{ transform: `scaleX(${played})` }"
+      />
+    </span>
+  </div>
   <button
+    v-else
     v-focusable
     class="timeline"
     :class="{ 'timeline--scrubbing': scrubTarget !== null }"

@@ -36,6 +36,10 @@ const mocks = vi.hoisted(() => ({
   attach: vi.fn(),
   attachNative: vi.fn(),
   createRoom: vi.fn(),
+  roomCommand: vi.fn(),
+  roomLeave: vi.fn(),
+  roomStatus: vi.fn(),
+  roomClock: vi.fn(),
   detach: vi.fn(),
   fail: vi.fn(),
   save: vi.fn(),
@@ -67,9 +71,16 @@ vi.mock('../api.ts', () => ({
       getTitleProgress: mocks.progress,
       getTitleUpNext: mocks.upNext,
     },
-    watchTogether: { postWatchTogetherCreate: mocks.createRoom },
+    watchTogether: {
+      postWatchTogetherCreate: mocks.createRoom,
+      postWatchTogetherCommand: mocks.roomCommand,
+      postWatchTogetherLeave: mocks.roomLeave,
+      postWatchTogetherStatus: mocks.roomStatus,
+      postWatchTogetherClock: mocks.roomClock,
+    },
   },
 }))
+vi.mock('../platform/index.ts', () => ({ platform: 'web' }))
 vi.mock('../session.ts', () => ({
   session: { profile: { id: 'viewer' } },
   updatePlayerSettings: vi.fn(),
@@ -260,9 +271,15 @@ interface Controls {
   openPanel: (kind: 'audio' | 'subtitles' | 'source') => void
   closePanel: () => void
   onKey: (action: KeyAction, event: KeyboardEvent) => boolean
+  onMedia: (
+    key: 'play' | 'pause' | 'playPause' | 'stop' | 'forward' | 'rewind',
+    held: boolean,
+  ) => void
   onPause: () => void
   openRoom: () => Promise<void>
+  toggle: () => void
   roomAction: string | undefined
+  room: { needsGesture: Ref<boolean>, host: Ref<boolean> } | undefined
   pauseFromControl: () => void
   onPlay: () => void
   onPlaying: () => void
@@ -270,7 +287,7 @@ interface Controls {
   onLoadedMetadata: () => void
   onTimeUpdate: () => void
   onPointer: (event: MouseEvent) => void
-  osd: { visible: Ref<boolean>, dimmed: Ref<boolean> }
+  osd: { visible: Ref<boolean>, dimmed: Ref<boolean>, hide: () => void }
   paused: boolean
   phase: string
   panel: 'source' | null
@@ -1796,4 +1813,116 @@ it('reacts to the native HLS clock and checks it again when posting the confirme
     positionSec: 38,
   })
   expect(mocks.replace).toHaveBeenCalledWith('/play/library/room')
+})
+
+function roomFixture(role: 'host' | 'participant') {
+  return {
+    connectionId: 'conn-1',
+    binding: {
+      roomEpoch: 'epoch-1',
+      memberId: 'member-self',
+      instanceId: 'instance-1',
+    },
+    source: {
+      mediaFileId: 'library-file',
+      title: { id: 'tmdb:movie:1', season: null, episode: null },
+    },
+    pending: [],
+    snapshot: {
+      roomEpoch: 'epoch-1',
+      stateVersion: 1,
+      controlVersion: 1,
+      preparationGeneration: 1,
+      anchorPositionSec: 40,
+      anchorServerTimeMs: Date.now(),
+      durationSec: 180,
+      phase: 'paused' as const,
+      members: [
+        {
+          memberId: role === 'host' ? 'member-self' : 'member-host',
+          name: 'Host',
+          role: 'host' as const,
+          status: 'ready' as const,
+        },
+        ...(role === 'participant'
+          ? [
+              {
+                memberId: 'member-self',
+                name: 'Guest',
+                role: 'participant' as const,
+                status: 'ready' as const,
+              },
+            ]
+          : []),
+      ],
+    },
+  }
+}
+
+it('activates player-buttons on OSD show and ignores transport commands for participants', async () => {
+  const entry = roomFixture('participant')
+  mocks.roomStatus.mockResolvedValue({
+    snapshot: entry.snapshot,
+    pending: [],
+  })
+  mocks.roomClock.mockResolvedValue({ roomEpoch: 'epoch-1', t1: 1, t2: 2 })
+  mocks.roomCommand.mockResolvedValue({ snapshot: entry.snapshot })
+  mocks.roomLeave.mockResolvedValue({})
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      addEventListener = vi.fn()
+      close = vi.fn()
+    },
+  )
+
+  await mount(true, false, true, {
+    titleId: 'tmdb:movie:1',
+    roomEntry: entry,
+  })
+  expect(mocks.focus).toHaveBeenCalledWith('player-buttons')
+  expect(mocks.focus).not.toHaveBeenCalledWith('player-timeline')
+  mocks.focus.mockClear()
+
+  controls.osd.hide()
+  controls.toggle()
+  await settle()
+  expect(controls.osd.visible.value).toBe(true)
+  expect(mocks.focus).toHaveBeenCalledWith('player-buttons')
+  expect(mocks.focus).not.toHaveBeenCalledWith('player-timeline')
+  expect(mocks.roomCommand).not.toHaveBeenCalled()
+
+  controls.onMedia('pause', false)
+  expect(mocks.roomCommand).not.toHaveBeenCalled()
+
+  controls.exit()
+  expect(mocks.replace).toHaveBeenCalledWith('/title/tmdb:movie:1')
+})
+
+it('navigates to /watch-together only when a room exits as unavailable', async () => {
+  const entry = roomFixture('host')
+  mocks.roomStatus.mockResolvedValue({
+    snapshot: entry.snapshot,
+    pending: [],
+  })
+  mocks.roomClock.mockResolvedValue({ roomEpoch: 'epoch-1', t1: 1, t2: 2 })
+  mocks.roomLeave.mockResolvedValue({})
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      addEventListener = vi.fn()
+      close = vi.fn()
+    },
+  )
+
+  await mount(true, false, true, {
+    titleId: 'tmdb:movie:1',
+    roomEntry: entry,
+  });
+
+  (controls.exit as (unavailable?: boolean) => void)(true)
+  expect(mocks.replace).toHaveBeenCalledWith({
+    path: '/watch-together',
+    state: { watchTogetherUnavailable: true },
+  })
 })

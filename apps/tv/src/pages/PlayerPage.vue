@@ -364,6 +364,7 @@ const room
     )
 const roomError = ref(false)
 const openingRoom = ref(false)
+let roomErrorTimer: ReturnType<typeof setTimeout> | undefined
 function canCreateRoom() {
   return (
     roomSupported()
@@ -397,6 +398,7 @@ async function openRoom() {
   if (hasNativePlayer && !native)
     return
   openingRoom.value = true
+  clearTimeout(roomErrorTimer)
   roomError.value = false
   try {
     const created = await api.watchTogether.postWatchTogetherCreate({
@@ -415,6 +417,10 @@ async function openRoom() {
   }
   catch {
     roomError.value = true
+    clearTimeout(roomErrorTimer)
+    roomErrorTimer = setTimeout(() => {
+      roomError.value = false
+    }, 6000)
   }
   finally {
     openingRoom.value = false
@@ -580,8 +586,10 @@ const osd = usePlayerOsd({
   // OSD мог появиться вместе с переходом в `playing`: таймлайн ещё не в DOM
   onShow: () =>
     void nextTick(() => {
-      if (!panel.value && !room?.needsGesture.value)
-        focus.activate('player-timeline')
+      if (panel.value || room?.needsGesture.value)
+        return
+      if ((room && !room.host.value) || !focus.activate('player-timeline'))
+        focus.activate('player-buttons')
     }),
   onSeek: seekTo,
 })
@@ -1611,10 +1619,18 @@ function exit(unavailable = false) {
       room.leave()
     hls.detach()
     player.close()
-    void router.replace({
-      path: '/watch-together',
-      state: { watchTogetherUnavailable: unavailable },
-    })
+    if (unavailable) {
+      void router.replace({
+        path: '/watch-together',
+        state: { watchTogetherUnavailable: true },
+      })
+    }
+    else if (props.titleId) {
+      void router.replace(`/title/${props.titleId}`)
+    }
+    else {
+      goBack(router, () => void router.replace('/'))
+    }
     return
   }
   observation?.end('user_exit')
@@ -1645,7 +1661,8 @@ function play() {
   if (room) {
     if (room.needsGesture.value)
       room.enablePlayback()
-    else void room.command('play')
+    else if (room.host.value)
+      void room.command('play')
     return
   }
   video.value?.play().catch(() => {})
@@ -1666,7 +1683,7 @@ function toggle() {
     if (room.needsGesture.value) {
       room.enablePlayback()
     }
-    else {
+    else if (room.host.value) {
       void room.command(
         room.snapshot.value.phase === 'paused' ? 'play' : 'pause',
       )
@@ -1837,9 +1854,13 @@ function onMedia(
     play()
   }
   else if (key === 'pause') {
-    if (room)
-      void room.command('pause')
-    else pauseFromControl()
+    if (room) {
+      if (room.host.value)
+        void room.command('pause')
+    }
+    else {
+      pauseFromControl()
+    }
   }
   else {
     toggle()
@@ -3198,6 +3219,7 @@ onBeforeUnmount(() => {
   clearTimeout(retryTimer)
   clearTimeout(retryHoldTimer)
   clearTimeout(metadataTimer)
+  clearTimeout(roomErrorTimer)
   clearTimeout(holdTimer)
   launch++
   document.removeEventListener('visibilitychange', onVisibility)
@@ -3369,6 +3391,8 @@ onBeforeUnmount(() => {
         :subtitles-label="subtitleSearchLabel"
         :from-start="!room && fromStart"
         :room-label="roomAction"
+        :room-badge="room?.host.value ? room.pending.value.length : 0"
+        :room-busy="openingRoom"
         :transport-locked="!!room && !room.host.value"
         :show-settings="!room"
         :titled="
@@ -3504,7 +3528,9 @@ onBeforeUnmount(() => {
       name="player-back"
       class="player__back-section"
       :class="{ 'player__back-section--visible': backVisible && !panel }"
-      :edges="{ down: 'player-timeline' }"
+      :edges="{
+        down: room && !room.host.value ? 'player-buttons' : 'player-timeline',
+      }"
       manual-scroll
     >
       <button
@@ -3544,9 +3570,13 @@ onBeforeUnmount(() => {
   position: absolute;
   top: var(--safe-y);
   left: 50%;
-  z-index: 4;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   transform: translateX(-50%);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-m);
   background: var(--color-glass);
 }
 
