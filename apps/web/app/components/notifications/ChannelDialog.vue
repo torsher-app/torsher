@@ -44,6 +44,7 @@ import {
   channelSecrets,
   notificationGroupOrder,
 } from '~/lib/notificationChannels'
+import { cn } from '~/lib/utils'
 import ChannelField from './ChannelField.vue'
 import TelegramChats from './TelegramChats.vue'
 import { api } from '~/services/api'
@@ -502,7 +503,14 @@ const title = computed(() =>
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="sm:max-w-[34rem]" :class="[dialogSheetClass]">
+    <DialogContent
+      :class="
+        cn(
+          dialogSheetClass,
+          'grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-[34rem]',
+        )
+      "
+    >
       <DialogHeader class="text-left">
         <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription>
@@ -517,7 +525,10 @@ const title = computed(() =>
       </DialogHeader>
 
       <!-- Шаг 1: вид канала -->
-      <div v-if="!kind" class="grid gap-2.5 sm:grid-cols-2">
+      <div
+        v-if="!kind"
+        class="-m-1 grid min-h-0 content-start gap-2.5 overflow-y-auto p-1 sm:grid-cols-2"
+      >
         <button
           v-for="item in availableKinds"
           :key="item"
@@ -558,7 +569,7 @@ const title = computed(() =>
       <form
         v-else
         id="channel-form"
-        class="grid gap-4"
+        class="-m-1 grid min-h-0 min-w-0 content-start gap-4 overflow-y-auto p-1"
         novalidate
         @submit="onSubmit"
       >
@@ -584,21 +595,21 @@ const title = computed(() =>
         </div>
 
         <template v-if="playbackMode">
-          <div class="grid gap-2">
+          <div class="grid min-w-0 gap-2">
             <Label for="channel-device">{{
               t("panel.notifications.playback.device")
             }}</Label>
             <Select v-model="playbackDeviceId">
               <SelectTrigger
                 id="channel-device"
-                class="w-full"
+                class="w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate"
                 :aria-invalid="Boolean(errors['config.deviceId'])"
               >
                 <SelectValue
                   :placeholder="t('panel.notifications.playback.chooseDevice')"
                 />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
                 <SelectItem
                   v-for="device in playbackDevicesList"
                   :key="device.id"
@@ -644,7 +655,7 @@ const title = computed(() =>
               v-if="playbackPreview?.addresses.length"
               class="flex items-start gap-2.5 text-[13.5px]"
             >
-              <Checkbox v-model="confirmedAddresses" />
+              <Checkbox v-model="confirmedAddresses" class="mt-0.5" />
               <span class="grid gap-0.5">
                 <span>{{
                   t("panel.notifications.playback.confirmAddresses")
@@ -877,15 +888,18 @@ const title = computed(() =>
         </fieldset>
 
         <div v-if="!playbackMode" class="grid items-start gap-4 sm:grid-cols-2">
-          <div class="grid gap-2">
+          <div class="grid min-w-0 gap-2">
             <Label for="channel-language">{{
               t("panel.notifications.fields.language")
             }}</Label>
             <Select v-model="lang">
-              <SelectTrigger id="channel-language" class="w-full">
+              <SelectTrigger
+                id="channel-language"
+                class="w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate"
+              >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
                 <SelectItem v-for="item in languages" :key="item" :value="item">
                   {{ language[item] }}
                 </SelectItem>

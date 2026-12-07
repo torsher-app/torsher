@@ -7,7 +7,7 @@ import type {
   FollowSummary,
 } from '@torsher/api-client'
 import { getErrorMessage, getErrorStatus } from '@torsher/api-client'
-import { InfoIcon, SearchIcon } from '@lucide/vue'
+import { CircleAlertIcon, InfoIcon, SearchIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { toast } from 'vue-sonner'
@@ -39,10 +39,12 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import LoadingButton from '~/components/LoadingButton.vue'
 import { dialogSheetClass } from '~/lib/dialog'
 import { formatDate, formatDateTime } from '~/lib/format'
+import { cn } from '~/lib/utils'
 import { api } from '~/services/api'
 
 type OrderError
-  = | 'unavailable'
+  = | 'load'
+    | 'unavailable'
     | 'action'
     | 'mismatch'
     | 'title_mismatch'
@@ -210,6 +212,8 @@ const canSave = computed(
 
 const errorText = computed(() => {
   switch (error.value) {
+    case 'load':
+      return t('panel.follow.episodeOrder.loadError')
     case 'title_mismatch':
       return t('panel.follow.episodeOrder.errors.titleMismatch')
     case 'no_release_group':
@@ -269,15 +273,16 @@ watch(
   },
 )
 
-watch(open, async (visible, _previous, onCleanup) => {
-  opening++
-  if (!visible)
-    return
+let loadRevision = 0
 
-  let current = true
-  onCleanup(() => {
-    current = false
-  })
+async function loadOrder() {
+  if (!open.value)
+    return
+  const expectedOpen = opening
+  const expectedLoad = ++loadRevision
+  const isCurrent = () =>
+    open.value && expectedOpen === opening && expectedLoad === loadRevision
+
   error.value = undefined
   loading.value = true
   state.value = undefined
@@ -293,7 +298,7 @@ watch(open, async (visible, _previous, onCleanup) => {
   try {
     const result = await withErrorMode('silent', () =>
       api.follows.getFollowEpisodeOrder(props.followId))
-    if (!current)
+    if (!isCurrent())
       return
     state.value = result
     const confirmation = result.confirmation
@@ -317,13 +322,20 @@ watch(open, async (visible, _previous, onCleanup) => {
     })
   }
   catch {
-    if (current)
-      error.value = 'action'
+    if (isCurrent())
+      error.value = 'load'
   }
   finally {
-    if (current)
+    if (isCurrent())
       loading.value = false
   }
+}
+
+watch(open, (visible) => {
+  opening++
+  loadRevision++
+  if (visible)
+    void loadOrder()
 })
 
 async function handleOrderError(cause: unknown) {
@@ -553,7 +565,12 @@ async function disable() {
       </Button>
     </DialogTrigger>
     <DialogContent
-      :class="dialogSheetClass"
+      :class="
+        cn(
+          dialogSheetClass,
+          'grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
+        )
+      "
       :show-close-button="!busy"
       @escape-key-down="busy && $event.preventDefault()"
       @interact-outside="busy && $event.preventDefault()"
@@ -564,7 +581,11 @@ async function disable() {
           {{ t("panel.follow.episodeOrder.description") }}
         </DialogDescription>
       </DialogHeader>
-      <form class="grid min-w-0 gap-4" @submit.prevent="onSubmit">
+      <form
+        :id="`${fieldPrefix}-form`"
+        class="-m-1 grid min-h-0 min-w-0 content-start gap-4 overflow-y-auto p-1"
+        @submit.prevent="onSubmit"
+      >
         <Alert v-if="mode === 'notify'" variant="warning">
           <InfoIcon />
           <AlertDescription>
@@ -642,7 +663,7 @@ async function disable() {
                     :placeholder="t('panel.follow.episodeOrder.order')"
                   />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
                   <SelectItem
                     v-for="order in orders"
                     :key="order.id"
@@ -780,7 +801,9 @@ async function disable() {
                       :placeholder="t('panel.library.episodes.season')"
                     />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent
+                    class="max-w-[var(--reka-select-trigger-width)]"
+                  >
                     <SelectItem
                       v-for="item in catalog.seasons"
                       :key="item.number"
@@ -816,7 +839,9 @@ async function disable() {
                       :placeholder="t('panel.follow.episodeOrder.episode')"
                     />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent
+                    class="max-w-[var(--reka-select-trigger-width)]"
+                  >
                     <SelectItem
                       v-for="item in catalog.episodes"
                       :key="item.number"
@@ -896,36 +921,45 @@ async function disable() {
               {{ t("panel.follow.episodeOrder.check") }}
             </LoadingButton>
           </div>
-          <p v-if="error" role="alert" class="text-[13px] text-destructive">
-            {{ errorText }}
-          </p>
+          <Alert v-if="error" variant="destructive">
+            <CircleAlertIcon />
+            <AlertDescription>{{ errorText }}</AlertDescription>
+          </Alert>
         </template>
-        <DialogFooter>
-          <LoadingButton
-            v-if="state?.savedOrderId"
-            type="button"
-            variant="outline"
-            :loading="disabling"
-            :disabled="isSubmitting"
-            @click="disable"
-          >
-            {{ t("panel.follow.episodeOrder.disable") }}
-          </LoadingButton>
-          <DialogClose as-child>
-            <Button type="button" variant="outline" :disabled="busy">
-              {{ t("panel.common.close") }}
-            </Button>
-          </DialogClose>
-          <LoadingButton
-            v-if="state"
-            type="submit"
-            :loading="isSubmitting"
-            :disabled="!canSave || disabling"
-          >
-            {{ t("panel.common.save") }}
-          </LoadingButton>
-        </DialogFooter>
       </form>
+      <DialogFooter>
+        <LoadingButton
+          v-if="state?.savedOrderId"
+          type="button"
+          variant="outline"
+          :loading="disabling"
+          :disabled="isSubmitting"
+          @click="disable"
+        >
+          {{ t("panel.follow.episodeOrder.disable") }}
+        </LoadingButton>
+        <DialogClose as-child>
+          <Button type="button" variant="outline" :disabled="busy">
+            {{ t("panel.common.close") }}
+          </Button>
+        </DialogClose>
+        <Button
+          v-if="!loading && (ordersUnavailable || (!state && error === 'load'))"
+          type="button"
+          @click="loadOrder"
+        >
+          {{ t("panel.common.retry") }}
+        </Button>
+        <LoadingButton
+          v-else-if="state && !ordersUnavailable"
+          :form="`${fieldPrefix}-form`"
+          type="submit"
+          :loading="isSubmitting"
+          :disabled="!canSave || disabling"
+        >
+          {{ t("panel.common.save") }}
+        </LoadingButton>
+      </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>

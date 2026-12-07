@@ -6,11 +6,10 @@ import type {
 import type { LibraryNotifyProvider } from '~/lib/libraryNotify'
 import { getErrorStatus } from '@torsher/api-client'
 import { useDocumentVisibility } from '@vueuse/core'
-import { ServerIcon } from '@lucide/vue'
+import { CircleAlertIcon, ServerIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -19,9 +18,12 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import LoadingButton from '~/components/LoadingButton.vue'
+import { dialogSheetClass } from '~/lib/dialog'
 import { formatDateTime } from '~/lib/format'
 import {
   libraryNotifyErrorKey,
@@ -37,6 +39,7 @@ const copy = 'panel.settings.storage.mediaServers.'
 const view = shallowRef<LibraryNotifyView>()
 const editing = ref<LibraryNotifyProvider>()
 const deleting = ref<LibraryNotifyProvider>()
+const disconnecting = ref<LibraryNotifyProvider>()
 const mutating = ref(false)
 const problem = ref(false)
 const unsupported = ref(false)
@@ -112,6 +115,7 @@ function showSaved(connection: LibraryNotifyConnection) {
 async function disconnect(provider: LibraryNotifyProvider) {
   revision++
   mutating.value = true
+  disconnecting.value = provider
   try {
     showSaved(
       await withErrorMode('silent', () =>
@@ -126,6 +130,7 @@ async function disconnect(provider: LibraryNotifyProvider) {
     problem.value = true
   }
   finally {
+    disconnecting.value = undefined
     mutating.value = false
     schedule()
   }
@@ -181,7 +186,8 @@ onBeforeUnmount(() => {
       {{ t(`${copy}title`) }}
     </CardTitle>
 
-    <Alert v-if="problem" variant="destructive" role="alert">
+    <Alert v-if="problem" variant="destructive">
+      <CircleAlertIcon />
       <AlertDescription
         class="flex flex-wrap items-center justify-between gap-2"
       >
@@ -200,15 +206,20 @@ onBeforeUnmount(() => {
         class="grid items-start gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto]"
       >
         <div class="grid min-w-0 gap-1 text-sm">
-          <p class="font-medium">
-            {{ libraryNotifyName[provider] }}
-          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-medium">
+              {{ libraryNotifyName[provider] }}
+            </p>
+            <Badge
+              v-if="connection"
+              :variant="connection.enabled ? 'success' : 'secondary'"
+            >
+              {{ t(copy + (connection.enabled ? "connected" : "disabled")) }}
+            </Badge>
+          </div>
           <template v-if="connection">
             <p class="break-all text-muted-foreground">
               {{ connection.server.name }} · {{ connection.url }}
-            </p>
-            <p class="text-muted-foreground">
-              {{ t(copy + (connection.enabled ? "connected" : "disabled")) }}
             </p>
             <ul class="grid gap-1 text-xs text-muted-foreground">
               <li
@@ -277,15 +288,16 @@ onBeforeUnmount(() => {
               )
             }}
           </Button>
-          <Button
+          <LoadingButton
             v-if="connection?.enabled"
             variant="ghost"
             size="sm"
+            :loading="disconnecting === provider"
             :disabled="mutating"
             @click="disconnect(provider)"
           >
             {{ t(`${copy}disconnect`) }}
-          </Button>
+          </LoadingButton>
           <Button
             v-if="connection && !connection.enabled"
             variant="ghost"
@@ -314,22 +326,27 @@ onBeforeUnmount(() => {
     :open="!!deleting"
     @update:open="!$event && !mutating && (deleting = undefined)"
   >
-    <AlertDialogContent>
+    <AlertDialogContent
+      :class="dialogSheetClass"
+      @escape-key-down="mutating && $event.preventDefault()"
+    >
       <AlertDialogHeader>
         <AlertDialogTitle>{{ t("panel.common.delete") }}</AlertDialogTitle>
         <AlertDialogDescription>
-          {{
-            deleting && libraryNotifyName[deleting]
-          }}
+          {{ deleting && libraryNotifyName[deleting] }}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="mutating">
           {{ t("panel.common.cancel") }}
         </AlertDialogCancel>
-        <AlertDialogAction :disabled="mutating" @click.prevent="remove">
+        <LoadingButton
+          variant="destructive"
+          :loading="mutating"
+          @click="remove"
+        >
           {{ t("panel.common.delete") }}
-        </AlertDialogAction>
+        </LoadingButton>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

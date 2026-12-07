@@ -6,6 +6,7 @@ import type {
   HttpAddonPreview,
   HttpAddonSelections,
 } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { getErrorBody } from '@torsher/api-client'
 import { useForm } from 'vee-validate'
@@ -27,6 +28,7 @@ import LoadingButton from '~/components/LoadingButton.vue'
 import SecretInput from '~/components/SecretInput.vue'
 import { dialogSheetClass } from '~/lib/dialog'
 import { httpUrlSchema } from '~/lib/sourceForms'
+import { cn } from '~/lib/utils'
 import { api } from '~/services/api'
 
 const props = defineProps<{ addon: HttpAddon | null }>()
@@ -244,7 +246,14 @@ function catalogChanged(key: string, checked: boolean | 'indeterminate') {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent :class="dialogSheetClass">
+    <DialogContent
+      :class="
+        cn(
+          dialogSheetClass,
+          'grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
+        )
+      "
+    >
       <DialogHeader>
         <DialogTitle>{{ name || t("addons.add") }}</DialogTitle>
         <DialogDescription v-if="addon">
@@ -254,10 +263,11 @@ function catalogChanged(key: string, checked: boolean | 'indeterminate') {
 
       <form
         id="http-addon-form"
-        class="grid min-h-0 gap-4 overflow-y-auto px-1"
+        class="-m-1 grid min-h-0 content-start gap-4 overflow-y-auto p-1"
         @submit="save"
       >
-        <Alert v-if="problem" variant="destructive" role="alert">
+        <Alert v-if="problem" variant="destructive">
+          <CircleAlertIcon />
           <AlertDescription>{{ errorText }}</AlertDescription>
         </Alert>
         <div class="grid gap-2">

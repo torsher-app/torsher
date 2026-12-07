@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { UsenetJob } from '@torsher/api-client'
 import { getErrorStatus } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
@@ -15,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button'
 import ListGroup from '~/components/ListGroup.vue'
 import LoadingButton from '~/components/LoadingButton.vue'
+import { dialogSheetClass } from '~/lib/dialog'
 import { api } from '~/services/api'
 
 const { t } = useI18n()
@@ -35,12 +37,17 @@ const statusKeys: Record<UsenetJob['state'], string> = {
 const items = shallowRef<UsenetJob[]>([])
 const pending = ref<string>()
 const releaseTarget = shallowRef<UsenetJob>()
-const failed = ref(false)
+const listErrorKey = ref<'usenet.checkFailed' | 'usenet.actionFailed' | null>(
+  null,
+)
+const releaseFailed = ref(false)
 const releaseOpen = computed({
   get: () => !!releaseTarget.value,
   set(value) {
-    if (!value)
+    if (!value && !pending.value) {
       releaseTarget.value = undefined
+      releaseFailed.value = false
+    }
   },
 })
 let loading = false
@@ -78,7 +85,7 @@ async function load() {
     if (expected === generation) {
       items.value = result.items
       hasLoaded = true
-      failed.value = false
+      listErrorKey.value = null
     }
   }
   catch (error) {
@@ -88,7 +95,7 @@ async function load() {
       return
     }
     if (expected === generation && hasLoaded)
-      failed.value = true
+      listErrorKey.value = 'usenet.checkFailed'
   }
   finally {
     loading = false
@@ -100,7 +107,9 @@ async function change(job: UsenetJob, release: boolean) {
     return
   generation++
   pending.value = job.id
-  failed.value = false
+  if (release)
+    releaseFailed.value = false
+  else listErrorKey.value = null
   try {
     const updated = await withErrorMode('silent', () =>
       release
@@ -109,10 +118,13 @@ async function change(job: UsenetJob, release: boolean) {
     items.value = items.value.map(item =>
       item.id === updated.id ? updated : item,
     )
-    releaseTarget.value = undefined
+    if (release)
+      releaseTarget.value = undefined
   }
   catch {
-    failed.value = true
+    if (release)
+      releaseFailed.value = true
+    else listErrorKey.value = 'usenet.actionFailed'
   }
   finally {
     pending.value = undefined
@@ -136,9 +148,12 @@ onBeforeUnmount(() => {
         {{ items.length }}
       </template>
     </ListGroup>
-    <Alert v-if="failed" variant="destructive">
-      <AlertDescription>{{ t("usenet.checkFailed") }}</AlertDescription>
-    </Alert>
+    <div v-if="listErrorKey" class="border-b px-4 py-3">
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription>{{ t(listErrorKey) }}</AlertDescription>
+      </Alert>
+    </div>
     <ul>
       <li
         v-for="job in items"
@@ -170,7 +185,10 @@ onBeforeUnmount(() => {
             size="sm"
             variant="ghost"
             :disabled="!!pending"
-            @click="releaseTarget = job"
+            @click="
+              releaseFailed = false;
+              releaseTarget = job;
+            "
           >
             {{ t("usenet.release") }}
           </Button>
@@ -178,7 +196,10 @@ onBeforeUnmount(() => {
       </li>
     </ul>
     <AlertDialog v-model:open="releaseOpen">
-      <AlertDialogContent>
+      <AlertDialogContent
+        :class="dialogSheetClass"
+        @escape-key-down="!!pending && $event.preventDefault()"
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{{ t("usenet.release") }}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -188,8 +209,9 @@ onBeforeUnmount(() => {
             </code>
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <Alert v-if="failed" variant="destructive">
-          <AlertDescription>{{ t("usenet.checkFailed") }}</AlertDescription>
+        <Alert v-if="releaseFailed" variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription>{{ t("usenet.actionFailed") }}</AlertDescription>
         </Alert>
         <AlertDialogFooter>
           <AlertDialogCancel :disabled="!!pending">

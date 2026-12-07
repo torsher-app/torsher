@@ -32,6 +32,7 @@ import LoadingButton from '~/components/LoadingButton.vue'
 import SecretInput from '~/components/SecretInput.vue'
 import { sourceErrorKind } from '~/composables/useSources'
 import { dialogSheetClass } from '~/lib/dialog'
+import { cn } from '~/lib/utils'
 import {
   fieldOfSourceError,
   httpUrlSchema,
@@ -255,7 +256,14 @@ const onSubmit = handleSubmit(async (values) => {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent :class="dialogSheetClass">
+    <DialogContent
+      :class="
+        cn(
+          dialogSheetClass,
+          'grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden',
+        )
+      "
+    >
       <DialogHeader>
         <DialogTitle>
           {{
@@ -277,7 +285,12 @@ const onSubmit = handleSubmit(async (values) => {
         </DialogDescription>
       </DialogHeader>
 
-      <form id="add-indexer" class="grid gap-4" novalidate @submit="onSubmit">
+      <form
+        id="add-indexer"
+        class="-m-1 grid min-h-0 content-start gap-4 overflow-y-auto p-1"
+        novalidate
+        @submit="onSubmit"
+      >
         <Alert v-if="serverError" variant="destructive">
           <CircleAlertIcon />
           <AlertTitle>
@@ -492,13 +505,21 @@ const onSubmit = handleSubmit(async (values) => {
             <Label for="indexer-private">{{
               t("panel.sources.privatePolicy.private")
             }}</Label>
-            <Switch id="indexer-private" v-model="isPrivate" />
+            <Switch
+              id="indexer-private"
+              v-model="isPrivate"
+              :disabled="isSubmitting"
+            />
           </div>
           <div class="flex items-center justify-between gap-3">
             <Label for="indexer-automation">{{
               t("panel.sources.privatePolicy.automation")
             }}</Label>
-            <Switch id="indexer-automation" v-model="allowAutomation" />
+            <Switch
+              id="indexer-automation"
+              v-model="allowAutomation"
+              :disabled="isSubmitting"
+            />
           </div>
           <template v-if="isPrivate && !isNewznab">
             <div class="grid gap-3 sm:grid-cols-2">
@@ -512,6 +533,7 @@ const onSubmit = handleSubmit(async (values) => {
                   type="number"
                   step="any"
                   inputmode="decimal"
+                  :disabled="isSubmitting"
                   :aria-invalid="!!errors.minSeedRatio || undefined"
                 />
                 <p v-if="errors.minSeedRatio" class="text-xs text-destructive">
@@ -528,6 +550,7 @@ const onSubmit = handleSubmit(async (values) => {
                   type="number"
                   step="1"
                   inputmode="numeric"
+                  :disabled="isSubmitting"
                   :aria-invalid="!!errors.minSeedTimeMinutes || undefined"
                 />
                 <p
@@ -542,11 +565,11 @@ const onSubmit = handleSubmit(async (values) => {
               <Label for="indexer-seed-mode">{{
                 t("panel.sources.privatePolicy.mode")
               }}</Label>
-              <Select v-model="seedCriteriaMode">
-                <SelectTrigger id="indexer-seed-mode" class="w-full">
+              <Select v-model="seedCriteriaMode" :disabled="isSubmitting">
+                <SelectTrigger id="indexer-seed-mode" class="w-full min-w-0">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
                   <SelectItem
                     v-for="mode in ['automatic', 'or', 'and'] as const"
                     :key="mode"

@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import SourceOrderList from './SourceOrderList.vue'
 import { getErrorMessage } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -157,6 +158,7 @@ async function removePreset() {
         </Badge>
       </template>
       <Alert v-if="error && !deleteOpen" variant="destructive">
+        <CircleAlertIcon />
         <AlertDescription>{{ error }}</AlertDescription>
       </Alert>
       <Select
@@ -347,6 +349,7 @@ async function removePreset() {
         </DialogDescription>
       </DialogHeader>
       <Alert v-if="error" variant="destructive">
+        <CircleAlertIcon />
         <AlertDescription>{{ error }}</AlertDescription>
       </Alert>
       <DialogFooter>

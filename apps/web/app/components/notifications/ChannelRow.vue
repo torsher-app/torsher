@@ -72,13 +72,10 @@ const groups = computed(() => {
       </span>
       <span
         v-if="channel.lastError"
-        class="inline-flex items-center gap-1 text-[12.5px] text-destructive tabular-nums"
+        class="inline-flex items-start gap-1 text-[12.5px] text-destructive tabular-nums"
         :title="formatDateTime(channel.lastError.at, locale)"
       >
-        <CircleAlertIcon
-          class="size-3.5 shrink-0 -translate-y-px"
-          aria-hidden="true"
-        />
+        <CircleAlertIcon class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         {{
           t("panel.notifications.failing", {
             reason: t(

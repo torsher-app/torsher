@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { CircleAlertIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import LoadingButton from '~/components/LoadingButton.vue'
 import { api } from '~/services/api'
@@ -98,8 +100,9 @@ function approve() {
         {{ t("usenet.confirmAddress") }}
       </Button>
     </div>
-    <p v-if="problem" class="text-sm text-destructive" role="alert">
-      {{ t("usenet.checkFailed") }}
-    </p>
+    <Alert v-if="problem" variant="destructive">
+      <CircleAlertIcon />
+      <AlertDescription>{{ t("usenet.checkFailed") }}</AlertDescription>
+    </Alert>
   </div>
 </template>

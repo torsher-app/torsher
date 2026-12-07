@@ -307,7 +307,7 @@ function onInteractOutside(event: Event) {
                 }}</span>
                 <Skeleton v-if="detailsLoading && !details" class="h-4 w-28" />
                 <span
-                  v-else
+                  v-else-if="details || detailsState !== 'loading'"
                   class="truncate text-[12.5px] text-muted-foreground"
                 >
                   {{
@@ -322,7 +322,12 @@ function onInteractOutside(event: Event) {
                   }}
                 </span>
               </div>
+              <Skeleton
+                v-if="detailsLoading && !details"
+                class="h-8 w-24 rounded-md"
+              />
               <FollowEpisodeOrderDialog
+                v-else-if="details || detailsState !== 'loading'"
                 :key="shown.id"
                 :follow-id="shown.id"
                 :mode="(details ?? shown).mode"
