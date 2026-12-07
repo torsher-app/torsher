@@ -1,0 +1,5191 @@
+{
+  "watchTogether": {
+    "watch": "一起观看",
+    "join": "加入房间",
+    "create": "创建房间",
+    "leave": "离开房间",
+    "end": "结束房间",
+    "code": "房间代码",
+    "address": "展示端地址",
+    "copy": "复制链接",
+    "renew": "更换代码",
+    "admit": "允许",
+    "decline": "拒绝",
+    "remove": "移出房间",
+    "pending": "等待批准",
+    "preparing": "正在准备播放",
+    "reconnect": "正在重新连接",
+    "unavailable": "房间不可用"
+  },
+  "guest": {
+    "group": "访客",
+    "invite": "邀请访客",
+    "createInvitation": "创建邀请",
+    "copyLink": "复制链接",
+    "linkCopied": "链接已复制",
+    "serverAddress": "服务器地址",
+    "libraries": "可访问的媒体库",
+    "canRequest": "允许请求",
+    "revokeAccess": "撤销访问权限",
+    "revokeInvitation": "撤销邀请",
+    "resetPassword": "重置密码",
+    "resetLink": "密码重置链接",
+    "invitePending": "邀请待处理",
+    "inviteExpired": "邀请已过期",
+    "accessRevoked": "访问权限已撤销",
+    "signIn": "访客登录",
+    "acceptInvitation": "接受邀请",
+    "invalidLink": "此链接已失效",
+    "connectTv": "连接电视",
+    "guestTvSetup": "访客电视连接",
+    "tvCode": "电视代码",
+    "tvInstructions": "在手机或电脑上打开展示端，登录后输入此代码。",
+    "tvConnected": "电视已连接",
+    "tvConnectFailed": "无法连接电视",
+    "transcodeBusy": "视频转码繁忙，请稍后再试。",
+    "requestMovie": "请求电影",
+    "requestSeason": "请求季",
+    "requests": "请求",
+    "myRequests": "我的请求",
+    "pending": "等待审核",
+    "inProgress": "进行中",
+    "declined": "已拒绝",
+    "cancelled": "已取消",
+    "available": "可用",
+    "chooseSource": "选择源",
+    "attachDownload": "使用现有下载",
+    "decline": "拒绝",
+    "cancelRequest": "取消请求",
+    "noSpace": "空间不足，无法下载",
+    "manualImport": "需要手动导入",
+    "requestLimit": "已达请求上限",
+    "newRequest": "新的媒体请求",
+    "requestDownload": "请求下载",
+    "actions": "{name} 的操作"
+  },
+  "addons": {
+    "title": "HTTP 插件",
+    "manifestUrl": "清单 URL",
+    "add": "添加插件",
+    "test": "检查清单",
+    "allowLocal": "允许本地地址",
+    "confirmAddresses": "确认 {origin} 的地址",
+    "addressChanged": "地址已更改，请重新确认。",
+    "streams": "流",
+    "catalogs": "目录",
+    "partialFailure": "部分插件不可用",
+    "videoUnavailable": "视频链接不可用。请重新选择源。"
+  },
+  "common": {
+    "back": "返回",
+    "about": "关于"
+  },
+  "nav": {
+    "label": "栏目",
+    "home": "首页",
+    "search": "搜索",
+    "movies": "电影",
+    "series": "剧集",
+    "settings": "设置",
+    "mine": "我的",
+    "catalog": "影视目录",
+    "library": "媒体库"
+  },
+  "search": {
+    "title": "搜索",
+    "placeholder": "片名或演员",
+    "note": "支持按译名、原名和演员搜索",
+    "recent": "最近搜索",
+    "found": "找到 {n} 个",
+    "popular": "当前热门",
+    "nothing": "未找到内容",
+    "nothingText": "TMDB 中没有“{query}”的结果。试试原名或其他拼写",
+    "movie": "电影",
+    "series": "剧集",
+    "people": "人物"
+  },
+  "catalog": {
+    "count": "{n} 部作品",
+    "countMany": "{n}+ 部作品",
+    "types": {
+      "movies": "电影",
+      "series": "剧集",
+      "cartoons": "动画电影",
+      "cartoonSeries": "动画剧集",
+      "anime": "动漫"
+    },
+    "sorts": {
+      "popularity": "按热度",
+      "rating": "按评分",
+      "date": "最新优先"
+    },
+    "sortOptions": {
+      "popularity": "热度",
+      "rating": "评分",
+      "date": "最新优先"
+    },
+    "control": {
+      "type": "类别：{value}",
+      "genre": "类型：{value}",
+      "year": "年份：{value}",
+      "rating": "{source} 评分：{value}",
+      "language": "语言：{value}",
+      "country": "国家/地区：{value}",
+      "studio": "制片公司：{value}",
+      "keyword": "标签：{value}",
+      "sort": "排序：{value}"
+    },
+    "anyShort": {
+      "genre": "不限",
+      "year": "不限",
+      "rating": "不限",
+      "language": "不限",
+      "country": "不限"
+    },
+    "any": {
+      "genre": "全部类型",
+      "year": "全部年份",
+      "rating": "全部评分",
+      "language": "全部语言",
+      "country": "全部国家/地区",
+      "studio": "全部制片公司",
+      "keyword": "全部标签"
+    },
+    "panel": {
+      "type": "类别",
+      "genre": "类型",
+      "year": "上映年份",
+      "rating": "{source} 评分",
+      "language": "原始语言",
+      "country": "国家/地区",
+      "studio": "制片公司",
+      "keyword": "标签",
+      "sort": "排序"
+    },
+    "decade": "{decade} 年代",
+    "ratingFrom": "{n}+",
+    "reset": "重置筛选",
+    "moreFailed": "无法加载更多",
+    "nextPage": "下一页"
+  },
+  "home": {
+    "catalogError": {
+      "notConfigured": "影视目录不可用。请在 Torsher 控制面板中配置 TMDB。",
+      "unavailable": "影视目录暂时不可用。"
+    },
+    "rows": {
+      "continue": "继续观看",
+      "trending": "今日 Top 10",
+      "trendingMovies": "今日热门电影 Top 10",
+      "trendingSeries": "今日热门剧集 Top 10",
+      "popularMovies": "热门电影",
+      "popularSeries": "热门剧集",
+      "russianSeries": "俄罗斯剧集",
+      "nowPlaying": "正在上映",
+      "onTheAir": "正在播出",
+      "topRatedMovies": "高分电影",
+      "topRatedSeries": "高分剧集",
+      "newEpisodes": "新剧集",
+      "watchlist": "稍后观看",
+      "themeSpace": "太空",
+      "themeZombies": "丧尸",
+      "themeVampires": "吸血鬼",
+      "themeDetectives": "侦探",
+      "themeSpies": "间谍",
+      "themeDisasters": "灾难",
+      "themeWar": "战争",
+      "themeWesterns": "西部",
+      "library": "我的媒体库",
+      "libraryRecent": "最近添加",
+      "libraryRecentlyAdded": "最近添加到媒体库",
+      "libraryMovies": "电影",
+      "librarySeries": "剧集",
+      "libraryUnmatched": "待匹配作品",
+      "libraryHomeVideo": "家庭视频",
+      "libraryUntitled": "无简介"
+    },
+    "hint": {
+      "details": "详情",
+      "watch": "观看",
+      "actions": "长按操作",
+      "resume": "继续",
+      "release": "设置作品"
+    },
+    "pageBack": "向左滚动",
+    "pageForward": "向右滚动",
+    "all": "全部",
+    "allCount": "{n} 部作品",
+    "newEpisodes": {
+      "count": "{n} 集新剧集",
+      "aired": "{date} 播出"
+    }
+  },
+  "title": {
+    "watch": "观看",
+    "movie": "电影",
+    "series": "剧集",
+    "seasonCount": "{n} 季",
+    "runtime": "{hours} 小时 {minutes} 分钟",
+    "runtimeMinutes": "{minutes} 分钟",
+    "ratingValue": "{label} {value}",
+    "ongoing": "连载中",
+    "peekSeries": "季与剧集 · 关于剧集 · 演职人员",
+    "peekMovie": "关于电影 · 演职人员 · 相似作品",
+    "episodes": "剧集",
+    "airedOf": "已播出 {aired} / {total}",
+    "seasonAired": "{aired} / {total}",
+    "airs": "{date} 播出",
+    "comingOn": "{date} 上线",
+    "nextEpisodeOn": "新剧集 {date}",
+    "cast": "演职人员",
+    "similar": "相似作品",
+    "franchise": "全部影片",
+    "franchiseCurrent": "本片",
+    "aboutSeries": "关于剧集",
+    "aboutMovie": "关于电影",
+    "tagline": "“{text}”",
+    "overviewMore": "更多",
+    "facts": {
+      "originalTitle": "原始片名",
+      "countries": "国家/地区",
+      "network": "电视网",
+      "studio": "制片公司",
+      "creators": "创作者",
+      "directors": "导演",
+      "aka": "其他名称",
+      "premiere": "首映",
+      "theatrical": "院线上映",
+      "digital": "数字上线",
+      "status": "状态",
+      "runtime": "片长",
+      "budget": "预算",
+      "revenue": "票房",
+      "language": "原始语言",
+      "firstAir": "首播",
+      "lastAir": "完结",
+      "nextEpisode": "下一集",
+      "episodeRuntime": "单集时长",
+      "episodes": "季与剧集",
+      "data": "数据"
+    },
+    "statuses": {
+      "rumored": "传闻",
+      "planned": "已公布",
+      "inProduction": "制作中",
+      "postProduction": "后期制作",
+      "released": "已上映",
+      "returning": "连载中",
+      "ended": "已完结",
+      "canceled": "已取消",
+      "pilot": "试播集"
+    },
+    "left": "剩余 {n} 分钟",
+    "history": "观看进度：{line}",
+    "episodeActionsLoading": "正在加载剧集进度…",
+    "okMark": "OK — 操作 · 长按 OK — 标记为已看",
+    "okUnmark": "OK — 操作 · 长按 OK — 清除已看标记",
+    "episodeList": {
+      "open": "全部剧集",
+      "count": "{n} 集",
+      "detail": "以列表显示本季全部剧集",
+      "okOpen": "OK — 打开剧集列表",
+      "pickSeason": "其他季",
+      "seasonPanel": "季"
+    },
+    "resume": "继续",
+    "sources": "源",
+    "crew": "制作人员",
+    "tags": {
+      "genres": "类型",
+      "studios": "制片公司",
+      "networks": "电视网",
+      "keywords": "标签",
+      "hint": "使用此筛选条件打开目录"
+    },
+    "fromLibrary": "来自媒体库",
+    "fromLibraryShort": "来自媒体库"
+  },
+  "watch": {
+    "searching": "正在搜索资源…",
+    "searchFailed": "无法搜索资源",
+    "errors": {
+      "noSources": "没有合适的资源。打开“源”并自行选择资源。",
+      "notPlayable": "无法打开这些资源：没有可用节点或找不到该剧集。请在“源”中尝试其他资源。",
+      "gone": "该资源已不在搜索结果中。请刷新源。",
+      "engine": "种子引擎不可用。请在控制面板中检查服务器。",
+      "unauthorized": "请在此服务器上登录控制面板，然后重新打开该作品。",
+      "unknown": "出了点问题，请重试。"
+    }
+  },
+  "sources": {
+    "title": "源",
+    "count": "{n} 个资源",
+    "updatedNow": "刚刚更新",
+    "updated": "{n} 分钟前更新",
+    "failed": "索引器无响应：{total} 个中有 {failed} 个",
+    "refresh": "刷新",
+    "seeders": "{n} 个做种",
+    "perEpisode": "每集 {size}",
+    "bitrate": "{n} Mbps",
+    "subs": "字幕：{list}",
+    "subsAny": "有字幕",
+    "alsoVoices": "另有：{list}",
+    "units": {
+      "gb": "{amount} GB",
+      "mb": "{amount} MB"
+    },
+    "unmatched": "未确认匹配",
+    "unsure": "可能是其他作品",
+    "unknownQuality": "未知",
+    "unknownQualityOption": "未知",
+    "sourceKinds": {
+      "remux": "Remux",
+      "bluray": "蓝光",
+      "web": "Web",
+      "tv": "TV",
+      "dvd": "DVD",
+      "cam": "枪版"
+    },
+    "noVoice": "未识别配音",
+    "byProfile": "按方案",
+    "profile": "方案：{qualities} · {voices}",
+    "profileAudio": "方案：{qualities} · 音轨：{audio}",
+    "voiceTypes": {
+      "D": "配音",
+      "MVO": "多声混音",
+      "DVO": "双声混音",
+      "VO": "单声混音",
+      "AVO": "作者混音",
+      "L": "业余配音",
+      "Original": "原声"
+    },
+    "empty": {
+      "notInLibrary": {
+        "title": "媒体库中无此作品",
+        "text": "你的媒体库中没有该作品的文件。"
+      },
+      "nothing": {
+        "title": "未找到资源",
+        "text": "索引器没有找到该作品名称对应的资源。请调整搜索词或稍后重试。"
+      },
+      "failed": {
+        "title": "索引器未响应",
+        "text": "所有索引器都没有响应搜索。请在控制面板的“源”中检查后刷新。"
+      },
+      "filtered": {
+        "title": "没有符合筛选条件的资源",
+        "text": "请选择其他配音或画质。"
+      },
+      "nothingQuery": {
+        "title": "未找到该查询的结果",
+        "text": "索引器没有找到“{query}”的资源。请尝试其他片名或返回自动搜索。"
+      }
+    },
+    "sortBest": "推荐",
+    "sortSeasons": "按季",
+    "sortSeeders": "按做种数",
+    "sortSize": "按大小",
+    "sortDate": "按日期",
+    "allSeasons": "全部季",
+    "seasonN": "第 {n} 季",
+    "anyVoice": "不限",
+    "anyQuality": "不限",
+    "lastWatched": "观看进度",
+    "history": "观看进度：{line}",
+    "historyEmpty": "无观看记录",
+    "connecting": "正在连接资源…",
+    "controlQuery": "查询：{value}",
+    "controlSort": "排序：{value}",
+    "controlSeason": "季：{value}",
+    "controlVoice": "配音：{value}",
+    "controlQuality": "画质：{value}",
+    "anySeason": "全部",
+    "allVoices": "全部配音",
+    "allQualities": "全部画质",
+    "resetFilters": "重置筛选",
+    "panel": {
+      "query": "调整查询",
+      "sort": "排序",
+      "season": "季",
+      "voice": "配音",
+      "quality": "画质",
+      "preset": "源预设"
+    },
+    "query": {
+      "action": "调整查询",
+      "auto": "自动",
+      "autoHint": "按 TMDB 片名：译名、原名及其他",
+      "autoValue": "自动",
+      "placeholder": "输入片名",
+      "note": "输入片名并按 OK，或在下方选择一项"
+    },
+    "libraryHint": "来自服务器磁盘，无需节点",
+    "libraryPlay": "观看",
+    "controlPreset": "预设：{name}",
+    "presetDefault": "服务器默认 — {name}",
+    "profilePreferences": "画质：{qualities} · 语言：{languages} · 配音：{voices}",
+    "episodeScope": "第 {season} 季 · 第 {episode} 集",
+    "titleScope": "整个作品",
+    "showAll": "全部种子",
+    "showEpisode": "仅本集",
+    "allForEpisode": "全部种子 · 目标：S{season}E{episode}"
+  },
+  "files": {
+    "title": "文件",
+    "connecting": "正在连接资源…",
+    "waiting": "正在等待节点发送文件列表…",
+    "timeout": "节点未发送文件列表。请尝试其他资源。",
+    "error": "无法加载文件列表。请重试或选择其他资源。",
+    "empty": "该资源没有视频。",
+    "toSources": "返回源",
+    "season": "第 {n} 季",
+    "watched": "已看",
+    "count": "{n} 个文件",
+    "select": "下载…",
+    "downloadSelected": "下载所选",
+    "selectedNone": "选择文件",
+    "selectAll": "全选",
+    "clearAll": "清除全选",
+    "cancel": "取消",
+    "selectHint": "OK — 选择文件 · 返回 — 取消"
+  },
+  "countries": {
+    "US": "美国",
+    "GB": "英国",
+    "RU": "俄罗斯",
+    "FR": "法国",
+    "DE": "德国",
+    "IT": "意大利",
+    "ES": "西班牙",
+    "JP": "日本",
+    "KR": "韩国",
+    "CN": "中国",
+    "IN": "印度",
+    "CA": "加拿大",
+    "AU": "澳大利亚",
+    "NZ": "新西兰",
+    "IE": "爱尔兰",
+    "SE": "瑞典",
+    "DK": "丹麦",
+    "NO": "挪威",
+    "FI": "芬兰",
+    "NL": "荷兰",
+    "BE": "比利时",
+    "PL": "波兰",
+    "TR": "土耳其",
+    "UA": "乌克兰",
+    "BY": "白俄罗斯",
+    "KZ": "哈萨克斯坦",
+    "BR": "巴西",
+    "MX": "墨西哥",
+    "AR": "阿根廷",
+    "HK": "中国香港",
+    "TW": "中国台湾",
+    "TH": "泰国"
+  },
+  "state": {
+    "retry": "重试",
+    "connect": "连接",
+    "empty": {
+      "title": "未找到内容",
+      "text": "换个名称或检查拼写"
+    },
+    "unauthorized": {
+      "title": "未连接",
+      "text": "使用 Torsher 控制面板中的代码将此设备连接到服务器"
+    },
+    "notConfigured": {
+      "title": "影视目录尚未配置",
+      "text": "服务器没有 TMDB 密钥。请在 Torsher 控制面板中添加：设置 → 元数据"
+    },
+    "unavailable": {
+      "title": "TMDB 暂不可用",
+      "text": "服务器无法连接 TMDB。请检查网络后重试"
+    },
+    "notFound": {
+      "title": "未找到该作品",
+      "text": "它可能已从目录中移除"
+    },
+    "unknown": {
+      "title": "出了点问题",
+      "text": "无法加载数据。请重试"
+    },
+    "homeEmpty": {
+      "title": "暂无内容",
+      "text": "目录没有返回任何内容。请稍后再试"
+    },
+    "catalogEmpty": {
+      "title": "未找到内容",
+      "text": "没有符合这些筛选条件的作品。请移除部分筛选条件或选择其他值"
+    },
+    "libraryEmpty": {
+      "title": "媒体库是空的",
+      "text": "你下载或保留的内容会出现在这里：在作品卡片上选择“下载”，或在操作菜单中选择“保留”"
+    }
+  },
+  "connect": {
+    "titleTv": "连接此电视",
+    "titleWeb": "连接此浏览器",
+    "openPanel": "在手机或电脑上打开 Torsher 控制面板",
+    "openSection": "前往“用户与设备 → 连接设备”",
+    "enterCode": "输入此代码",
+    "refreshes": "代码会自动刷新",
+    "owner": "以所有者身份登录",
+    "error": "无法获取代码",
+    "errorText": "服务器未响应。请确认其正在运行后重试"
+  },
+  "profiles": {
+    "title": "谁在观看？",
+    "switch": "切换用户",
+    "locked": "PIN 保护",
+    "pin": {
+      "title": "输入 {name} 的 PIN",
+      "digits": "已输入 {n} / 4 位",
+      "wrong": "PIN 错误。还剩 {n} 次机会",
+      "locked": "尝试次数过多。请在 {n} 分钟后重试",
+      "error": "无法验证 PIN。请重试",
+      "erase": "删除",
+      "cancel": "取消"
+    }
+  },
+  "about": {
+    "dev": {
+      "stand": "测试环境",
+      "branch": "分支",
+      "snapshot": "源码快照",
+      "builtAt": "构建时间",
+      "changes": "本地更改",
+      "clean": "无",
+      "dirty": "已包含",
+      "uiBuild": "电视构建"
+    },
+    "title": "关于",
+    "license": "Torsher 是自由软件：你可以依据 {license} 许可证使用、研究、修改和分享它",
+    "version": "版本",
+    "commit": "提交",
+    "source": "源代码",
+    "unknown": "未知",
+    "serverUnavailable": "无法从服务器获取版本信息",
+    "dataSource": "电影和剧集信息及图片由 TMDB 提供",
+    "tmdbNotice": "本产品使用 TMDB API，但未获得 TMDB 的认可或认证。",
+    "tmdbLogo": "TMDB 标志",
+    "imdbNotice": "信息由 IMDb (https://www.imdb.com) 提供，经许可使用。",
+    "font": "Onest 字体依据 SIL Open Font License 1.1 分发",
+    "tagline": "自带媒体库和影视目录的媒体服务器",
+    "description": "服务器版本、许可证和数据来源。",
+    "licenseLabel": "许可证",
+    "server": "服务器",
+    "changeServer": "更换服务器"
+  },
+  "settings": {
+    "title": "设置",
+    "device": "此设备",
+    "deviceNote": "保存在此电视上，对所有用户相同",
+    "screensaver": "屏幕保护",
+    "screensaverHint": "空闲时显示剧照和时钟，避免 OLED 屏幕烧屏",
+    "screensaverOff": "关闭",
+    "screensaverAfter": "{n} 分钟后"
+  },
+  "player": {
+    "stats": {
+      "speed": "{value} Mbps",
+      "downloadSpeed": "服务器下载：{speed}",
+      "seconds": "{n} 秒",
+      "minutes": "{n} 分钟",
+      "buffer": "已缓冲：{time}",
+      "player": "播放器",
+      "cache": "缓存",
+      "playerBuffer": "播放器缓冲：{time}",
+      "cacheBuffer": "服务器缓存：{time}"
+    },
+    "timeline": "位置 {position}。OK 播放或暂停，左右方向键跳转",
+    "peers": "{n} 个节点",
+    "found": "找到 {n} 个节点",
+    "speed": "{value} MB/s",
+    "progress": "{n}%",
+    "bufferSeconds": "缓冲 {n} 秒",
+    "bufferMinutes": "缓冲 {n} 分钟",
+    "downloaded": "已下载",
+    "signal": "网络：{n}/4",
+    "remaining": "−{time}",
+    "endsAt": "{time} 结束",
+    "audio": "音频",
+    "subtitles": "字幕",
+    "subtitlesOff": "关闭",
+    "subtitleSearch": {
+      "title": "查找字幕",
+      "language": "字幕语言",
+      "searching": "正在搜索…",
+      "empty": "未找到字幕",
+      "unavailable": "字幕搜索不可用",
+      "partial": "部分提供商不可用",
+      "quota": "已达下载上限",
+      "applyFailed": "无法应用字幕。请重试。",
+      "remove": "删除已下载的字幕",
+      "removeFailed": "无法删除该字幕。请重试。",
+      "hash": "文件匹配",
+      "release": "资源匹配",
+      "titleMatch": "片名匹配",
+      "sdh": "SDH"
+    },
+    "subtitleTiming": {
+      "title": "字幕同步",
+      "earlier": "提前 0.5 秒",
+      "later": "延后 0.5 秒",
+      "earlierFine": "提前 0.1 秒",
+      "laterFine": "延后 0.1 秒",
+      "reset": "重置同步",
+      "value": "{seconds} 秒"
+    },
+    "track": "轨道 {n}",
+    "kilobytesPerSecond": "{n} kbps",
+    "subtitleFile": "文件",
+    "forced": "强制",
+    "subtitleBurnIn": "画面内",
+    "steps": {
+      "connecting": "正在连接",
+      "connectingPeers": "正在连接节点",
+      "waitingPeers": "正在等待节点",
+      "buffering": "正在缓冲",
+      "reconnecting": "正在重新连接",
+      "slow": "种子速度慢"
+    },
+    "waitingHint": "尚未找到节点。请等待或选择其他资源。",
+    "connectingPeersHint": "已找到节点，但尚未建立连接。请等待或选择其他资源。",
+    "retry": "重试",
+    "back": "返回",
+    "fromStart": "从头开始",
+    "errors": {
+      "unauthorized": {
+        "title": "未连接",
+        "text": "使用 Torsher 控制面板中的代码重新连接此设备。"
+      },
+      "notFound": {
+        "title": "未找到文件",
+        "text": "文件已不可用。请检查媒体库或种子，或选择其他源。"
+      },
+      "notReady": {
+        "title": "种子尚未就绪",
+        "text": "服务器正在等待节点发送文件列表。请稍后重试。"
+      },
+      "unsupported": {
+        "title": "播放器无法打开此格式",
+        "text": "播放器无法播放此文件中的视频，服务器也无法转码。转码需要服务器上的 ffmpeg：请检查控制面板日志或尝试其他源。"
+      },
+      "unreadable": {
+        "title": "播放器无法打开此文件",
+        "text": "文件可能已损坏，或编码方式播放器无法读取。请重试或选择其他源。"
+      },
+      "corrupt": {
+        "title": "源发送了损坏的数据",
+        "text": "文件的一部分传输出错，Torsher 正在重新下载。请稍后重试或选择其他源。"
+      },
+      "unknown": {
+        "title": "无法播放该文件",
+        "text": "播放流中断或服务器未响应。请重试。"
+      },
+      "engine": {
+        "not_installed": {
+          "title": "未安装种子引擎",
+          "text": "没有它无法观看种子。请在服务器上安装引擎。"
+        },
+        "starting": {
+          "title": "种子引擎正在启动",
+          "text": "请等待几秒后重试。"
+        },
+        "stopped": {
+          "title": "种子引擎未运行",
+          "text": "请重启服务器后重试。"
+        }
+      },
+      "storage": {
+        "no_space": {
+          "title": "服务器磁盘空间不足",
+          "text": "播放还需要 {needed} GB。磁盘剩余 {free} GB，但 Torsher 保留了 {reserve} GB。请释放空间或降低控制面板中的预留：设置 → 存储。"
+        },
+        "cache_limit": {
+          "title": "文件超出缓存容量",
+          "text": "播放还需要 {needed} GB，但 {limit} GB 缓存仅剩 {available} GB。请在控制面板中提高缓存上限：设置 → 存储。"
+        }
+      }
+    },
+    "ahead": "领先 {size}",
+    "episodeOf": "第 {season} 季 · 第 {episode} 集",
+    "youAreWatching": "正在观看",
+    "upNext": {
+      "title": "下一集 · {code}",
+      "in": "{n} 秒后播放下一集",
+      "now": "OK 立即播放",
+      "cancel": "取消"
+    },
+    "next": "下一集",
+    "episodes": {
+      "button": "剧集",
+      "season": "第 {n} 季",
+      "watched": "已看",
+      "inTorrent": "在此种子中",
+      "current": "正在播放"
+    },
+    "source": {
+      "button": "源",
+      "keepsPosition": "切换后保留播放位置",
+      "current": "正在播放"
+    },
+    "settings": {
+      "button": "设置",
+      "speed": "速度",
+      "speedNormal": "正常",
+      "subtitleSize": "字幕大小",
+      "sizes": {
+        "s": "小",
+        "m": "标准",
+        "l": "大"
+      },
+      "subtitleBackground": "字幕背景",
+      "backgrounds": {
+        "none": "无",
+        "shadow": "阴影",
+        "box": "方框"
+      },
+      "subtitlePosition": "字幕位置",
+      "positions": {
+        "default": "默认",
+        "higher": "较高"
+      },
+      "subtitleColor": "字幕颜色",
+      "colors": {
+        "default": "默认",
+        "dimmed": "变暗"
+      },
+      "autoNext": "自动播放下一集",
+      "on": "开",
+      "off": "关",
+      "link": "视频链接",
+      "linkHint": "可在 VLC 或 Infuse 中打开。链接有效期为 12 小时",
+      "copied": "已复制"
+    },
+    "skipIntro": "跳过片头",
+    "skipCredits": "跳过片尾",
+    "voiceUnconfirmed": "请检查音轨：我们无法确认本集是“{studio}”配音",
+    "quality": {
+      "title": "降低源画质",
+      "text": "本集分辨率低于你上次观看的版本。",
+      "watch": "以 {quality} 观看",
+      "sources": "选择源"
+    },
+    "trackSaveFailed": "无法保存你的音轨选择。请重试。",
+    "trackUnavailable": "此文件中没有你偏好的音轨。请检查音频和字幕；你的偏好已保留。"
+  },
+  "subtitleLanguages": {
+    "ar": "阿拉伯语",
+    "bg": "保加利亚语",
+    "ca": "加泰罗尼亚语",
+    "cs": "捷克语",
+    "da": "丹麦语",
+    "de": "德语",
+    "el": "希腊语",
+    "en": "英语",
+    "es": "西班牙语",
+    "et": "爱沙尼亚语",
+    "fa": "波斯语",
+    "fi": "芬兰语",
+    "fr": "法语",
+    "he": "希伯来语",
+    "hi": "印地语",
+    "hr": "克罗地亚语",
+    "hu": "匈牙利语",
+    "id": "印度尼西亚语",
+    "is": "冰岛语",
+    "it": "意大利语",
+    "ja": "日语",
+    "ko": "韩语",
+    "lt": "立陶宛语",
+    "lv": "拉脱维亚语",
+    "ms": "马来语",
+    "nl": "荷兰语",
+    "no": "挪威语",
+    "pl": "波兰语",
+    "pt-br": "葡萄牙语（巴西）",
+    "pt-pt": "葡萄牙语（葡萄牙）",
+    "ro": "罗马尼亚语",
+    "ru": "俄语",
+    "sk": "斯洛伐克语",
+    "sl": "斯洛文尼亚语",
+    "sr": "塞尔维亚语",
+    "sv": "瑞典语",
+    "th": "泰语",
+    "tr": "土耳其语",
+    "uk": "乌克兰语",
+    "vi": "越南语",
+    "zh-cn": "中文（简体）",
+    "zh-tw": "中文（繁体）"
+  },
+  "languages": {
+    "rus": "俄语",
+    "eng": "英语",
+    "ukr": "乌克兰语",
+    "bel": "白俄罗斯语",
+    "kaz": "哈萨克语",
+    "jpn": "日语",
+    "kor": "韩语",
+    "chi": "中文",
+    "zho": "中文",
+    "ger": "德语",
+    "deu": "德语",
+    "fre": "法语",
+    "fra": "法语",
+    "spa": "西班牙语",
+    "ita": "意大利语",
+    "por": "葡萄牙语",
+    "pol": "波兰语",
+    "tur": "土耳其语",
+    "hin": "印地语",
+    "tha": "泰语"
+  },
+  "audioLanguages": {
+    "original": "原声",
+    "ru": "俄语",
+    "en": "英语",
+    "uk": "乌克兰语",
+    "ja": "日语",
+    "de": "德语",
+    "fr": "法语",
+    "es": "西班牙语",
+    "it": "意大利语",
+    "ko": "韩语",
+    "zh": "中文"
+  },
+  "audioTargets": {
+    "ru": "俄语音轨",
+    "en": "英语音轨",
+    "uk": "乌克兰语音轨",
+    "ja": "日语音轨",
+    "de": "德语音轨",
+    "fr": "法语音轨",
+    "es": "西班牙语音轨",
+    "it": "意大利语音轨",
+    "ko": "韩语音轨",
+    "zh": "中文音轨"
+  },
+  "shell": {
+    "tagline": "将电视连接到你的 Torsher 服务器",
+    "addressLabel": "服务器地址",
+    "addressHint": "例如 192.168.1.10:8080 — 与打开 Torsher 控制面板的地址相同",
+    "connect": "连接",
+    "connecting": "正在连接 {address}",
+    "changeAddress": "更改地址",
+    "errors": {
+      "invalid": "请输入类似 192.168.1.10:8080 的地址",
+      "timeout": "{address} 在 5 秒内未响应。请确认服务器正在运行，且电视与服务器在同一网络",
+      "unreachable": "无法连接 {address}。请检查地址以及服务器是否正在运行",
+      "notTorsher": "{address} 有响应，但它不是 Torsher 服务器。请检查地址和端口"
+    },
+    "webviewOutdated": "Android System WebView {version} 版本过旧，无法运行 Torsher。请在 Google Play 中更新后重新打开 Torsher",
+    "continueAnyway": "仍然继续"
+  },
+  "panel": {
+    "nav": {
+      "label": "控制面板分区",
+      "overview": "概览",
+      "torrents": "下载",
+      "follow": "追更",
+      "sources": "源",
+      "people": "用户与设备",
+      "logs": "日志",
+      "settings": "设置",
+      "server": "服务器",
+      "open": "打开菜单",
+      "attention": "{n} 项需要处理",
+      "downloading": "下载进行中",
+      "links": "链接",
+      "showcase": "打开展示页",
+      "docs": "文档",
+      "donate": "支持 Torsher",
+      "newTab": "在新标签页中打开",
+      "collections": "合集",
+      "library": "媒体库"
+    },
+    "account": {
+      "menu": "账户菜单",
+      "theme": "主题",
+      "themes": {
+        "light": "浅色",
+        "dark": "深色",
+        "system": "跟随系统"
+      },
+      "settings": "账户",
+      "logout": "退出登录",
+      "language": "语言",
+      "languageBrowser": "浏览器语言"
+    },
+    "common": {
+      "cancel": "取消",
+      "retry": "重试",
+      "delete": "删除",
+      "close": "关闭",
+      "save": "保存",
+      "optional": "可选",
+      "showKey": "显示密钥",
+      "hideKey": "隐藏密钥"
+    },
+    "titlePreview": {
+      "details": "详情",
+      "detailsOf": "“{title}”的详情",
+      "select": "选择此作品",
+      "failed": "无法加载作品详情，请重试。",
+      "noOverview": "暂无简介。"
+    },
+    "kinds": {
+      "prowlarr": "Prowlarr",
+      "jackett": "Jackett"
+    },
+    "auth": {
+      "loginTitle": "登录控制面板",
+      "loginText": "服务器设置、源与设备。",
+      "username": "用户名",
+      "password": "密码",
+      "submit": "登录",
+      "showPassword": "显示密码",
+      "hidePassword": "隐藏密码",
+      "rejected": "用户名或密码错误",
+      "rejectedText": "请检查键盘布局和 Caps Lock。",
+      "failed": "无法登录",
+      "tooManyAttempts": "尝试次数过多，请在 {n} 分钟后重试",
+      "backToLogin": "返回登录",
+      "validation": {
+        "username": "2 到 64 个字符",
+        "usernameRequired": "请输入用户名",
+        "passwordRequired": "请输入密码",
+        "password": "至少 8 个字符"
+      },
+      "forgot": "忘记密码？",
+      "forgotTitle": "在服务器上重置密码",
+      "forgotText": "在运行 Torsher 的机器上执行命令即可设置新密码：",
+      "forgotHint": "该命令会输出用户名和新密码，并让所有浏览器和设备退出登录。如果容器名称不同，请用它替换第一个 torsher。",
+      "copyCommand": "复制命令",
+      "commandCopied": "命令已复制",
+      "copyFailed": "无法复制命令"
+    },
+    "wizard": {
+      "label": "首次运行",
+      "note": "你在此设置的所有内容稍后都可以在控制面板中更改。",
+      "stepOf": "第 {n} 步，共 {total} 步 · {step}",
+      "steps": {
+        "account": {
+          "title": "账户",
+          "text": "服务器所有者"
+        },
+        "storage": {
+          "title": "存储",
+          "text": "空间、缓存、硬链接"
+        },
+        "network": {
+          "title": "网络",
+          "text": "TMDB、DNS、代理"
+        },
+        "sources": {
+          "title": "源",
+          "text": "Torznab 索引器"
+        },
+        "done": {
+          "title": "完成",
+          "text": "连接设备"
+        }
+      },
+      "account": {
+        "title": "创建所有者账户",
+        "text": "你用它登录控制面板并配置服务器。家庭观众在电视上选择用户。访客使用自己的账户登录展示。",
+        "usernameHint": "你用它登录控制面板。不区分大小写。",
+        "submit": "创建账户并继续",
+        "failed": "无法创建账户"
+      },
+      "actions": {
+        "next": "下一步",
+        "skip": "跳过",
+        "later": "稍后设置"
+      },
+      "checks": {
+        "title": "检查",
+        "retry": "重新检查",
+        "howToFix": "如何修复",
+        "retryFix": "服务器没有响应。请确认 Torsher 容器正在运行，然后选择“重新检查”。",
+        "status": {
+          "ok": "就绪",
+          "warning": "警告",
+          "error": "错误",
+          "info": "信息",
+          "pending": "检查中"
+        }
+      },
+      "storage": {
+        "title": "存储",
+        "text": "服务器保存数据库和下载内容的位置，以及观看缓存可占用的空间。观看时会下载到缓存；缓存满时会移除旧内容。",
+        "checking": "正在检查文件夹和磁盘空间……",
+        "failed": "无法检查存储",
+        "data": {
+          "ok": "数据文件夹可写",
+          "created": "数据文件夹将在启动时创建",
+          "readonly": "数据文件夹不可写"
+        },
+        "downloads": {
+          "ok": "下载文件夹可写",
+          "created": "下载文件夹将在首次下载时创建",
+          "readonly": "下载文件夹不可写"
+        },
+        "fixWrite": "主机上文件的所有者必须与容器的 PUID 和 PGID 匹配（在主机上：id -u 和 id -g）。请在容器设置中修正，或授予该卷文件夹的访问权限，然后重启容器。",
+        "space": {
+          "ok": "空间充足：剩余 {free}",
+          "low": "剩余 {free}：无法容纳缓存上限",
+          "critical": "剩余 {free}：低于预留空间",
+          "text": "下载卷——{total}",
+          "lowFix": "请在下方降低缓存上限，或释放卷上的空间。否则服务器会在达到上限前就开始移除旧缓存。",
+          "criticalFix": "请释放空间或降低预留值。当剩余空间低于预留值时，播放不会启动，下载也会暂停。"
+        },
+        "continueWithout": "不设置下载继续",
+        "library": {
+          "ok": "媒体库文件夹可写",
+          "created": "媒体库文件夹将在启动时创建",
+          "readonly": "媒体库文件夹不可写"
+        },
+        "links": {
+          "hardlink": "保留的文件会进入媒体库，且不额外占用空间",
+          "hardlinkText": "下载和媒体库共用一个卷：文件通过硬链接保留，并可继续做种。",
+          "reflink": "无硬链接，reflink 可用",
+          "reflinkText": "复制文件不会额外占用空间：文件系统共享相同的块。",
+          "copy": "下载和媒体库位于不同的卷：文件将被复制",
+          "copyText": "在种子从缓存中移除之前，保留的文件会占用两份空间。",
+          "copyFix": "请在下方“文件夹”卡片中选择同一卷上的下载和媒体库文件夹，例如 /data/torrents 和 /data/library。两个卷即使在同一个磁盘上，也不支持硬链接。"
+        }
+      },
+      "network": {
+        "title": "网络",
+        "text": "展示的影视目录和图片来自 TMDB。我们来检查服务器能否访问它，并在需要时开启 DoH 或使用你自己的密钥。",
+        "hosts": {
+          "tmdb": "TMDB 目录",
+          "tmdb_images": "TMDB 图片"
+        },
+        "latency": "{ms} ms",
+        "fix": {
+          "dns": "请在下方“默认 DNS”卡片中选择 DoH，保存后选择“重新检查”。",
+          "doh": "请在下方“默认 DNS”卡片中选择其他 DoH 提供商。",
+          "blocked": "请检查服务器的网络连接。如果该地址在你的网络中无法访问，请在完成向导后于设置 → 网络中添加代理路由。"
+        },
+        "key": {
+          "checking": "正在检查 TMDB 密钥……",
+          "ok": "TMDB 密钥可用",
+          "source": {
+            "custom": "你的密钥",
+            "app": "应用密钥",
+            "env": "环境密钥",
+            "none": "无密钥"
+          },
+          "rejected": "TMDB 拒绝了该密钥",
+          "rejectedFix": "请在下方卡片中粘贴你自己的密钥：TMDB 会在账户设置的 API 部分签发。",
+          "unavailable": "未检查密钥：无法访问 TMDB",
+          "unavailableFix": "请先修复上方的 TMDB 访问问题，然后选择“重新检查”。",
+          "missing": "无 TMDB 密钥",
+          "missingFix": "此版本没有内置应用密钥。请在下方卡片中粘贴你自己的密钥——TMDB 会在账户设置的 API 部分签发。"
+        },
+        "continueWithout": "不设置影视目录继续"
+      },
+      "sources": {
+        "title": "源",
+        "text": "服务器会在 Torznab 索引器中查找种子。连接索引器管理器是最快的方式：服务器已在附近查找过。",
+        "discovering": "正在本地网络中查找 Prowlarr 和 Jackett……",
+        "foundManager": "已找到 {manager}",
+        "found": "已找到",
+        "connected": "{manager} 已连接",
+        "notFound": "未找到 Prowlarr 和 Jackett",
+        "notFoundText": "已检查 prowlarr 和 jackett 服务、Docker 主机、容器网络网关以及本机的 9696 和 9117 端口。",
+        "notFoundFix": "如果管理器运行在其他地址或端口，请在下方通过地址连接。如果没有管理器，请从安装示例启动 Prowlarr，然后选择“重新检查”。",
+        "loading": "正在加载已连接的源……",
+        "loadError": "无法加载源",
+        "indexers": "已连接 {n} 个索引器",
+        "noIndexers": "暂无源",
+        "noIndexersText": "展示可以找到电影和剧集，但没有可用于观看的来源。",
+        "continueWithout": "不设置源继续",
+        "connect": {
+          "title": "连接已找到的管理器",
+          "text": "Torsher 会添加其所有索引器并保持同步。只需 API 密钥。",
+          "hint": "服务器已找到地址，无需输入。",
+          "submit": "连接"
+        },
+        "none": {
+          "importTitle": "通过地址连接",
+          "importText": "Prowlarr 或 Jackett 已运行在其他地址：请输入地址和 API 密钥。",
+          "composeTitle": "在其旁边启动 Prowlarr",
+          "composeText": "安装示例在单独的 Docker Compose profile 中提供了 Prowlarr。请在包含 docker-compose.yml 的文件夹中启动它，添加索引器后重新检查。"
+        },
+        "audio": {
+          "title": "音频语言",
+          "text": "默认源预设的初始语言。你可以在设置 → 源中排序多种语言和翻译类型。"
+        }
+      },
+      "done": {
+        "title": "服务器已就绪",
+        "text": "你跳过的任何内容都可以稍后在控制面板中设置。剩下只需在电视上打开展示。",
+        "storage": "文件夹已检查，缓存已设置",
+        "network": "TMDB 访问已检查",
+        "noSources": "无源：暂时没有可观看的内容",
+        "noCatalog": "无法访问 TMDB：影视目录和展示将为空",
+        "skipped": "已跳过",
+        "ready": "已设置",
+        "later": "稍后设置",
+        "change": "更改",
+        "setUp": "设置",
+        "deviceTitle": "连接设备",
+        "deviceText": "在电视或电脑的浏览器中，或 Torsher 应用中打开此地址。屏幕上会出现一个六位字符的代码——在此输入。",
+        "people": "用户与设备",
+        "openShowcase": "打开展示",
+        "toPanel": "进入控制面板"
+      }
+    },
+    "overview": {
+      "load": {
+        "range": "图表时间范围",
+        "hours": "{count} 小时",
+        "days": "{count} 天",
+        "mean": "平均",
+        "peak": "峰值",
+        "minutes": "{count} 分钟",
+        "noSamples": "暂无采样",
+        "network": "网络",
+        "receive": "接收",
+        "send": "发送",
+        "bytesPerSecond": "B/s",
+        "kilobytesPerSecond": "kB/s",
+        "gigabytesPerSecond": "GB/s",
+        "rateUnit": "MB/s",
+        "memoryCache": "（已缓存 {size}）",
+        "memoryHelp": "内存占用是如何测量的",
+        "memoryExplanation": "总量包含容器的文件缓存。括号中的值显示该缓存中不活跃的部分。Linux 会将最近使用的文件数据保留在内存中以加快访问，并在其他进程需要内存时回收。",
+        "memoryCap": "占 {limit} · 已用 {used}",
+        "title": "Torsher 负载",
+        "cpu": "CPU",
+        "availableCores": "可用 {count} 核",
+        "fractionalCores": "可用 {count} 核",
+        "unknownCoreLimit": "可用核心数未知",
+        "cpuHelp": "CPU 占用是如何测量的",
+        "cpuScale": "{one} 表示一个核心被完全占用。",
+        "cpuFull": "此容器的完全占用为 {full}。",
+        "memory": "内存",
+        "activity": "现在",
+        "unavailable": "不可用",
+        "stale": "正在等待更新。显示的是最后一次测量结果。",
+        "idle": "没有已知任务在运行",
+        "credits": "正在扫描片尾（ffmpeg）",
+        "fingerprint": "正在分析片头音频（ffmpeg）",
+        "matching": "正在匹配片头",
+        "waiting": "片头和片尾分析已排队",
+        "paused": "播放期间分析已暂停",
+        "progress": "已检查文件：{checked}/{total}",
+        "thumbnails": "正在重新生成缩略图",
+        "transfer": "正在迁移种子数据",
+        "watching": "播放串流已打开"
+      },
+      "title": "概览",
+      "description": "服务器是否正常，以及不正常时应在何处修复。",
+      "uptime": {
+        "minutes": "已运行 {n} 分钟",
+        "hours": "已运行 {n} 小时",
+        "days": "已运行 {n} 天"
+      },
+      "version": "Torsher {version}",
+      "loadError": "无法加载概览",
+      "loadErrorText": "服务器没有响应。如果控制面板已打开一段时间，请刷新页面。",
+      "attention": {
+        "title": "需要处理",
+        "count": "{n} 个问题",
+        "error": "错误",
+        "warning": "警告",
+        "engine_down": {
+          "not_installed": "未安装种子引擎：无法添加或播放种子",
+          "starting": "种子引擎正在启动",
+          "stopped": "种子引擎未运行：无法添加或播放种子"
+        },
+        "engine_crashed": "引擎在过去一小时内崩溃了 {n} 次",
+        "engine_bind_unavailable": "引擎网络保护不可用",
+        "storage_low": "剩余 {free}，低于 {minFree} 的保留量：新的播放将无法开始",
+        "storage_paused": {
+          "one": "“{name}”已暂停：空间不足",
+          "many": "{n} 个种子已暂停：空间不足"
+        },
+        "library_copies": "下载目录和媒体库位于不同的卷上：保留的文件将被复制",
+        "indexer_error": {
+          "one": "索引器“{name}”无响应或拒绝请求",
+          "many": "{n} 个索引器无响应或拒绝请求"
+        },
+        "indexer_missing": {
+          "one": "索引器“{name}”已从管理器中消失",
+          "many": "{n} 个索引器已从管理器中消失"
+        },
+        "dns_spoofing": {
+          "one": "DNS 为 {name} 返回了错误的地址",
+          "many": "DNS 为 {n} 个主机返回了错误的地址"
+        },
+        "host_unreachable": {
+          "one": "{name} 无法访问",
+          "many": "{n} 个主机无法访问"
+        },
+        "tmdb_key_invalid": {
+          "missing": "没有 TMDB 密钥：影视目录和展示为空",
+          "rejected": "TMDB 拒绝了密钥：影视目录和展示为空",
+          "unreadable": "已保存的 TMDB 密钥无法解密：请重新输入"
+        },
+        "media_accel_failed": "找到了 GPU 但测试失败：由 CPU 转码视频",
+        "library_offline": {
+          "one": "媒体库文件夹不可用：{name}",
+          "many": "媒体库文件夹不可用：{n}"
+        },
+        "library_unmatched": {
+          "one": "资源无法识别：{name}",
+          "many": "资源无法识别：{n}"
+        },
+        "library_watcher": {
+          "one": "监视器未启动：{name}",
+          "many": "{n} 个文件夹中的监视器未启动"
+        },
+        "backup_failed": {
+          "no_space": "备份失败：空间不足（需要 {need}，剩余 {free}）",
+          "no_space_short": "备份失败：磁盘空间不足",
+          "io": "备份失败：磁盘写入错误",
+          "integrity": "备份失败：数据库完整性检查未通过",
+          "key_unavailable": "备份失败：服务器无法打开备份密码密钥",
+          "dir_unavailable": "备份失败：备份文件夹不可用",
+          "stale": "已超过两天没有备份"
+        },
+        "backup_dir_unavailable": "备份文件夹不可用：已跳过计划备份",
+        "follow_no_space": {
+          "need": "没有足够空间存放 {n} 个追更剧集：需要 {need}",
+          "plain": "没有足够空间存放 {n} 个追更剧集"
+        },
+        "follow_feed_limited": {
+          "one": "索引器“{name}”已持续限流或请求失败超过 6 小时：追更无法获取新资源",
+          "many": "{n} 个索引器已持续限流或请求失败超过 6 小时：追更无法获取新资源"
+        },
+        "maintenance_failed": {
+          "one": "媒体库维护需要检查：{name}",
+          "many": "媒体库维护：{count} 项操作需要检查"
+        },
+        "maintenance_restore_hold": "恢复备份后请检查媒体库的维护操作。"
+      },
+      "tiles": {
+        "downloads": {
+          "active": "{n} 个正在下载",
+          "idle": "没有正在下载的内容",
+          "speed": "↓ {down}/s · ↑ {up}/s",
+          "total": "列表中有 {n} 个种子",
+          "empty": "暂无种子"
+        },
+        "storage": {
+          "unavailable": "不可用",
+          "label": "已用 {used}，共 {total}",
+          "legend": "缓存已用 {used}，共 {limit} · 保留 {reserve}"
+        },
+        "sources": {
+          "working": "{ok}/{n} 个索引器正常",
+          "allWorking": "所有已启用的都正常",
+          "notAll": "其余的有错误或尚未检查",
+          "empty": "没有索引器",
+          "emptyHint": "连接任意 Torznab 索引器，例如 Prowlarr 或 Jackett"
+        },
+        "devices": {
+          "count": "{n} 台设备",
+          "empty": "没有设备",
+          "emptyHint": "使用屏幕上的代码连接设备",
+          "watching": "正在观看：{n}",
+          "idle": "没有人在观看"
+        },
+        "playback": {
+          "checking": "正在检查…",
+          "checkingHint": "服务器正在测试 GPU 和 CPU",
+          "gpuHint": "加速已开启",
+          "off": "仅 CPU",
+          "offHint": "GPU 已在设置中关闭",
+          "failed": "GPU 无法工作",
+          "failedHint": "已找到，但测试失败",
+          "none": "没有 GPU",
+          "noneHint": "由 CPU 转码视频",
+          "unavailable": "没有可用于转码的硬件",
+          "unavailableHint": "服务器的 ffmpeg 没有 H.264 编码器",
+          "cpu": "CPU 最高 {height}p",
+          "hdr": "HDR 转 SDR 最高 {height}p"
+        },
+        "backups": {
+          "last": "最新备份",
+          "none": "暂无备份",
+          "off": "备份已关闭",
+          "ok": "每日备份",
+          "failing": "备份出现问题",
+          "offHint": "在设置中开启"
+        }
+      }
+    },
+    "settings": {
+      "nav": {
+        "label": "设置分区",
+        "account": "账户",
+        "about": "关于",
+        "storage": "存储",
+        "torrent": "种子",
+        "follow": "追更",
+        "backups": "备份",
+        "network": "网络",
+        "metadata": "元数据",
+        "playback": "播放",
+        "notifications": "通知",
+        "sources": "源选择"
+      },
+      "account": {
+        "description": "服务器所有者的账户。无法创建第二个账户：家庭成员通过用户观看。",
+        "usernameTitle": "用户名",
+        "usernameText": "你用它登录控制面板，控制面板也用它称呼你。",
+        "usernameHint": "其他浏览器和设备将退出登录。",
+        "usernameSaved": "用户名已更改",
+        "passwordTitle": "密码",
+        "passwordText": "更改后，所有其他浏览器和设备将退出控制面板。",
+        "currentPassword": "当前密码",
+        "newPassword": "新密码",
+        "repeatPassword": "重复新密码",
+        "passwordHint": "至少 8 个字符。",
+        "passwordSaved": "密码已更改",
+        "signedOut": "其他浏览器和设备已退出登录。",
+        "failed": "无法保存",
+        "validation": {
+          "wrongPassword": "密码错误",
+          "mismatch": "两次输入的密码不一致"
+        }
+      },
+      "storage": {
+        "description": "下载内容存放的位置，以及观看缓存可占用的空间。",
+        "loadError": "无法加载存储设置",
+        "loadErrorText": "服务器没有响应，请重试。",
+        "mediaServers": {
+          "title": "媒体服务器",
+          "connect": "连接",
+          "disconnect": "断开连接",
+          "addFolder": "添加文件夹",
+          "url": "服务器 URL",
+          "plexToken": "Plex 令牌",
+          "jellyfinKey": "Jellyfin API 密钥",
+          "localFolder": "Torsher 文件夹",
+          "library": "媒体服务器上的媒体库",
+          "location": "媒体库根目录",
+          "remoteFolder": "共享文件夹路径",
+          "connected": "已连接",
+          "disabled": "已禁用",
+          "accepted": "请求已接受：{date}",
+          "queued": "已排队：{count}",
+          "skipped": "已跳过：{count}",
+          "retryAt": "下次尝试：{date}",
+          "pathHelp": "请输入媒体服务器上同一文件夹的路径。",
+          "lanHelp": "请确认本地网络地址。",
+          "httpHelp": "HTTP 会以未加密方式发送凭据。",
+          "checkHelp": "检查会读取媒体库列表。请在媒体服务器上核实扫描结果。",
+          "unavailable": "无法连接到媒体服务器。",
+          "auth": "请检查凭据及其权限。",
+          "mapping": "请检查所选的媒体库和路径。",
+          "network": "请检查 URL 和网络设置。"
+        },
+        "disk": {
+          "freeOf": "共 {total}，可用 {free}",
+          "label": "保留 {kept}，缓存 {cache}，媒体库 {library}，其他 {other}，可用 {free}",
+          "kept": "保留 {size}",
+          "cache": "缓存 {size}",
+          "other": "其他 {size}",
+          "free": "可用 {size}",
+          "library": "媒体库 {size}"
+        },
+        "cacheTitle": "缓存上限",
+        "cacheText": "未点“保留”观看的内容会留在缓存中。缓存满时，最旧的内容会被自动删除。",
+        "cacheHint": "已用 {used} —— 占上限的 {percent}%。",
+        "reserveTitle": "保留可用空间",
+        "reserveText": "如果磁盘剩余空间不足，新的播放将无法开始，展示页会说明原因。下载会暂停。",
+        "reserveHint": "建议至少 20 GB。",
+        "defaults": "当前使用基于磁盘大小的默认值。",
+        "unit": "GB",
+        "cacheSaved": "缓存上限已保存",
+        "reserveSaved": "可用空间保留值已保存",
+        "savedText": "空间不足时，额外的缓存会被立即删除",
+        "validation": {
+          "number": "请输入 GB 数",
+          "min": "至少 1 GB"
+        },
+        "queue": {
+          "title": "自动删除",
+          "text": "缓存已满或空间耗尽时，这些种子会最先被清理 —— 它们最久未被打开。",
+          "empty": "缓存为空：你观看的内容已保留，或尚未下载。",
+          "watched": "观看于 {when}",
+          "notWatched": "未观看",
+          "open": "全部下载"
+        },
+        "library": {
+          "title": "媒体库",
+          "used": "已用",
+          "usedValue": "{used}，其中 {shared} 与种子共享",
+          "usedEmpty": "暂无内容",
+          "links": "文件放置方式",
+          "hardlink": "硬链接 —— 种子无需额外空间即可继续做种",
+          "reflink": "Reflink —— 不占额外空间的副本",
+          "copy": "复制 —— 在种子被移出缓存之前，文件会占用两份空间",
+          "unknown": "未检查"
+        },
+        "folders": {
+          "title": "文件夹",
+          "text": "下载内容和自有媒体库所在的位置。容器只能看到已挂载的文件夹：请先将新磁盘挂载到容器中。",
+          "downloads": "下载",
+          "library": "媒体库",
+          "free": "共 {total}，可用 {free}",
+          "torrents": "{n} 个种子",
+          "files": "{n} 个文件",
+          "empty": "为空",
+          "default": "默认",
+          "defaultHint": "来自容器环境的路径",
+          "change": "更改",
+          "changeLabel": "更改“{name}”文件夹",
+          "leftover": "位于之前的文件夹：{items} · {size}",
+          "moveHere": "移到这里",
+          "moving": "正在移动 {done}，共 {total}",
+          "movingBytes": "{done}，共 {total}",
+          "waitingStream": "等待播放结束",
+          "waitingEngine": "等待种子引擎",
+          "cancel": "停止",
+          "cancelled": "移动已停止：已移动的内容可在新文件夹中使用",
+          "done": "移动完成",
+          "failedTitle": "移动已停止",
+          "failed": {
+            "no_space": "新卷空间不足。请释放空间后重试：已移动的内容可在新文件夹中使用。",
+            "denied": "无法写入新文件夹。请检查容器的 PUID 和 PGID 以及文件夹权限。",
+            "engine": "种子引擎无法移动某个种子。详情请查看日志。",
+            "exists": "新文件夹中已存在同名文件。请删除或重命名后重试：已移动的内容可在新文件夹中使用。",
+            "failed": "读取或写入错误。详情请查看日志。"
+          },
+          "retry": "重试",
+          "copyTitle": "下载和媒体库位于不同的卷",
+          "copyText": "“保留”将复制文件：在种子被移出缓存之前，它们会占用两份空间。请选择同一卷上的文件夹，例如 /data/torrents 和 /data/library。"
+        },
+        "pathDialog": {
+          "titleDownloads": "下载文件夹",
+          "titleLibrary": "媒体库文件夹",
+          "textDownloads": "种子引擎在此下载种子并存放观看缓存。",
+          "textLibrary": "“保留”和“下载”会按 Jellyfin 布局将文件放在这里。",
+          "path": "文件夹",
+          "pathHint": "容器内的路径。未列出磁盘？请将其挂载到容器中并重启容器。",
+          "current": "这是当前文件夹，可写",
+          "checking": "正在检查文件夹…",
+          "writable": "可写",
+          "created": "该文件夹尚不存在 —— 将被创建",
+          "space": "共 {total}，可用 {free}",
+          "links": {
+            "hardlink": "硬链接可用：“保留”不占额外空间",
+            "reflink": "无硬链接，Reflink 可用：副本不占额外空间",
+            "copy": "不同的卷：“保留”将复制文件"
+          },
+          "problems": {
+            "not_absolute": "路径必须以 / 开头",
+            "not_directory": "这是一个文件，不是文件夹",
+            "denied": "无法写入此文件夹：请检查容器的 PUID 和 PGID",
+            "inside_data": "这是服务器数据文件夹 —— 请选择其他文件夹",
+            "overlaps_other": "此文件夹与下载或媒体库文件夹重叠 —— 请选择单独的文件夹",
+            "library_folder": "这是已连接的媒体库文件夹，为只读"
+          },
+          "mode": "如何处理现有数据",
+          "newOnlyTitle": "仅新增",
+          "newOnlyDownloads": "新种子会进入新文件夹。已下载的内容留在原处并继续做种。",
+          "newOnlyLibrary": "新文件会进入新文件夹。现有文件留在原处并保留在展示页上。",
+          "moveTitle": "移动 {size}",
+          "moveDownloads": "在后台逐个移动种子：每个种子仅在移动时暂停。旧文件在检查后被删除。",
+          "moveLibrary": "在后台逐个移动文件及其字幕。旧文件在检查后被删除。",
+          "moveSameVolume": "同一卷：文件以硬链接方式移动，不占额外空间。",
+          "moveNoSpace": "空间不足：需要 {needed}，可用 {free}",
+          "separates": "媒体库文件将不再与种子共享：已保留的种子会回到缓存，并在缓存满时被删除。",
+          "reset": "恢复默认",
+          "save": "保存",
+          "startMove": "移动",
+          "savedDownloads": "下载文件夹已更改",
+          "savedLibrary": "媒体库文件夹已更改",
+          "moveStarted": "已开始移动",
+          "moveStartedText": "进度显示在“文件夹”卡片中",
+          "errorTitle": "无法更改文件夹",
+          "errors": {
+            "busy": "正在执行移动。请等待其完成或停止它。",
+            "no_space": "新卷没有足够的空间用于移动。",
+            "unknown": "服务器没有响应，请重试。"
+          }
+        },
+        "thumbnails": {
+          "title": "视频预览",
+          "description": "影视目录缺少海报时，从本地视频中截取一帧作为画面。关闭后现有预览仍会保留。",
+          "automatic": "自动创建预览",
+          "regenerate": "重新生成预览",
+          "progress": "正在处理 {total} 个文件中的 {completed} 个…",
+          "done": "已更新 {total} 个预览中的 {generated} 个。"
+        }
+      },
+      "network": {
+        "description": "服务器访问 TMDB、索引器和管理器的方式：直连，或通过你的 SOCKS5 或 HTTP 代理；使用系统 DNS 或 DNS over HTTPS。",
+        "loadError": "无法加载网络设置",
+        "loadErrorText": "服务器没有响应，请重试。",
+        "hosts": {
+          "title": "可用性",
+          "text": "服务器通信的主机。检查从服务器发起，而非你的浏览器。",
+          "checkAll": "全部检查",
+          "check": "检查",
+          "createRoute": "为此主机创建路由",
+          "editRoute": "编辑主机路由",
+          "actions": "{host} 的操作",
+          "latency": "{ms} ms"
+        },
+        "status": {
+          "ok": "有响应",
+          "pending": "未检查",
+          "checking": "正在检查…",
+          "dns": "名称未解析",
+          "doh": "DoH 无响应",
+          "timeout": "无应答",
+          "refused": "无法连接",
+          "tls": "证书错误",
+          "http": "服务器错误",
+          "spoofedRouted": "有响应，DNS 被劫持"
+        },
+        "reasons": {
+          "dns": "名称无法解析 —— 请尝试 DoH",
+          "doh": "DoH 提供商无响应 —— 请换一个",
+          "timeout": "8 秒内无应答 —— 请检查网络或代理",
+          "refused": "连接失败 —— 请检查地址或代理",
+          "tls": "证书错误 —— 地址可能被劫持，请尝试 DoH",
+          "http": "服务器返回错误 {code}",
+          "spoofed": "系统 DNS 被劫持 —— 请为此主机开启 DoH",
+          "spoofedRouted": "系统 DNS 被劫持 —— 通过该路由可正常工作"
+        },
+        "check": {
+          "title": "已检查 {total} 个中的 {done} 个",
+          "hint": "在服务器上进行，你可以离开此页面",
+          "doneOk": "所有主机均有响应：{n}",
+          "doneProblems": "{n} 个主机有问题"
+        },
+        "via": {
+          "direct": "直连",
+          "socks5h": "SOCKS5",
+          "http": "HTTP 代理",
+          "env": "来自环境的代理（HTTPS_PROXY）"
+        },
+        "viaText": {
+          "direct": "服务器自行连接主机；名称由所选 DNS 解析。",
+          "socks5h": "通过你的 SOCKS5 代理。主机名由代理解析。",
+          "http": "通过你的 HTTP 代理（CONNECT）。主机名由代理解析。"
+        },
+        "dns": {
+          "system": "系统 DNS",
+          "quad9": "DoH Quad9",
+          "google": "DoH Google",
+          "cloudflare": "DoH Cloudflare",
+          "custom": "自定义 DoH"
+        },
+        "dnsCard": {
+          "title": "默认 DNS",
+          "text": "用于没有独立路由的主机。如果提供商的 DNS 返回错误地址，请选择 DNS over HTTPS。",
+          "systemHint": "名称由服务器的操作系统解析。",
+          "proxyNote": "没有独立路由的主机会走代理：由代理解析名称。",
+          "envProxyNote": "请求现在通过来自环境的代理（HTTPS_PROXY）发送：由代理解析名称。选择 DoH 会为没有独立路由的主机关闭该代理。",
+          "saved": "DNS 已保存",
+          "savedText": "新请求已使用该设置"
+        },
+        "routes": {
+          "title": "路由",
+          "text": "哪些主机通过代理或其他 DNS。路由按主机精确匹配或按掩码匹配，而非按地址的一部分。",
+          "hint": "精确主机优先于掩码，掩码按顺序生效。",
+          "add": "添加路由",
+          "default": "所有其他主机",
+          "withCredentials": "带登录",
+          "edit": "编辑",
+          "moveUp": "将 {match} 上移",
+          "moveDown": "将 {match} 下移",
+          "actions": "{match} 的操作"
+        },
+        "routeDialog": {
+          "addTitle": "新建路由",
+          "editTitle": "编辑路由",
+          "description": "请自备代理：Torsher 不提供代理。",
+          "match": "主机或掩码",
+          "matchHint": "indexer.example —— 仅此主机，*.indexer.example —— 其所有子域。",
+          "matchDefault": "没有独立路由的主机。此路由无法删除。",
+          "via": "连接方式",
+          "proxy": "代理地址",
+          "proxyHint": "host:port，例如 192.168.1.10:1080。",
+          "username": "用户名",
+          "password": "密码",
+          "show": "显示",
+          "hide": "隐藏",
+          "credentialsHint": "如果代理需要登录。",
+          "credentialsSaved": "用户名和密码已保存。留空则保留。",
+          "credentialsForget": "已保存的用户名和密码将被移除。",
+          "forgetCredentials": "移除",
+          "keepCredentials": "保留",
+          "dns": "DNS",
+          "dnsProxy": "通过代理时，主机名由代理解析：此路由没有 DNS 设置。",
+          "dohUrl": "DoH 地址",
+          "dohUrlHint": "基于 https 的 RFC 8484 地址，例如 https://doh.example/dns-query。",
+          "submit": "添加路由",
+          "added": "已添加 {match} 的路由",
+          "saved": "路由已保存",
+          "failed": "无法保存路由"
+        },
+        "validation": {
+          "match": "请输入主机或类似 *.indexer.example 的掩码，不含协议、端口和路径",
+          "proxy": {
+            "format": "请按 host:port 格式输入地址",
+            "scheme": "此协议与所选的连接方式不匹配",
+            "port": "端口必须为 1–65535"
+          },
+          "dohUrl": "请输入 https 地址"
+        },
+        "serverErrors": {
+          "invalid": {
+            "match": "服务器未接受该主机或掩码",
+            "proxy": "服务器未接受该代理地址",
+            "dohUrl": "服务器未接受该 DoH 地址"
+          },
+          "duplicate": {
+            "match": "此主机的路由已存在 —— 请改为编辑它"
+          },
+          "default_route": {
+            "match": "默认路由无法重命名或删除"
+          }
+        },
+        "deleteDialog": {
+          "title": "删除 {match} 的路由？",
+          "text": "其主机将遵循其他路由或默认路由。",
+          "deleted": "已删除 {match} 的路由"
+        }
+      },
+      "externalLists": {
+        "title": "外部列表",
+        "description": "将 MDBList 列表中的作品添加到用户的稍后观看。",
+        "key": "MDBList API 密钥",
+        "getKey": "获取 MDBList 密钥",
+        "keySaved": "密钥已保存",
+        "removeKey": "移除密钥",
+        "removeKeyText": "移除密钥会暂停同步。",
+        "empty": "尚未连接任何列表。",
+        "connect": "连接列表",
+        "edit": "编辑连接",
+        "source": "MDBList 列表 URL 或 ID",
+        "profile": "稍后观看的用户",
+        "media": "作品类型",
+        "interval": "同步间隔",
+        "every12": "每 12 小时",
+        "every24": "每 24 小时",
+        "every48": "每 48 小时",
+        "preview": "预览",
+        "checking": "正在检查列表…",
+        "previewTitle": "列表预览",
+        "counts": {
+          "found": "找到",
+          "added": "现在将添加",
+          "existing": "已在稍后观看中",
+          "handled": "此前已处理",
+          "excluded": "已排除",
+          "restricted": "受用户限制",
+          "watched": "已观看或已放弃",
+          "unmatched": "未匹配",
+          "pending": "待确认",
+          "deferred": "推迟到下次运行"
+        },
+        "previewText": "每次运行最多添加 50 部作品。其余作品只要仍在列表中，将在之后的运行中添加。",
+        "enable": "启用同步",
+        "run": "立即同步",
+        "pause": "暂停",
+        "resume": "继续",
+        "status": {
+          "active": "活动",
+          "paused": "已暂停",
+          "running": "正在同步",
+          "partial": "部分已同步",
+          "error": "错误",
+          "waiting": "等待同步"
+        },
+        "lastAttempt": "上次尝试",
+        "lastRead": "上次完整读取",
+        "nextRun": "下次同步",
+        "disconnect": "断开此列表？已添加到稍后观看的作品将保留。",
+        "exclusions": "排除项",
+        "exclusionsEmpty": "此用户尚无排除项。",
+        "resetExclusion": "允许再次添加",
+        "errors": {
+          "generic": "无法完成操作，请重试。",
+          "keyRequired": "请先保存 MDBList 密钥以连接列表。",
+          "keyRejected": "MDBList 拒绝了该密钥。请在 MDBList 设置中检查。",
+          "sourceUnavailable": "此列表不可用。请检查 URL 或 ID 及访问权限。",
+          "sourceAmbiguous": "此 URL 匹配多个列表。请输入所需列表的数字 ID。",
+          "sourceTooLarge": "此列表超过 500 个条目。请选择较小的列表。",
+          "listLimit": "最多可连接 20 个列表。",
+          "duplicate": "此列表已连接到所选用户。",
+          "retryLater": "同步暂时不可用，请稍后重试。",
+          "previewExpired": "预览已过期。请重新预览该列表。"
+        }
+      },
+      "metadata": {
+        "description": "影视目录获取作品、海报和简介的来源。",
+        "loadError": "无法加载元数据设置",
+        "tmdbTitle": "TMDB 密钥",
+        "tmdbText": "展示页的影视目录来自 TMDB。TMDB 可能随时吊销应用密钥 —— 你自己的密钥仍可继续使用。",
+        "app": "应用密钥",
+        "appText": "内置于此服务器版本",
+        "appMissing": "此版本没有应用密钥",
+        "env": "环境密钥",
+        "envText": "服务器环境中的 TMDB_ACCESS_TOKEN",
+        "custom": "你的密钥",
+        "customText": "来自你 TMDB 账户的 API 密钥或读取访问令牌",
+        "key": "密钥",
+        "keyHint": "API 密钥（32 个字符）或 API 读取访问令牌。",
+        "keySaved": "已保存密钥。输入新密钥以替换。",
+        "where": "密钥位于你 TMDB 账户设置的 API 部分。",
+        "whereLink": "打开 TMDB",
+        "noneTitle": "没有 TMDB 密钥",
+        "noneText": "没有密钥时展示页的影视目录将无法加载。请输入你自己的密钥。",
+        "savedCustom": "你的 TMDB 密钥已保存",
+        "savedApp": "正在使用应用密钥",
+        "savedEnv": "正在使用环境密钥",
+        "savedText": "影视目录将从下次请求起使用它",
+        "check": {
+          "action": "检查",
+          "ok": "密钥有效",
+          "rejected": "TMDB 未接受该密钥",
+          "unavailable": "无法访问 TMDB —— 请检查网络设置",
+          "missing": "没有可检查的密钥"
+        },
+        "validation": {
+          "key": "请输入密钥：至少 16 个字符"
+        },
+        "imdb": {
+          "title": "IMDb 评分",
+          "text": "服务器每天下载一次官方 IMDb 评分数据集并保存在本地。展示页会在 TMDB 评分旁显示 IMDb 评分，无需密钥也没有限制。",
+          "toggle": "显示 IMDb 评分",
+          "terms": "IMDb 数据集仅供个人及非商业使用。开启即表示你接受 IMDb 条款。",
+          "termsLink": "IMDb 条款",
+          "off": "关闭",
+          "empty": "尚未下载数据集",
+          "updating": "正在下载数据集…",
+          "ready": "数据集：{date} · {count}",
+          "count": "{n} 条评分",
+          "lastCheckFailed": "上次更新失败",
+          "refresh": "立即更新",
+          "error": {
+            "unavailable": "下载失败：无法访问 IMDb —— 请检查网络设置",
+            "invalid": "下载失败：数据集文件已损坏"
+          }
+        }
+      },
+      "playback": {
+        "subtitles": {
+          "title": "字幕",
+          "apiKey": "API 密钥",
+          "username": "用户名",
+          "password": "密码",
+          "deviceSearch": "从设备搜索",
+          "autoDownload": "为新文件自动下载",
+          "languages": "自动下载语言",
+          "test": "测试连接",
+          "ready": "已连接",
+          "disconnected": "未连接",
+          "auth": "请检查你的登录信息",
+          "unavailable": "提供商不可用",
+          "remainingDownloads": "剩余下载次数",
+          "remainingSearches": "剩余搜索次数",
+          "resetAt": "额度重置",
+          "disconnect": "断开提供商",
+          "description": "搜索会将作品 ID 和语言，以及可用时的资源名称和文件哈希共享给提供商。搜索和下载可能会消耗你的配额。"
+        },
+        "description": "服务器如何转码播放器无法播放的视频：旧的 AVI 文件、浏览器中的 HEVC 和 10 位视频、HDR、图形字幕。",
+        "loadError": "无法加载播放设置",
+        "accel": {
+          "title": "硬件加速",
+          "text": "GPU 转码视频比 CPU 快得多，且几乎不占用 CPU。服务器会在启动时通过测试编码进行检查。"
+        },
+        "gpu": {
+          "named": "{vendor} GPU",
+          "unnamed": "GPU"
+        },
+        "status": {
+          "working": "正常工作",
+          "off": "关闭"
+        },
+        "decodes": "可自行解码 {codecs}。其他编解码器由 CPU 解码、GPU 编码。",
+        "decodesNothing": "CPU 解码，GPU 编码。",
+        "offText": "CPU 转码视频：GPU 已通过下方开关关闭。",
+        "deep": "{codec} 10 位",
+        "noGpu": "服务器未检测到 GPU",
+        "noGpuHint": "CPU 转码视频。如果计算机配有 Intel、AMD 或 NVIDIA GPU，请将其直通到容器。",
+        "connectLink": "如何连接",
+        "failed": {
+          "title": "检测到 GPU，但无法使用",
+          "text": "服务器能识别该设备，但在其上的测试编码失败，因此由 CPU 转码视频。通常是容器无法访问该设备、主机缺少 GPU 固件，或内核版本过旧。"
+        },
+        "fixLink": "如何修复",
+        "unavailable": {
+          "title": "没有可用于转码的设备",
+          "text": "服务器的 ffmpeg 没有 H.264 编码器：设备无法自行播放的视频将无法打开。"
+        },
+        "useGpu": "在 GPU 上转码",
+        "useGpuHint": "如果 GPU 产生画面伪影，请关闭：将改由 CPU 编码。",
+        "details": "详情",
+        "detail": {
+          "method": "方法",
+          "device": "设备",
+          "driver": "驱动",
+          "model": "型号",
+          "error": "测试错误"
+        },
+        "lowPower": "低功耗",
+        "current": {
+          "gpuNamed": "正在 {vendor} GPU 上编码 · 检查于 {date}",
+          "gpu": "正在 GPU 上编码 · 检查于 {date}",
+          "software": "正在 CPU 上编码 · 检查于 {date}",
+          "none": "没有可用于编码的设备 · 检查于 {date}"
+        },
+        "check": "重新检查",
+        "transcode": {
+          "title": "CPU 与 HDR",
+          "text": "没有 GPU 或 GPU 已关闭时，由 CPU 编码视频。服务器在启动时测量了其处理能力：更大的视频会被缩小。",
+          "hint": "GPU 最高可编码 1080p"
+        },
+        "ceiling": "CPU 可处理",
+        "bench": "启动时测量：1080p 下 {fps} fps",
+        "noBench": "未测量速度",
+        "ceilingValue": "最高 {height}p",
+        "noSoftware": "无 x264",
+        "toneMapping": "HDR 转 SDR",
+        "toneMappingHint": "仅当 HDR 视频需要转码时才需要 —— 用于不支持 HDR 的浏览器或屏幕。支持 HDR 的电视可自行播放此类视频。",
+        "toneMappingLimit": "画面会被缩小到 {height}p：分辨率更高时转换无法跟上。",
+        "toneMappingNone": "服务器的 ffmpeg 缺少相应滤镜：转码后的 HDR 视频会显得发白。",
+        "toneMappingValue": {
+          "gpu": "GPU",
+          "software": "CPU",
+          "none": "无"
+        }
+      },
+      "torrent": {
+        "description": "下载速度、队列与做种，以及种子引擎网络。",
+        "loadError": "无法加载种子设置",
+        "saved": "已保存",
+        "savedText": "已生效",
+        "savedRestart": "引擎重启后生效",
+        "unitSpeed": "MB/s",
+        "defaultIs": "默认：{value}。",
+        "noLimit": "无限制",
+        "binding": {
+          "title": "网络接口",
+          "any": "任意接口",
+          "env": "由 ENGINE_BIND_INTERFACE 设置",
+          "bound": "已绑定到 {interface}",
+          "offline": "种子流量已停止"
+        },
+        "restartBadge": "重启后生效",
+        "validation": {
+          "number": "请输入数字",
+          "integer": "请输入整数",
+          "speed": "从 0.01 到 9000 MB/s",
+          "queue": "从 0 到 100",
+          "perTorrent": "从 1 到 1000",
+          "total": "从 0 到 10,000",
+          "port": "端口从 1024 到 65,535",
+          "ratio": "比率从 0.1 到 100",
+          "time": "从 1 小时到 10 年"
+        },
+        "download": {
+          "title": "下载速度",
+          "text": "限制“下载”及在控制面板中添加的种子。观看不受限制，以免视频卡顿。",
+          "hint": "留空则无限制。"
+        },
+        "upload": {
+          "title": "上传速度",
+          "text": "引擎向节点上传的带宽，包括观看期间。在慢速连接上，上传会占满带宽并导致视频卡顿。",
+          "hint": "留空则无限制。"
+        },
+        "queue": {
+          "title": "下载队列",
+          "text": "同时进行的下载数量。其余会等待，但你可以先行观看。",
+          "hint": "0 —— 无队列：所有内容同时下载。"
+        },
+        "seedRule": {
+          "title": "下载后的做种",
+          "text": "通过“下载”获取的文件如何处理。下载进行中或正在被观看时，始终会做种：否则节点上传会更慢。",
+          "label": "规则",
+          "hint": "单个下载任务可在“下载”页的卡片中设置自己的规则。",
+          "modes": {
+            "always": "始终做种",
+            "ratio": "达到比率",
+            "time": "持续一段时间",
+            "never": "不做种"
+          },
+          "ratio": "比率",
+          "ratioHint": "上传量除以文件大小：2 表示上传你下载量的两倍。",
+          "time": "做种时长",
+          "timeHint": "从下载完成时开始计算。",
+          "hours": "小时",
+          "days": "天",
+          "summary": {
+            "always": "始终做种",
+            "ratio": "直到比率 {ratio}",
+            "time": "{time}",
+            "never": "不做种"
+          }
+        },
+        "seedCache": {
+          "title": "为观看过的内容做种",
+          "text": "观看过的种子会留在缓存中并持续做种，直到被缓存移出。如果上传造成干扰，请关闭此项。",
+          "label": "为观看过的种子做种",
+          "on": "观看过的种子会做种",
+          "off": "观看过的种子不做种"
+        },
+        "conns": {
+          "title": "连接数",
+          "text": "同时连接的节点数。大量连接会给性能较弱的路由器或 NAS 带来负担。",
+          "perTorrent": "每个种子",
+          "total": "总计",
+          "hint": "总计 0 —— 无总上限。正在观看的种子始终获得完整的每种子上限。"
+        },
+        "port": {
+          "title": "传入连接",
+          "text": "节点主动连接所用的端口。若在路由器上开放该端口，可获得更多节点。",
+          "label": "端口",
+          "upnp": "通过 UPnP 在路由器上开放端口",
+          "upnpHint": "路由器会自行开放端口。默认关闭：并非所有路由器都能安全地执行此操作。",
+          "env": "端口来自 ENGINE_PEER_PORT。请在容器的端口映射中发布相同端口。",
+          "envMismatch": "你的容器设置为端口 {port}：请同时更改端口映射和 ENGINE_PEER_PORT，否则不会有传入连接到达引擎。",
+          "docker": "在 Docker 中，请在容器的端口映射中发布该端口。"
+        },
+        "discovery": {
+          "title": "节点发现",
+          "text": "除追踪器外，引擎寻找节点的途径。私有追踪器要求关闭 DHT 和 PEX。",
+          "dht": "DHT",
+          "dhtHint": "无需追踪器的共享节点网络",
+          "pex": "PEX",
+          "pexHint": "节点之间共享彼此地址",
+          "warning": "关闭 DHT 后，观看时寻找节点会更慢，且没有追踪器的磁力链接将无法打开。",
+          "on": "开启：{list}",
+          "off": "仅追踪器"
+        },
+        "encryption": {
+          "title": "加密",
+          "text": "与节点之间的连接加密。",
+          "prefer": "优先",
+          "preferText": "节点支持时加密。节点最多。",
+          "require": "强制",
+          "requireText": "仅限加密连接。节点较少，播放启动更慢。"
+        },
+        "restart": {
+          "title": "更改正在等待引擎重启",
+          "text": "引擎在启动时读取端口、UPnP、节点发现和加密设置。",
+          "button": "重启引擎",
+          "blocked": {
+            "not_running": "引擎当前未运行 —— 更改将在其启动时生效。",
+            "moving": "正在移动下载。移动完成后即可重启。"
+          }
+        },
+        "restartDialog": {
+          "title": "重启种子引擎？",
+          "text": "所有设备上的播放会暂停几秒并自动恢复。下载会在重启后继续。",
+          "watching": "当前有 {n} 个种子正在被观看。",
+          "submit": "重启",
+          "toast": "引擎正在重启",
+          "toastText": "启动后新设置将生效",
+          "error": "无法重启引擎",
+          "errorText": "引擎未运行或正在移动下载，请稍后重试。"
+        }
+      },
+      "follow": {
+        "description": "Torsher 如何查找追更作品的新剧集，以及新追更使用的规则。",
+        "loadError": "无法加载追更设置",
+        "saved": "已保存",
+        "rss": {
+          "title": "读取新资源推送",
+          "description": "读取每个索引器新资源推送的频率。每个索引器的一次请求即可覆盖所有追更。",
+          "unit": "分钟",
+          "hint": "从 10 到 120 分钟，0 表示关闭推送。",
+          "off": "推送已关闭：仅通过定向搜索查找剧集。",
+          "error": "0 或 10 到 120 分钟"
+        },
+        "budget": {
+          "title": "每小时定向搜索次数",
+          "description": "剧集播出或刚开启追更时，按作品别名进行的搜索。较少的搜索对索引器更友好。",
+          "unit": "每小时",
+          "hint": "“立即搜索”不计入此限制。",
+          "error": "从 1 到 60"
+        },
+        "audio": {
+          "title": "音频语言",
+          "description": "由继承此设置的源预设使用。追更自身的语言优先于默认预设。",
+          "auto": "根据浏览器语言选择",
+          "unset": "未设置服务器语言。将回退到原始音频。"
+        },
+        "defaults": {
+          "title": "新追更的规则",
+          "description": "在 TV 上开启追更时应用的规则。每个追更的规则之后可以更改。",
+          "wait": "等待更好：剧集",
+          "movieWait": "等待更好：电影",
+          "hint": "现有追更保留其规则。",
+          "russian": {
+            "auto": {
+              "title": "外语作品",
+              "text": "原始语言非俄语时要求"
+            },
+            "always": {
+              "title": "始终",
+              "text": "所有作品"
+            },
+            "never": {
+              "title": "不要求",
+              "text": "任意资源"
+            }
+          },
+          "russianScope": "在音频语言为俄语时适用。"
+        },
+        "sourcePreferences": "语言和翻译偏好：源预设"
+      },
+      "sources": {
+        "description": "创建源预设并选择服务器默认项。观看者可在每台设备上选择预设。",
+        "loadError": "无法加载源偏好",
+        "saved": "源偏好已保存",
+        "invalidOrder": "每个选项只能包含一次。",
+        "moveUp": "将 {name} 上移",
+        "moveDown": "将 {name} 下移",
+        "orderHint": "通过手柄拖动。越靠上优先级越高。",
+        "qualities": {
+          "title": "视频质量",
+          "description": "源推荐的首选顺序。做种数、音频及其他因素也会影响选择。自动追更优先使用自己的质量规则。"
+        },
+        "voiceTypes": {
+          "title": "翻译类型优先级",
+          "description": "当资源指定了翻译类型时，在同一语言优先级内适用。"
+        },
+        "presetsTitle": "预设",
+        "presetsDescription": "选择一个预设以在下方编辑其偏好。新预设会复制服务器默认项。",
+        "create": "创建预设",
+        "rename": "重命名",
+        "name": "名称",
+        "nameRequired": "请输入名称。",
+        "nameLong": "最多使用 64 个字符。",
+        "nameHint": "请选择观看者能识别的名称，例如 4K 或小屏幕。",
+        "serverDefault": "服务器默认",
+        "makeDefault": "设为默认",
+        "defaultHint": "自动追更使用服务器默认项。观看者的选择不会更改它。",
+        "deleteTitle": "删除 {name}？",
+        "deleteHint": "使用此预设的观看者将继承服务器默认项。",
+        "unsaved": "未保存的更改",
+        "saveHint": "保存会同时应用预设偏好和服务器默认项。",
+        "move": "移动 {name}",
+        "keyboardOrder": "使用上、下方向键更改顺序。",
+        "audio": "音频",
+        "audioLanguages": {
+          "title": "语言优先级",
+          "description": "添加你想要的语言，然后拖动排序。“原始”指作品的原始语言。"
+        },
+        "addLanguage": "添加语言",
+        "removeLanguage": "移除 {language}",
+        "enableTypes": "设置翻译类型顺序"
+      }
+    },
+    "sources": {
+      "privatePolicy": {
+        "private": "私有源",
+        "automation": "允许在追更中搜索和下载",
+        "ratio": "最低分享率",
+        "time": "最短做种时间（分钟）",
+        "mode": "完成条件",
+        "automatic": "自动",
+        "or": "任一阈值",
+        "and": "两个阈值"
+      },
+      "browserUrl": {
+        "label": "浏览器地址",
+        "hint": "可选。用于从 Torsher 打开管理器。留空则使用其服务器地址。",
+        "description": "设置浏览器用于打开 {manager} 的地址。服务器连接保持不变。",
+        "saved": "浏览器地址已保存"
+      },
+      "title": "源",
+      "import": "从 Prowlarr 或 Jackett 导入",
+      "importShort": "导入",
+      "add": "手动添加",
+      "loadError": "无法加载源",
+      "loadErrorText": "服务器没有响应。如果控制面板已打开一段时间，请刷新页面。",
+      "empty": {
+        "title": "连接你的第一个源",
+        "text": "服务器会在 Torznab 索引器中搜索资源。在添加之前，展示只能浏览电影和剧集，但没有可播放的来源。",
+        "faster": "更快",
+        "importText": "一步导入管理器的所有索引器。之后 Torsher 会让它们保持同步。",
+        "manualTitle": "手动添加 Torznab 索引器",
+        "manualText": "如果你没有管理器，可填写单个索引器的地址和 API 密钥。",
+        "foot": "任何 Torznab 索引器都可以，例如 Prowlarr 或 Jackett。由你决定在其中启用哪些索引器。"
+      },
+      "filters": {
+        "label": "筛选",
+        "all": "全部",
+        "attention": "需要处理",
+        "disabled": "已禁用",
+        "search": "查找索引器",
+        "searchPlaceholder": "查找"
+      },
+      "checkAll": {
+        "action": "检查全部",
+        "done": "检查完成",
+        "result": "{total} 个中 {passed} 个正常"
+      },
+      "progress": {
+        "title": "正在检查索引器 · {done}/{total}",
+        "hint": "你可以切换到其他分区"
+      },
+      "groups": {
+        "attention": "需要处理",
+        "manual": "手动添加",
+        "emptyManager": "{manager} 没有索引器",
+        "managerInAttention": "{manager} 的所有索引器都在上方“需要处理”中"
+      },
+      "filterEmpty": {
+        "all": "没有索引器",
+        "attention": "所有索引器正常",
+        "disabled": "没有已禁用的项",
+        "search": "未找到“{q}”",
+        "resetSearch": "清除搜索",
+        "showAll": "显示全部"
+      },
+      "status": {
+        "ok": "正常",
+        "pending": "未检查",
+        "checking": "检查中…",
+        "disabled": "已禁用",
+        "missing": "已从 {manager} 中消失",
+        "auth": "访问被拒绝",
+        "timeout": "无响应",
+        "unreachable": "无法访问",
+        "bad_response": "不是 Torznab",
+        "remote": "索引器错误",
+        "unsupported": "不受支持"
+      },
+      "errorTitles": {
+        "auth": "访问被拒绝",
+        "timeout": "无响应",
+        "unreachable": "地址无响应",
+        "bad_response": "不是 Torznab",
+        "remote": "服务返回错误",
+        "unsupported": "服务类型错误",
+        "loopback": "这是 Torsher 自身的地址",
+        "mdns": "未找到 .local 名称",
+        "unknown": "操作失败"
+      },
+      "errors": {
+        "auth": "源拒绝了凭据。请检查 API 密钥和会话 cookie。",
+        "timeout": "地址未及时响应。请检查服务是否正在运行，以及服务器能否访问它。",
+        "unreachable": "Torsher 服务器无法访问该地址。请检查；如果服务运行在相邻容器中，请使用其在 Docker 网络中的名称。",
+        "bad_response": "该地址有响应，但不是 Torznab。请检查地址。",
+        "remote": "索引器返回了错误。请在其自身界面中检查，或稍后重试。",
+        "unsupported": "此地址没有管理器 API。请检查类型和地址，或更新管理器。",
+        "loopback": "localhost 就是 Torsher 服务器自身，在 Docker 中也是 Torsher 容器，而不是你的电脑。请输入 docker-compose.yml 中的服务名称，或服务所在机器的 IP 地址。",
+        "mdns": "以 .local 结尾的名称在 Docker 内通常无法解析。请改为输入该机器的 IP 地址。",
+        "unknown": "出了点问题。请重试。"
+      },
+      "reasons": {
+        "checking": "检查中…",
+        "authManaged": "访问被拒绝——请检查 {manager} 中的密钥和 cookie",
+        "auth": "访问被拒绝——请检查密钥和 cookie",
+        "timeout": "未及时响应——搜索将在没有它的情况下继续",
+        "unreachable": "无法访问——请检查地址和网络",
+        "bad_response": "响应不像是 Torznab——请检查地址",
+        "remote": "索引器返回错误",
+        "missing": "已从 {manager} 中消失——Torsher 不会搜索它"
+      },
+      "problems": {
+        "authManaged": "请在 {manager} 菜单中检查当前的 API 密钥。如果配置了 Torznab 会话 cookie，请在索引器上用“编辑”更新它。",
+        "auth": "索引器拒绝了凭据。请用“编辑”检查 API 密钥和会话 cookie。",
+        "timeout": "索引器未及时响应。搜索会通过其他索引器进行，并在它响应前跳过它。",
+        "missing": "索引器已不在 {manager} 中，Torsher 不会搜索它。请在 {manager} 中重新添加并同步，或如果你不需要它，在此处删除。"
+      },
+      "validation": {
+        "name": "请输入名称",
+        "url": "请输入 http 或 https 地址",
+        "apiKey": "请输入 API 密钥",
+        "sessionCookie": "请输入有效的 name=value 对，不含控制字符，最多 8192 个字符。不支持浏览器验证 cookie。"
+      },
+      "indexers": {
+        "manual": "手动添加",
+        "test": "检查",
+        "testPassed": "{name}：检查通过",
+        "testFailed": "{name}：{status}",
+        "actions": "操作：{name}",
+        "disable": "禁用搜索",
+        "enableSearch": "启用搜索",
+        "copyUrl": "复制 Torznab 地址",
+        "copied": "地址已复制",
+        "copyFailed": "无法复制地址",
+        "edit": "编辑",
+        "enabledToast": "{name}：已启用搜索",
+        "disabledToast": "{name}：已禁用搜索",
+        "deleteTitle": "删除 {name}？",
+        "deleteText": "服务器将停止搜索此索引器。",
+        "deleteManagedText": "服务器将停止搜索此索引器。它来自 {manager}，因此下次同步会再次添加它。若要将其排除在搜索之外，请在此处禁用它，或在 {manager} 中删除它。",
+        "disableInstead": "禁用",
+        "deleted": "{name} 已删除"
+      },
+      "card": {
+        "status": "检查",
+        "search": "搜索",
+        "url": "Torznab 地址",
+        "source": "源",
+        "fromManager": "{manager}，已同步",
+        "categories": "分类",
+        "none": "无",
+        "modes": {
+          "label": "模式",
+          "search": "综合",
+          "movieSearch": "电影",
+          "tvSearch": "剧集"
+        }
+      },
+      "managers": {
+        "syncedAt": "已同步于 {time}",
+        "neverSynced": "尚未同步",
+        "sync": "同步 {manager}",
+        "syncedTitle": "{manager} 已同步",
+        "synced": "已添加 {added} 个，已更新 {updated} 个，已从管理器中消失 {missing} 个",
+        "syncFailed": "{manager}：同步失败",
+        "changeKey": "新的 API 密钥",
+        "syncAuth": "{manager} 拒绝了该密钥。如果密钥已更改，请输入新的密钥：“⋯” → “新的 API 密钥”。",
+        "keySaved": "{manager} 密钥已更新",
+        "open": "打开 {manager}",
+        "imported": "{manager} 已连接",
+        "importedText": "已添加 {n} 个索引器。正在检查——状态会自动更新。",
+        "importedEmpty": "{manager} 没有已配置的索引器。请在那里添加，然后在“源”中按“同步 {manager}”。",
+        "disconnect": "断开连接",
+        "disconnectTitle": "断开 {manager}？",
+        "disconnectText": "Torsher 将停止与以下地址同步索引器：",
+        "outcome": "如何处理这些索引器",
+        "keepIndexers": "保留 {n} 个索引器",
+        "keepText": "它们将变为手动添加，搜索仍可正常使用。",
+        "deleteIndexers": "连同索引器一起删除",
+        "deleteText": "只保留手动添加的索引器。",
+        "disconnected": "{manager} 已断开连接"
+      },
+      "importDialog": {
+        "title": "从 Prowlarr 或 Jackett 导入",
+        "keyTitle": "新的 {manager} API 密钥",
+        "keyDescription": "Torsher 会更新管理器及其所有索引器的密钥，并对它们进行检查。",
+        "keySubmit": "保存密钥",
+        "description": "Torsher 会添加管理器的所有索引器并保持同步。",
+        "kind": "管理器",
+        "port": "通常为端口 {port}",
+        "url": "地址",
+        "urlHint": "Torsher 服务器访问管理器的地址，而不是这台电脑的地址。",
+        "urlExamples": "同一 Compose 中的 {service}，否则用 {lan}。",
+        "lanIp": "局域网 IP",
+        "urlHelp": "用哪个地址？",
+        "apiKey": "API 密钥",
+        "keyHint": {
+          "prowlarr": "在 Prowlarr 中：设置 → 常规 → API 密钥。",
+          "jackett": "在 Jackett 中：仪表盘顶部的 API 密钥字段。"
+        },
+        "submit": "导入"
+      },
+      "addDialog": {
+        "title": "添加 Torznab 索引器",
+        "description": "服务器会在保存前检查索引器。",
+        "name": "名称",
+        "namePlaceholder": "例如：4K 电影",
+        "url": "Torznab 地址",
+        "apiKey": "API 密钥",
+        "apiKeyHint": "如果索引器不需要密钥，请留空。",
+        "submit": "检查并添加",
+        "added": "{name} 已添加"
+      },
+      "editDialog": {
+        "title": "编辑 {name}",
+        "description": "服务器会在保存后立即检查新密钥。",
+        "apiKey": "新的 API 密钥",
+        "apiKeyHint": "留空则保留当前密钥。",
+        "saved": "{name} 已保存"
+      },
+      "feed": {
+        "label": "订阅源",
+        "read": "读取于 {time}",
+        "pending": "尚未读取",
+        "failing": "连续三次无订阅源——下次尝试 {date}",
+        "off": "关闭：追更仅通过定向搜索查找资源",
+        "unsupported": "该索引器不支持订阅源",
+        "managed": "在 Prowlarr 中设置",
+        "enabledToast": "{name} 的订阅源已开启",
+        "disabledToast": "{name} 的订阅源已关闭"
+      },
+      "cookie": {
+        "label": "Torznab 会话 cookie",
+        "show": "显示 cookie",
+        "hide": "隐藏 cookie",
+        "hint": "可选。来自你会话 Cookie 请求头的 name=value 对。",
+        "saved": "已保存 cookie。留空则保留。",
+        "removing": "保存时将移除 cookie。",
+        "remove": "移除已保存的 cookie",
+        "undoRemove": "保留已保存的 cookie",
+        "managedKey": "名称、地址和 API 密钥由管理器控制。请在此处设置 cookie。",
+        "scope": "仅适用于协议、主机和端口相同的 Torznab 与种子链接。检查只确认当前访问权限，而非会话是否过期。"
+      }
+    },
+    "people": {
+      "title": "用户与设备",
+      "pairDevice": "连接设备",
+      "pairDeviceShort": "连接",
+      "loadError": "无法加载用户与设备",
+      "loadErrorText": "服务器没有响应。如果控制面板已打开很久，请刷新页面。",
+      "profiles": {
+        "group": "用户",
+        "add": "新建用户",
+        "actions": "操作：{name}",
+        "edit": "编辑",
+        "setPin": "设置 PIN",
+        "changePin": "更改 PIN",
+        "removePin": "移除 PIN",
+        "pin": "PIN",
+        "noLimits": "无限制",
+        "age": "{age}+",
+        "default": "默认",
+        "deviceLanguage": "设备语言",
+        "lastProfile": "唯一的用户无法删除",
+        "toasts": {
+          "created": "已创建用户“{name}”",
+          "saved": "已保存用户“{name}”",
+          "deleted": "已删除用户“{name}”",
+          "pinSet": "已为“{name}”设置 PIN",
+          "pinRemoved": "已移除“{name}”的 PIN"
+        }
+      },
+      "colors": {
+        "violet": "紫罗兰",
+        "green": "绿色",
+        "orange": "橙色",
+        "blue": "蓝色",
+        "rose": "玫瑰",
+        "teal": "青色",
+        "amber": "琥珀",
+        "slate": "石板灰"
+      },
+      "card": {
+        "color": "颜色",
+        "language": "语言",
+        "pin": "PIN",
+        "pinOn": "已设置",
+        "pinOff": "未设置",
+        "ageLimit": "年龄限制",
+        "devices": "设备",
+        "noDevices": "无",
+        "defaultHint": "控制面板拥有者和未选择用户的电视会以该用户身份观看。如果它设有 PIN，这类电视会先询问观看者。"
+      },
+      "profileDialog": {
+        "createTitle": "新建用户",
+        "createText": "每个用户都有独立的观看记录和展示语言。",
+        "editTitle": "编辑“{name}”",
+        "editText": "更改将在电视下次加载该用户时生效。",
+        "name": "名称",
+        "namePlaceholder": "儿童",
+        "color": "头像颜色",
+        "language": "展示语言",
+        "languageHint": "电视上的界面和简介。",
+        "ageLimit": "年龄限制",
+        "ageLimitHint": "评级达到或超过该年龄的作品，以及没有已知评级的作品会被隐藏。家庭视频和无法识别的下载也会隐藏。",
+        "noLimits": "无限制",
+        "pin": "PIN",
+        "pinHint": "4 位数字。电视在切换到该用户时会要求输入。",
+        "submit": "创建用户",
+        "posterRating": "海报上的服务评分",
+        "posterRatingHint": "已勾选的评分显示在电视上海报的底部。用户自身的评分始终显示在右上角。",
+        "posterRatingImdb": "如果拥有者在设置 → 元数据中启用，则会显示 IMDb 评分。"
+      },
+      "validation": {
+        "name": "请输入名称",
+        "pin": "PIN 为 4 位数字",
+        "code": "请输入全部 6 个字符",
+        "deviceName": "请输入设备名称"
+      },
+      "pinDialog": {
+        "title": "“{name}”的 PIN",
+        "text": "有人切换到该用户时，电视会要求输入 PIN。输错五次会将该用户在该电视上锁定 5 分钟。",
+        "label": "新 PIN",
+        "submit": "保存 PIN"
+      },
+      "deleteDialog": {
+        "title": "删除用户“{name}”？",
+        "text": "正在使用它的设备会切换到默认用户；如果默认用户设有 PIN，则会询问观看者是谁。",
+        "move": "将个人数据迁移到其他用户",
+        "moveText": "记录、进度、列表、评分、备注和“我的”设置会迁移到所选用户。",
+        "target": "目标用户",
+        "drop": "删除个人数据",
+        "dropText": "该用户的记录、进度、列表、评分、备注和“我的”设置将被删除。",
+        "moveConflict": "迁移已停止：这些用户中的观看记录对应不同的作品。源用户已保留。",
+        "moveConflictOther": "因个人数据冲突，迁移已停止。两个用户均已保留。"
+      },
+      "devices": {
+        "group": "设备",
+        "empty": "暂无设备。在电视或浏览器中打开 Torsher —— 它会显示一个代码，在此输入。",
+        "watching": "正在观看",
+        "noProfile": "未选择用户",
+        "types": {
+          "tv": "电视",
+          "browser": "浏览器",
+          "other": "设备"
+        },
+        "actions": "操作：{name}",
+        "rename": "重命名",
+        "revoke": "断开连接",
+        "renameDialog": {
+          "title": "重命名“{name}”",
+          "label": "设备名称"
+        },
+        "revokeDialog": {
+          "title": "断开“{name}”的连接？",
+          "text": "该设备需要重新使用代码连接。",
+          "submit": "断开连接"
+        },
+        "toasts": {
+          "renamed": "设备已重命名为“{name}”",
+          "revoked": "已断开“{name}”"
+        }
+      },
+      "pair": {
+        "title": "连接设备",
+        "text": "在电视或浏览器中打开 Torsher —— 它会显示一个六位字符的代码。",
+        "code": "屏幕上的代码",
+        "codeHint": "代码有效期为 10 分钟。",
+        "name": "设备名称",
+        "nameDefault": "客厅电视",
+        "nameHint": "设备在列表中的显示名称。用户需在设备本身上选择。",
+        "submit": "连接",
+        "errorTitles": {
+          "invalid": "未找到代码",
+          "expired": "代码已过期",
+          "unknown": "无法连接"
+        },
+        "errors": {
+          "invalid": "请检查设备屏幕上的代码并重新输入。",
+          "expired": "代码有效期为 10 分钟。请在设备上显示新代码并输入。",
+          "unknown": "出了点问题。请重试。"
+        },
+        "done": "代码已接受",
+        "doneText": "“{name}”将在几秒内出现在列表中。"
+      },
+      "posterRatings": {
+        "tmdb": "TMDB",
+        "imdb": "IMDb"
+      }
+    },
+    "torrents": {
+      "cleanup": {
+        "title": "磁盘清理",
+        "search": "搜索作品",
+        "empty": "没有需要清理的作品",
+        "confirm": "所选作品的文件将被删除，其种子将停止",
+        "estimate": "约可释放 {size}",
+        "unknownEstimate": "无法估算"
+      },
+      "privatePolicy": {
+        "private": "私有种子",
+        "requirement": "做种要求",
+        "unknown": "Tracker 规则未知。此种子受保护，不会被自动删除。",
+        "incomplete": "等待完整下载",
+        "awaiting": "等待 Tracker 确认",
+        "failed": "Tracker 通告失败",
+        "met": "已满足做种要求",
+        "estimate": "本地估算：分享率 {ratio}，已做种 {time}",
+        "tracker": "Tracker 最低要求",
+        "source": "源最低要求",
+        "protected": "受做种要求保护",
+        "deleteWarning": "做种要求仍在生效。Tracker 可能将移除视为中途放弃。"
+      },
+      "title": "下载",
+      "add": "添加种子",
+      "loadError": "无法加载下载",
+      "loadErrorText": "服务器未响应。如果控制面板已打开一段时间，请刷新页面。",
+      "empty": {
+        "title": "添加第一个种子",
+        "text": "磁力链接或 .torrent 文件——下载时即可在展示页观看其中的视频，也可以下载整个种子。",
+        "foot": "Big Buck Bunny 或 Sintel 等免费影片适合用来做首次测试。"
+      },
+      "engine": {
+        "titles": {
+          "not_installed": "种子引擎未安装",
+          "starting": "种子引擎正在启动",
+          "stopped": "种子引擎未运行"
+        },
+        "texts": {
+          "not_installed": "没有它就无法添加或观看种子。请在服务器上构建引擎，或将 ENGINE_PATH 指向预编译的二进制文件。",
+          "starting": "几秒后即可就绪。如果此提示一直存在，请检查服务器日志。",
+          "stopped": "无法添加或观看种子。请重启服务器。"
+        }
+      },
+      "status": {
+        "resolving": "正在等待节点发来文件列表…",
+        "timeout": "节点未发送文件列表",
+        "rejected": "引擎未接受该种子",
+        "failed": "无法获取文件列表"
+      },
+      "meta": "{size} · {n} 个文件",
+      "open": "在展示页打开",
+      "openFile": "在展示页打开“{name}”",
+      "actions": "“{name}”的操作",
+      "retry": "重试",
+      "noVideo": "此种子中没有展示页可打开的视频",
+      "addDialog": {
+        "title": "添加种子",
+        "description": "该种子会出现在列表中，其视频可在展示页打开。",
+        "kind": "添加方式",
+        "magnetTitle": "磁力链接",
+        "magnetText": "文件列表来自节点，通常几秒内到达。",
+        "fileTitle": ".torrent 文件",
+        "fileText": "文件列表可立即获取。",
+        "magnet": "磁力链接",
+        "magnetHint": "以 magnet:?xt=urn:btih: 开头",
+        "file": ".torrent 文件",
+        "fileHint": "最大 8 MB",
+        "submit": "添加",
+        "added": "种子已添加",
+        "addedResolving": "正在等待节点发来文件列表——稍后会自动显示",
+        "addedFiles": "{n} 个文件",
+        "exists": "该种子已在列表中"
+      },
+      "validation": {
+        "magnet": "请粘贴磁力链接：以 magnet:?xt=urn:btih: 开头",
+        "file": "请选择 .torrent 文件",
+        "fileSize": "文件大于 8 MB——看起来不是 .torrent 文件"
+      },
+      "errorTitles": {
+        "not_installed": "种子引擎未安装",
+        "starting": "种子引擎正在启动",
+        "stopped": "种子引擎未运行",
+        "invalid": "种子未被接受",
+        "timeout": "引擎未响应",
+        "unknown": "出错了",
+        "notReady": "种子尚未就绪"
+      },
+      "errors": {
+        "not_installed": "请在服务器上构建引擎，或将 ENGINE_PATH 指向预编译的二进制文件。",
+        "starting": "请等待几秒后重试。",
+        "stopped": "请重启服务器后重试。",
+        "invalid": "请检查磁力链接或 .torrent 文件。",
+        "timeout": "引擎未及时响应。请重试。",
+        "unknown": "出错了。请重试。",
+        "notReady": "服务器正在等待节点发来文件列表。请一分钟后再试。"
+      },
+      "filters": {
+        "label": "下载筛选",
+        "all": "全部",
+        "active": "进行中",
+        "paused": "已暂停",
+        "seeding": "做种中",
+        "cache": "缓存",
+        "search": "搜索下载",
+        "searchPlaceholder": "查找种子",
+        "summary": "↓ {down} · ↑ {up} · 缓存已用 {used} / {limit}",
+        "speed": "{value}/s",
+        "nothing": "未找到“{query}”",
+        "nothingFilter": "暂无内容",
+        "reset": "重置筛选"
+      },
+      "groups": {
+        "attention": "需要处理",
+        "active": "进行中",
+        "paused": "已暂停",
+        "seeding": "做种中",
+        "complete": "已下载",
+        "idle": "未在下载"
+      },
+      "states": {
+        "watching": "正在观看",
+        "queued": "排队中",
+        "downloading": "下载中",
+        "stalled": "等待节点",
+        "paused": "已暂停",
+        "pausedStorage": "磁盘空间不足",
+        "seeding": "做种中",
+        "complete": "已下载",
+        "partial": "已部分下载",
+        "idle": "未在下载",
+        "resolving": "等待文件列表",
+        "failed": "无文件列表"
+      },
+      "reasons": {
+        "pausedStorage": "磁盘空间不足——下载已暂停",
+        "stalled": "无节点——有节点后将继续下载"
+      },
+      "problems": {
+        "pausedStorage": "可用空间低于保留值，且没有可释放的内容：缓存中的一切都在观看中或已保留。请删除不需要的内容，或在“存储”中调低保留值——下载会自动恢复。",
+        "stalled": "当前没有人在做种此种子。Torsher 一旦找到节点就会继续。",
+        "failed": "节点未发送文件列表。请检查磁力链接后重试，或添加 .torrent 文件。"
+      },
+      "zones": {
+        "cache": "缓存",
+        "keep": "已保留"
+      },
+      "peers": "{n} 个节点",
+      "eta": "≈ {time}",
+      "percent": "{value}%",
+      "progressOf": "{done} / {total}",
+      "pause": "暂停",
+      "resume": "继续",
+      "pauseFor": "暂停：{name}",
+      "resumeFor": "继续：{name}",
+      "keep": "保留",
+      "unkeep": "不再保留",
+      "download": "下载所选",
+      "selectFile": "下载“{name}”",
+      "storageLink": "存储",
+      "card": {
+        "status": "状态",
+        "size": "大小",
+        "downloaded": "已下载",
+        "onDisk": "占用磁盘",
+        "speed": "速度",
+        "peers": "节点",
+        "peersValue": "{connected} 个已连接，共 {found} 个",
+        "storage": "存储",
+        "storageCache": "缓存满时自动删除",
+        "storageKeep": "已保留——下载的文件会进入媒体库",
+        "added": "添加时间",
+        "watched": "上次观看",
+        "never": "尚未观看",
+        "files": "文件",
+        "filesHint": "勾选的文件会完整下载，剧集按顺序下载。其余内容仅在观看时下载。",
+        "title": "作品",
+        "wanted": "完整下载",
+        "wantedNone": "无——仅在观看时下载",
+        "storageLibrary": "在媒体库中——种子继续做种",
+        "seeding": "做种",
+        "seedingUploaded": "已上传 {uploaded}",
+        "seedingRatio": "已上传 {uploaded} · 分享率 {ratio}",
+        "stopped": {
+          "ratio": "做种已停止：分享率 {ratio}",
+          "time": "做种已停止：时间到",
+          "never": "按规则不做种",
+          "cache": "未做种：已关闭对缓存种子的做种"
+        },
+        "seedRule": "下载后做种",
+        "seedRuleHint": "下载进行中或正在观看时，始终做种。",
+        "seedRuleDefault": "与设置一致：{rule}",
+        "seedRuleDefaultPlain": "与设置一致",
+        "seedRuleSaved": "做种规则已保存",
+        "queued": "前面排队的下载完成后即开始。你现在就可以观看。",
+        "queuedLink": "队列设置",
+        "infoHash": "信息哈希",
+        "copyHash": "复制信息哈希",
+        "hashCopied": "信息哈希已复制",
+        "hashCopyFailed": "无法复制信息哈希"
+      },
+      "toasts": {
+        "kept": "种子已保留",
+        "keptText": "已开始的文件会完整下载，该种子不会被自动删除",
+        "unkept": "种子已移回缓存",
+        "unkeptText": "完整下载已停止。已下载的内容会留在缓存中，直到缓存被占满",
+        "download": "正在下载",
+        "downloadText": "{n} 个文件",
+        "downloadStorage": "磁盘空间不足——下载已暂停",
+        "paused": "下载已暂停",
+        "resumed": "下载已恢复"
+      },
+      "deleteDialog": {
+        "title": "删除“{name}”？",
+        "text": "该种子将从列表中移除，引擎将停止下载和做种。",
+        "withFiles": "删除种子和文件",
+        "withFilesText": "可释放磁盘空间 {size}。",
+        "withFilesEmpty": "磁盘上没有它的内容。",
+        "keepFiles": "从列表移除，保留文件",
+        "keepFilesText": "已下载的文件保留在磁盘上，但 Torsher 不再统计它们，也不会自动删除。",
+        "deleted": "种子已删除",
+        "deletedFiles": "文件已从磁盘删除",
+        "library": "媒体库中的文件会保留。只有从媒体库移除后才会释放空间。"
+      },
+      "restartEngine": "重启引擎",
+      "restartDialog": {
+        "title": "重启种子引擎？",
+        "text": "正在播放的内容会暂停几秒，然后自动继续。",
+        "submit": "重启"
+      },
+      "selectedEpisodes": "{n} 集",
+      "selectedFiles": "{n} 个文件",
+      "onDisk": "磁盘占用 {size}",
+      "inLibrary": "在媒体库中",
+      "filePriority": "“{name}”的优先级",
+      "priorityHigh": "高",
+      "priorityMedium": "中",
+      "priorityLow": "低",
+      "downloadingFirst": "优先下载",
+      "removeLibrary": "从媒体库移除",
+      "removeDialog": {
+        "title": "从媒体库移除“{name}”？",
+        "text": "文件将从媒体库移除。该种子会回到缓存，并在缓存占满时被删除。",
+        "lastCopy": "磁盘上已没有该种子：媒体库中的文件是唯一副本，将被永久删除。",
+        "done": "已从媒体库移除"
+      },
+      "match": {
+        "title": "修正匹配",
+        "search": "影视目录中的作品",
+        "searchFailed": "影视目录未响应。请重试",
+        "empty": "未找到——请调整作品名或年份",
+        "movie": "电影",
+        "series": "剧集",
+        "notTitle": "不是电影或剧集",
+        "saved": "作品已保存",
+        "pending": "正在按名称识别…",
+        "waiting": "文件列表到达后将进行识别",
+        "unsure": "看起来是“{title}”",
+        "unmatched": "未识别——文件不会进入媒体库",
+        "confirm": "是，就是它",
+        "fix": "设置作品",
+        "change": "更改",
+        "short": "未识别作品",
+        "shortUnsure": "请确认作品",
+        "ignoredToast": "该种子将保持无作品状态",
+        "ignored": "无作品：不是电影或剧集"
+      }
+    },
+    "logs": {
+      "title": "日志",
+      "download": {
+        "menu": "下载",
+        "action": "日志",
+        "error": "无法下载日志",
+        "errorText": "请检查与服务器的连接并重试"
+      },
+      "more": "更多",
+      "verbose": {
+        "label": "详细日志",
+        "hint": "同时记录请求和内部步骤",
+        "locked": "级别由 LOG_LEVEL 变量设置",
+        "enabled": "详细日志已开启",
+        "disabled": "详细日志已关闭",
+        "enabledText": "新条目会包含请求和内部步骤",
+        "disabledText": "新条目会包含信息、警告和错误",
+        "error": "无法更改日志级别",
+        "lockedError": "级别由服务器上的 LOG_LEVEL 变量设置"
+      },
+      "filters": {
+        "label": "日志筛选",
+        "all": "全部",
+        "warn": "警告",
+        "error": "错误",
+        "source": "来源",
+        "allSources": "所有来源",
+        "search": "搜索日志",
+        "searchPlaceholder": "按文本或 ID 查找",
+        "pause": "暂停",
+        "resume": "继续",
+        "pauseLabel": "暂停实时更新",
+        "resumeLabel": "继续实时更新"
+      },
+      "sources": {
+        "server": "服务器",
+        "engine": "引擎",
+        "playback": "播放",
+        "storage": "存储",
+        "sources": "源",
+        "catalog": "影视目录",
+        "network": "网络",
+        "auth": "登录",
+        "notifications": "通知",
+        "backups": "备份",
+        "client": "电视展示"
+      },
+      "levels": {
+        "debug": "调试",
+        "info": "信息",
+        "warn": "警告",
+        "error": "错误"
+      },
+      "groups": {
+        "today": "今天",
+        "yesterday": "昨天"
+      },
+      "newEntries": "{n} 条新条目",
+      "repeat": "连续重复 {n} 次",
+      "hasDetails": "有详情",
+      "showMore": "显示更多",
+      "end": "更早的条目请在已下载的日志中查看",
+      "loadError": "无法加载日志",
+      "loadErrorText": "服务器没有响应。请检查连接并重试。",
+      "empty": {
+        "title": "暂无条目",
+        "text": "服务器、引擎和播放事件会在发生时显示在此处。"
+      },
+      "nothing": {
+        "error": "无错误",
+        "warn": "无警告或错误",
+        "all": "无条目",
+        "source": "没有来自“{source}”的条目",
+        "query": "未找到与“{query}”匹配的内容",
+        "showAll": "显示全部"
+      },
+      "card": {
+        "time": "时间",
+        "source": "来源",
+        "level": "级别",
+        "repeat": "重复次数",
+        "message": "消息",
+        "details": "详情",
+        "context": "上下文",
+        "copy": "复制条目",
+        "copied": "条目已复制",
+        "copyError": "无法复制条目",
+        "filterById": "显示所有使用此 ID 的条目"
+      },
+      "diagnostics": {
+        "enabledText": "新的观众操作会记录在你的服务器上",
+        "disabledText": "不会记录新操作。已有日志条目会保留",
+        "enabled": "观众诊断已开启",
+        "disabled": "观众诊断已关闭",
+        "error": "无法更改诊断设置",
+        "label": "观众操作诊断",
+        "hint": "存储在你的服务器上。不会外发报告。",
+        "unknown": "无法检查是否正在记录观众操作。",
+        "filtered": "诊断已启用，但日志级别过滤掉了这些事件。",
+        "degraded": "文件日志或保留清理不可用。已接受的最新事件可能会在重启后丢失。",
+        "losses": "已加载条目中已知丢失的客户端事件：{count}。",
+        "duplicate": "重复投递"
+      },
+      "report": {
+        "action": "问题报告",
+        "description": "包含技术细节以及可用的操作和播放历史，最长七天。不会自动发送；由你决定与谁共享文件。",
+        "partial": "报告已下载，但历史记录不完整",
+        "partialText": "部分记录无法包含在内。文件中列出了可用的历史记录及其限制。",
+        "error": "无法下载报告",
+        "errorText": "下载未完成。请重试。你仍然可以下载常规日志。",
+        "unsupported": "此服务器不支持问题报告。请更新服务器或下载常规日志。"
+      }
+    },
+    "collections": {
+      "title": "合集",
+      "add": "新建合集",
+      "actions": "操作：{name}",
+      "edit": "编辑",
+      "titles": "{n} 部作品",
+      "onHome": "在首页显示",
+      "visibleToAll": "对所有用户可见",
+      "hiddenFrom": "对以下用户隐藏：{names}",
+      "loadError": "无法加载合集",
+      "loadErrorText": "服务器未响应。如果控制面板已打开一段时间，请刷新页面。",
+      "emptyTitle": "尚无合集",
+      "emptyText": "合集是你自己的列表，例如“假期”或“亲子”。在此创建合集，然后在电视上添加作品：长按海报上的 OK 键，选择“添加到合集”。",
+      "titlesError": "无法加载合集内的作品。",
+      "titlesEmpty": "此合集为空。请在电视上添加作品：长按海报上的 OK 键，选择“添加到合集”。",
+      "removeTitle": "移除",
+      "kinds": {
+        "movie": "电影",
+        "series": "剧集"
+      },
+      "dialog": {
+        "createTitle": "新建合集",
+        "editTitle": "合集“{name}”",
+        "text": "合集由服务器上的所有用户共享。作品在电视上添加。",
+        "name": "名称",
+        "namePlaceholder": "假期",
+        "showOnHome": "在首页显示",
+        "showOnHomeHint": "当合集中有作品时，在展示页首页显示为一行。",
+        "visibleTo": "可见用户",
+        "visibleToHint": "未勾选的用户不会在首页或“我的”中看到该合集。",
+        "submit": "创建合集"
+      },
+      "validation": {
+        "name": "请输入名称",
+        "nameLength": "最多 60 个字符",
+        "duplicate": "已存在同名合集"
+      },
+      "deleteDialog": {
+        "title": "删除合集“{name}”？",
+        "text": "该合集有 {n} 部作品：它们会保留在影视目录和用户列表中。",
+        "textEmpty": "该合集没有作品。"
+      },
+      "toasts": {
+        "created": "合集“{name}”已创建",
+        "saved": "合集“{name}”已保存",
+        "deleted": "合集“{name}”已删除",
+        "saveFailed": "无法保存合集",
+        "removeFailed": "无法从合集中移除作品"
+      }
+    },
+    "history": {
+      "recent": "最近观看",
+      "all": "完整历史记录 · {n}",
+      "empty": "此用户还没有观看任何内容。",
+      "loadError": "无法加载历史记录",
+      "loadErrorText": "服务器没有响应。如果控制面板已打开一段时间，请刷新页面。",
+      "title": "“{name}”的历史记录",
+      "titleShort": "观看历史",
+      "group": "最近观看",
+      "emptyTitle": "暂无历史记录",
+      "emptyText": "此用户观看的电影和剧集会显示在这里：最近一集以及观看时间。",
+      "watched": "已看完",
+      "left": "剩余 {n} 分钟",
+      "kinds": {
+        "movie": "电影",
+        "series": "剧集"
+      },
+      "showMore": "显示更多",
+      "moreError": "无法加载更多历史记录"
+    },
+    "jellyfinImport": {
+      "title": "从 Jellyfin 导入",
+      "description": "将已观看的电影和剧集导入“{profile}”用户。",
+      "address": "Jellyfin 地址",
+      "username": "Jellyfin 用户名",
+      "password": "Jellyfin 密码",
+      "checkAddress": "检查地址",
+      "destination": "登录凭据将发送至 {address}（{addresses}）。",
+      "preview": "预览",
+      "source": "来源：{server}，用户 {user}",
+      "target": "Torsher 用户：{profile}",
+      "added": "新增观看标记：{added}",
+      "existing": "已存在：{existing}",
+      "skipped": "已跳过：{skipped}",
+      "reading": "正在从 Jellyfin 读取观看标记…",
+      "stale": "用户已更改，请刷新预览。",
+      "failed": "无法读取 Jellyfin 数据。请检查 HTTPS 地址、证书和登录凭据。",
+      "lastActivity": "最近活动：{time}",
+      "logoutWarning": "导入会话可能仍在 Jellyfin 中保持开启。请在 Jellyfin 中结束该会话。"
+    },
+    "simklSync": {
+      "title": "Simkl 同步",
+      "connect": "连接 Simkl",
+      "account": "Simkl 账户：{account}",
+      "disconnect": "断开 Simkl",
+      "open": "打开 Simkl 并输入代码",
+      "code": "激活码：{code}",
+      "pull": "从 Simkl 接收观看记录",
+      "push": "将新的已看完记录发送到 Simkl",
+      "consent": "Simkl 会收到电影或剧集的 ID 和完成时间。谁能看到你的观看记录取决于你的 Simkl 账户设置。",
+      "limits": "Simkl 每部电影或每集只保留一条已观看记录。重看的记录会保留在你的 Torsher 日记中。",
+      "sync": "立即同步",
+      "rescan": "重新扫描历史记录",
+      "retry": "重试发送",
+      "waiting": "正在等待 Simkl 确认",
+      "syncing": "正在同步…",
+      "lastSync": "上次同步：{time}",
+      "neverSynced": "尚未同步",
+      "pending": "队列中：{pending}",
+      "issues": "需要处理：{issues}",
+      "skipped": "已跳过：{skipped}",
+      "reauthorize": "请重新连接 Simkl。",
+      "failed": "无法与 Simkl 同步。",
+      "revokeWarning": "访问授权可能仍然有效。请在 Simkl 设置中撤销。"
+    },
+    "imports": {
+      "section": "导入与导出",
+      "hint": "来自 IMDb、Letterboxd 和 Trakt 的评分与稍后观看，或 Torsher 用户导出。",
+      "start": "导入…",
+      "open": "打开导入",
+      "matching": "正在与影视目录匹配：{done}/{total}…",
+      "ready": "导入正在等待确认",
+      "failed": "导入失败：影视目录没有响应",
+      "loadError": "无法加载导入状态",
+      "last": "已于 {date} 导入 {count}",
+      "titles": "{n} 部作品",
+      "undo": "撤销",
+      "unmatchedLink": "未匹配 · {n}",
+      "undoDialog": {
+        "title": "撤销导入？",
+        "text": "导入所做的所有更改都会恢复原状。导入后已更改的作品保持原样。",
+        "submit": "撤销导入",
+        "keep": "保留"
+      },
+      "sources": {
+        "imdb": "IMDb",
+        "letterboxd": "Letterboxd",
+        "trakt": "Trakt",
+        "torsher": "Torsher"
+      },
+      "dialog": {
+        "title": "导入到用户",
+        "description": "你的个人数据将导入到“{name}”。",
+        "files": "要导入的文件",
+        "drop": "将文件拖到此处或选择文件",
+        "dropHint": "CSV、JSON 或 zip —— 最大 20 MB",
+        "remove": "移除 {name}",
+        "formats": "支持：",
+        "formatImdb": "IMDb 评分和稍后观看 CSV",
+        "formatLetterboxd": "Letterboxd 导出 —— 整个 zip",
+        "formatTrakt": "Trakt 导出 —— 整个 zip",
+        "formatImportCsv": "Letterboxd 导入格式的 CSV，含 tmdbID 或 imdbID —— 其他服务的转换器可生成",
+        "upload": "上传",
+        "matching": "正在与影视目录匹配",
+        "progress": "{done}/{total}",
+        "matchingHint": "你可以关闭此窗口：匹配会继续进行，用户卡片会显示其状态。",
+        "failedTitle": "影视目录没有响应",
+        "failedText": "没有影视目录就无法匹配作品。请在设置中检查 TMDB 密钥和网络，然后重新上传文件。",
+        "again": "选择文件",
+        "sources": "文件：{sources}",
+        "cancelImport": "取消导入",
+        "apply": "导入",
+        "undo": "撤销导入",
+        "matchManually": "手动匹配",
+        "done": "完成",
+        "formatTorsher": "Torsher 用户导出或已观看作品 JSON",
+        "watchedHint": "作品标记没有剧集进度或观看日期。开始播放会移除标记。"
+      },
+      "preview": {
+        "newRatings": "新评分",
+        "watchlist": "稍后观看中的新内容",
+        "watched": "新的已观看标记",
+        "same": "已在用户中",
+        "conflicts": "评分与你的不同",
+        "unmatched": "未匹配",
+        "skipped": "已跳过的行",
+        "conflictsLegend": "当作品已有不同的评分时",
+        "sample": "{title}：你的 {current}，文件中 {incoming}",
+        "progress": "观看进度",
+        "favorites": "收藏中的新内容",
+        "dropped": "已丢弃的标记",
+        "skippedExport": "已跳过：影视目录之外的作品以及此服务器上缺失的文件",
+        "personal": "个人数据",
+        "personalChanged": "更改：{n}",
+        "personalUnchanged": "未更改：{n}",
+        "personalSkipped": "已跳过的冲突：{n}"
+      },
+      "policies": {
+        "keep": "保留我的",
+        "keepHint": "文件中的评分只会添加到你还未评分的作品",
+        "replace": "用文件中的评分替换",
+        "replaceHint": "以文件为准：你的评分会改为文件中的评分",
+        "newer": "保留较晚的",
+        "newerHint": "较晚给出的评分保留 —— 你的或文件中的",
+        "newerNoDates": "文件没有评分日期 —— 无法比较"
+      },
+      "result": {
+        "imported": "已导入",
+        "unchanged": "未更改",
+        "unmatched": "未匹配",
+        "unmatchedHint": "有些行无法自行找到作品。你可以手动匹配 —— 它们会在用户卡片中等待 90 天。"
+      },
+      "toasts": {
+        "undone": "导入已撤销",
+        "undoneKept": "未撤销的更改：{n}"
+      },
+      "validation": {
+        "files": "至少选择一个文件",
+        "count": "一次最多 {n} 个文件",
+        "size": "文件总计超过 20 MB"
+      },
+      "errors": {
+        "title": "文件不合适",
+        "unsupported": "“{file}”看起来不像 IMDb、Letterboxd 或 Trakt 的导出文件。",
+        "broken": "“{file}”已损坏或不是 zip。",
+        "tooLarge": "文件总计超过 20 MB。",
+        "tooMany": "文件超过 20,000 行 —— 请拆分后分批导入。",
+        "empty": "文件中没有受支持的个人数据。",
+        "unknown": "服务器不接受这些文件。请重试。",
+        "applyFailed": "无法导入",
+        "applyFailedText": "服务器没有响应或预览已过期。请重新上传文件。",
+        "undoFailed": "无法撤销导入",
+        "serverExport": "“{file}”是整机导出。请在设置 → 备份 中导入。",
+        "newerVersion": "“{file}”由更新的 Torsher 版本创建。请更新此服务器。",
+        "exportFailed": "无法导出用户"
+      },
+      "unmatched": {
+        "title": "未匹配 · {name}",
+        "titleShort": "未匹配",
+        "group": "来自文件的行 · {n}",
+        "rating": "★ {n}",
+        "watched": "已观看作品",
+        "watchlist": "稍后观看",
+        "suggestion": "看起来像“{title}”",
+        "notFound": "在影视目录中未找到",
+        "confirm": "确认",
+        "find": "查找…",
+        "hide": "隐藏“{title}”",
+        "findTitle": "查找作品",
+        "matched": "“{title}”已匹配",
+        "matchedShort": "已匹配",
+        "saveFailed": "无法保存。请重试",
+        "loadError": "无法加载导入行",
+        "moreError": "无法加载更多",
+        "emptyTitle": "全部已匹配",
+        "emptyText": "无法自行在影视目录中找到作品的行会显示在这里。",
+        "back": "返回用户列表"
+      },
+      "export": "导出"
+    },
+    "library": {
+      "managed": "Torsher 数据目录",
+      "managedText": "“下载”和“保留”会把种子文件放在这里",
+      "actions": "媒体库操作",
+      "loadFailed": "无法加载媒体库",
+      "loadFailedText": "服务器没有响应。请重试。",
+      "emptyHint": "连接包含电影、剧集或家庭视频的文件夹：Torsher 会就地只读索引——不会移动或重命名任何内容。",
+      "kinds": {
+        "video": "电影和剧集",
+        "videoText": "与影视目录匹配：海报、简介、剧集",
+        "home": "家庭视频",
+        "homeText": "无影视目录：拍摄日期、按文件夹生成相册"
+      },
+      "hints": {
+        "auto": "电影和剧集混合",
+        "movies": "仅电影",
+        "shows": "仅剧集"
+      },
+      "add": {
+        "title": "添加媒体库",
+        "description": "服务器文件夹会就地建立索引，且只读取。",
+        "kind": "文件夹内容",
+        "name": "名称",
+        "path": "服务器文件夹",
+        "pathHint": "服务器看到的路径：在 Docker 中为容器内路径。如果可以，请以只读方式（:ro）挂载文件夹。",
+        "hint": "搜索提示",
+        "hintText": "仅用于缩小影视目录搜索范围：服务器会按资源决定是电影还是剧集。",
+        "submit": "添加"
+      },
+      "addFolder": {
+        "title": "添加文件夹",
+        "submit": "添加"
+      },
+      "pathErrors": {
+        "title": "无法连接文件夹",
+        "not_absolute": "请使用从根目录开始的完整路径：/media/video。",
+        "missing": "服务器上没有该文件夹。在 Docker 中，请将其挂载到容器内。",
+        "not_directory": "这是一个文件，不是文件夹。",
+        "denied": "服务器无法读取该文件夹。",
+        "inside_data": "这是 Torsher 的数据文件夹（下载或其自身目录）。请连接你的收藏文件夹。",
+        "duplicate": "该文件夹已连接。",
+        "unknown": "服务器拒绝了该文件夹。请重试。"
+      },
+      "validation": {
+        "name": "请输入名称",
+        "path": "请选择文件夹"
+      },
+      "status": {
+        "ok": "就绪",
+        "empty": "空",
+        "offline": "不可用",
+        "denied": "无访问权限",
+        "scanning": "扫描中"
+      },
+      "statusText": {
+        "offline": "文件夹已不存在或磁盘已断开：文件在展示中隐藏但未被删除——文件夹恢复后会重新出现。",
+        "denied": "服务器无法读取该文件夹：文件已隐藏但未被删除。"
+      },
+      "folder": {
+        "files": "{n} 个视频",
+        "scanned": "扫描于 {when}",
+        "missing": "缺失：{n}",
+        "unsure": "等待确认：{n}",
+        "unmatched": "无法识别：{n}",
+        "watcherNetwork": "网络卷：定期扫描会拾取更改",
+        "watcherFailed": "监视器未启动：定期扫描会拾取更改",
+        "scan": "扫描",
+        "remove": "断开连接",
+        "pending": "识别中：{n}"
+      },
+      "settings": {
+        "title": "媒体库设置",
+        "exclude": "排除项",
+        "excludeHint": "从文件夹根目录开始的路径掩码，每行一个：Trash/** 或 **/*.sample.*",
+        "watch": "监视更改",
+        "watchHint": "新文件会在一分钟内显示。网络卷依赖定期扫描。",
+        "visible": "在展示中谁可见",
+        "visibleHint": "取消勾选某个用户，即可对其实隐藏该媒体库。"
+      },
+      "files": {
+        "title": "视频和日期",
+        "empty": "暂无视频",
+        "noDate": "无日期",
+        "edit": "编辑日期",
+        "auto": "来自文件",
+        "saved": "日期已保存",
+        "more": "再显示 {n} 个",
+        "sources": {
+          "tags": "来自文件",
+          "name": "来自名称",
+          "file": "来自文件时间",
+          "user": "手动"
+        }
+      },
+      "unmatched": {
+        "title": "无法识别",
+        "text": "这些资源未在影视目录中找到：在展示中它们位于“无简介”下。选择作品后，文件会显示在对应的电影或剧集下。",
+        "saved": "作品已保存",
+        "ignored": "文件将保留在“无简介”下",
+        "status": "无法识别——在展示中位于“无简介”下"
+      },
+      "remove": {
+        "action": "删除媒体库",
+        "title": {
+          "library": "删除媒体库？",
+          "folder": "断开文件夹？"
+        },
+        "text": {
+          "library": "媒体库及其家庭视频进度将从 Torsher 中移除。磁盘上的文件会保留。",
+          "folder": "该文件夹将从媒体库中移除。磁盘上的文件会保留。"
+        },
+        "submit": {
+          "library": "删除",
+          "folder": "断开连接"
+        },
+        "done": {
+          "library": "媒体库已删除",
+          "folder": "文件夹已断开"
+        }
+      },
+      "toasts": {
+        "added": "媒体库已添加",
+        "addedText": "正在后台扫描：文件会在索引后出现",
+        "folderAdded": "文件夹已添加",
+        "saved": "设置已保存",
+        "scanning": "扫描已开始"
+      },
+      "episodes": {
+        "text": "文件与集的对应关系如下。可修正季或集；集留空表示该文件不是剧集，将保留在“无简介”下。",
+        "file": "文件",
+        "season": "季",
+        "episode": "集",
+        "seasonOf": "季：{name}",
+        "episodeOf": "集：{name}",
+        "next": "下一步",
+        "back": "返回"
+      }
+    },
+    "folderPicker": {
+      "browse": "浏览",
+      "up": "上级文件夹",
+      "choose": "选择此文件夹",
+      "failed": "无法打开文件夹：没有访问权限或文件夹不存在",
+      "empty": "没有子文件夹"
+    },
+    "updates": {
+      "title": "更新",
+      "text": "服务器每天会在 GitHub 上检查一次项目的发布版本。该请求不会携带关于你或此服务器的任何数据。",
+      "available": "版本 {version} 可用",
+      "published": "发布于 {date}",
+      "dismiss": "在下一版本前隐藏",
+      "howTo": "如何更新",
+      "whatsNew": "更新内容",
+      "toggle": "检查更新",
+      "toggleText": "关闭后，服务器不会联系 GitHub。",
+      "channel": "渠道",
+      "channels": {
+        "stable": "稳定版",
+        "stableText": "仅正式发布版本，推荐使用。",
+        "beta": "Beta 版",
+        "betaText": "也包含预发布版本：更早获得新功能，但可能不够稳定。"
+      },
+      "check": "立即检查",
+      "state": {
+        "off": "更新检查已关闭",
+        "dev": "开发版本：不检查更新",
+        "unsupported": "源仓库不在 GitHub 上：不检查更新",
+        "unknown": "尚未检查",
+        "checking": "正在检查…",
+        "current": "已是最新 · 检查于 {time}",
+        "available": "检查于 {time}",
+        "error": "无法检查更新"
+      },
+      "error": {
+        "unavailable": "GitHub 没有响应：将在一小时后重试",
+        "rate_limited": "GitHub 限制了来自此地址的请求：稍后将重试",
+        "invalid": "GitHub 返回了意外的响应",
+        "not_found": "在 GitHub 上找不到该仓库，或该仓库为私有"
+      },
+      "dialog": {
+        "title": "更新到 {version}",
+        "text": "容器不会自行更新。请在服务器上 docker-compose.yml 所在的文件夹中运行命令。",
+        "compose": "Docker Compose",
+        "tag": "docker-compose.yml 中的镜像标签应为 :{tag}。如果它写的是某个版本号，请先改为 :{version}。",
+        "backup": "数据库、密钥和下载内容都存放在 /data 卷中，容器被替换后依然保留。",
+        "docs": "更新指南",
+        "watching": "有人正在 {n} 台设备上观看",
+        "watchingText": "更新会重启服务器并中断播放。"
+      }
+    },
+    "notifications": {
+      "playback": {
+        "kind": "播放 Webhook",
+        "device": "设备",
+        "chooseDevice": "选择已配对的设备",
+        "privacy": "此设备上所有家庭用户的播放事件都会被发送到此地址。",
+        "checkAddress": "检查地址",
+        "confirmAddresses": "确认本地地址",
+        "confirmationRequired": "保存前请确认地址。",
+        "addressUnavailable": "该地址无法访问或被阻止。",
+        "addressChanged": "地址已更改。请再次检查并确认。",
+        "testReceived": "已收到 HTTP 2xx。请在 Home Assistant 中查看自动化跟踪。"
+      },
+      "title": "通知",
+      "bellUnread": "通知，{n} 条未读",
+      "readAll": "全部标为已读",
+      "loadError": "无法加载通知",
+      "empty": "没有新内容",
+      "more": "显示更多",
+      "settings": "通知设置",
+      "resolved": "已解决",
+      "unreadMark": "未读",
+      "viewAll": "全部通知",
+      "settingsShort": "设置",
+      "latest": "显示最新的 {n} 条",
+      "feed": {
+        "filtersLabel": "通知筛选",
+        "all": "全部",
+        "unread": "未读",
+        "groups": {
+          "problems": "问题",
+          "downloads": "下载",
+          "follow": "追更",
+          "updates": "更新",
+          "devices": "设备"
+        },
+        "emptyTitle": "暂无通知",
+        "emptyText": "服务器问题、已完成的下载、新剧集和更新都会显示在这里。",
+        "nothingUnread": "全部已读",
+        "nothingInGroup": "“{group}”中没有通知",
+        "nothingUnreadInGroup": "“{group}”中没有未读通知",
+        "showAll": "显示全部",
+        "loadMoreFailed": "无法加载更多"
+      },
+      "description": "服务器在这里告知你问题、更新、已完成的下载和新剧集。",
+      "channels": "渠道",
+      "add": "添加渠道",
+      "loadChannelsError": "无法加载渠道",
+      "emptyTitle": "暂无渠道",
+      "emptyText": "控制面板中的铃铛已显示所有内容。添加 Telegram、Webhook、ntfy、Gotify 或电子邮件，以便在控制面板关闭时接收消息。",
+      "centerHint": "控制面板中的通知中心始终会收到所有事件。",
+      "noEvents": "未选择事件",
+      "failing": "未送达：{reason}",
+      "lastSent": "上次发送于 {time}",
+      "neverSent": "尚未发送任何内容",
+      "enabledLabel": "渠道“{name}”已开启",
+      "actions": "“{name}”的操作",
+      "edit": "编辑",
+      "kinds": {
+        "telegram": "Telegram",
+        "webhook": "Webhook",
+        "ntfy": "ntfy",
+        "gotify": "Gotify",
+        "apprise": "Apprise API",
+        "email": "电子邮件"
+      },
+      "kindShort": {
+        "telegram": "来自你的机器人消息",
+        "webhook": "Discord、Slack 或你自己的 JSON 接收器",
+        "ntfy": "推送到手机的推送通知",
+        "gotify": "你自己的 Gotify 服务器",
+        "apprise": "通过你的 apprise-api 使用其他服务",
+        "email": "通过 SMTP 发送邮件"
+      },
+      "kindHints": {
+        "telegram": "在 Telegram 中通过 BotFather 创建机器人，粘贴其令牌并选择聊天。",
+        "webhook": "Discord 和 Slack 会根据地址自动识别；其他地址将收到 Torsher JSON。",
+        "ntfy": "安装 ntfy 应用并订阅相同的主题。请选择一个难以猜测的主题。",
+        "gotify": "在 Gotify 中创建应用并粘贴其令牌。",
+        "apprise": "通过你自己的 apprise-api 服务器发送，它会触达其支持的服务。",
+        "email": "任意 SMTP 服务器：你的邮件服务商或你自己的。"
+      },
+      "groups": {
+        "problems": "服务器问题",
+        "updates": "更新",
+        "downloads": "已完成的下载",
+        "devices": "新设备",
+        "follow": "追更"
+      },
+      "groupHints": {
+        "problems": "引擎、存储、索引器、网络、TMDB —— 与“需要处理”相同",
+        "updates": "有新的 Torsher 版本可用",
+        "downloads": "你选择下载的文件已完全下载",
+        "devices": "有 TV 通过代码连接",
+        "follow": "媒体库中的新内容，以及长时间没有资源的剧集"
+      },
+      "dialog": {
+        "addTitle": "添加渠道",
+        "addKindTitle": "添加 {kind}",
+        "editTitle": "编辑渠道",
+        "chooseKind": "服务器应该把消息发送到哪里？",
+        "back": "返回",
+        "savedSecret": "已保存",
+        "savedSecretHint": "已保存。留空则保持不变。",
+        "removeSecret": "移除",
+        "restoreSecret": "撤销",
+        "clearedSecretHint": "保存时将被移除。",
+        "movedSecretHint": "地址已更改：请重新输入。",
+        "unknownKind": "此服务器不支持这种渠道类型",
+        "saveFailed": "无法保存渠道。请重试。",
+        "saved": "渠道已保存",
+        "added": "渠道已添加"
+      },
+      "validation": {
+        "required": "请填写此字段",
+        "url": "请输入以 http:// 或 https:// 开头的地址",
+        "invalid": "服务器不接受此值"
+      },
+      "fields": {
+        "name": "名称",
+        "botToken": "机器人令牌",
+        "botTokenHint": "创建机器人时由 BotFather 发送。",
+        "chatId": "聊天",
+        "chatIdHint": "聊天 ID 数字，或公开频道的 {'@'}名称。",
+        "webhookUrl": "Webhook 地址",
+        "webhookUrlHint": "它相当于密钥：请保密。",
+        "format": {
+          "label": "格式",
+          "hint": "自动会根据地址选择 Discord 或 Slack。",
+          "auto": "自动",
+          "discord": "Discord",
+          "slack": "Slack",
+          "json": "Torsher JSON"
+        },
+        "authorization": "Authorization 请求头",
+        "authorizationHint": "可选：原样发送，例如“Bearer …”。",
+        "server": "服务器",
+        "topic": "主题",
+        "topicHint": "任何知道该主题的人都能在公开服务器上读取它。",
+        "accessToken": "访问令牌",
+        "accessTokenHint": "可选：用于带访问控制的服务器。",
+        "appToken": "应用令牌",
+        "appriseServer": "apprise-api 地址",
+        "appriseServerHint": "你自己的 apprise-api 服务器。",
+        "appriseKey": "配置密钥",
+        "appriseKeyHint": "apprise-api 中已保存的配置；或在下方填写服务地址。",
+        "appriseUrls": "服务地址",
+        "appriseUrlsHint": "如果没有密钥，用逗号或空格分隔的 Apprise 地址。",
+        "username": "用户名",
+        "password": "密码",
+        "smtpHost": "SMTP 服务器",
+        "port": "端口",
+        "security": {
+          "label": "加密",
+          "starttls": "STARTTLS（通常为端口 587）",
+          "tls": "TLS（通常为端口 465）",
+          "none": "无"
+        },
+        "from": "发件人",
+        "to": "收件人",
+        "events": "事件",
+        "includeWarnings": "也包括警告，不仅是错误",
+        "notifyResolved": "问题解决时通知",
+        "language": "消息语言",
+        "panelUrl": "控制面板地址",
+        "panelUrlHint": "用于消息中的链接。",
+        "languageHint": "与控制面板语言无关。"
+      },
+      "test": {
+        "send": "发送测试",
+        "ok": "测试消息已发送",
+        "okText": "请确认是否已收到。",
+        "sent": "测试消息已发送至“{name}”",
+        "errors": {
+          "unauthorized": "服务拒绝了令牌或密码",
+          "not_found": "未找到聊天、主题或地址",
+          "rate_limited": "服务限制了消息频率：请稍后再试",
+          "unavailable": "服务没有响应：请检查地址和网络路由",
+          "invalid_response": "服务拒绝了消息",
+          "invalid_config": "设置不完整或已保存的密钥无法读取：请重新输入"
+        }
+      },
+      "telegram": {
+        "find": "查找聊天",
+        "findHint": "请先向机器人发送 /start。",
+        "none": "暂无聊天：请向机器人发送 /start 后再次搜索。"
+      },
+      "deleteDialog": {
+        "title": "删除“{name}”？",
+        "text": "消息将不再发送到此渠道。控制面板中的通知中心仍会继续工作。",
+        "deleted": "渠道“{name}”已删除"
+      }
+    },
+    "backups": {
+      "title": "备份",
+      "description": "备份包含数据库：用户、观看历史、评分、列表、合集、源和设置。不包含视频、下载、缓存和日志——这些请使用磁盘或 NAS 快照。",
+      "loadError": "无法加载备份",
+      "loadErrorText": "服务器未响应。请确认其正在运行后重试。",
+      "when": {
+        "today": "今天 {time}",
+        "tomorrow": "明天 {time}",
+        "yesterday": "昨天 {time}"
+      },
+      "schedule": {
+        "title": "计划",
+        "text": "服务器每天自动备份一次并保留最新的副本。播放不受影响。",
+        "enabled": "每天备份",
+        "time": "备份时间",
+        "timeHint": "服务器时间：{zone}",
+        "keepDaily": "每天",
+        "keepWeekly": "每周",
+        "days": "天",
+        "weeks": "周",
+        "keepHint": "保留最近多少个备份。新备份成功后才会删除旧的。",
+        "next": "下次备份：{when}",
+        "running": "正在执行备份",
+        "off": "备份已关闭",
+        "saved": "计划已保存",
+        "validation": {
+          "time": "请输入时间",
+          "daily": "1 到 30",
+          "weekly": "0 到 12"
+        }
+      },
+      "dir": {
+        "title": "备份存放位置",
+        "text": "请将备份保存在另一块磁盘或 NAS 上：与数据库同盘的副本无法在磁盘故障时幸免。",
+        "default": "默认",
+        "panel": "在控制面板中选择",
+        "defaultHint": "与数据库同目录，位于数据文件夹中",
+        "free": "{total} 中剩余 {free}",
+        "change": "更改",
+        "unavailableTitle": "文件夹不可用",
+        "unavailableText": "服务器无法写入此文件夹。请确认磁盘或 NAS 已挂载到容器并具有写权限。在此之前，计划备份将被跳过。",
+        "sameVolume": "备份与数据库位于同一磁盘，若该磁盘故障将无法恢复。请选择其他磁盘或 NAS，或下载备份。",
+        "dialog": {
+          "title": "备份文件夹",
+          "text": "容器内的文件夹。若要将备份保存在第二块磁盘或 NAS 上，请将其挂载到容器并在此选择。",
+          "path": "文件夹",
+          "pathHint": "文件夹必须已存在：服务器不会创建挂载点。",
+          "checking": "正在检查文件夹…",
+          "writable": "可写",
+          "current": "备份当前位于此处",
+          "space": "{total} 中剩余 {free}",
+          "sameVolume": "与数据库同盘",
+          "otherVolume": "与数据库不同盘",
+          "problems": {
+            "not_absolute": "请输入从根目录开始的路径，例如 /mnt/backups",
+            "missing": "此文件夹不存在。如果是磁盘或 NAS，说明尚未挂载",
+            "not_directory": "这是文件，不是文件夹",
+            "denied": "无写入权限",
+            "overlaps_storage": "不要位于下载、媒体库或关联文件夹内：它们有各自的清理和扫描规则"
+          },
+          "reset": "恢复默认",
+          "save": "保存",
+          "saved": "备份文件夹已更改",
+          "savedDefault": "备份已恢复为与数据库同目录",
+          "errorTitle": "无法更改文件夹"
+        }
+      },
+      "encryption": {
+        "title": "加密",
+        "text": "备份包含索引器密钥、代理密码和通知令牌。请选择保护方式。",
+        "mode": "备份保护方式",
+        "key": "密钥内置于备份",
+        "keyText": "无需密码即可在任何地方恢复，但拿到文件的人也会拿到密钥。",
+        "password": "为备份设置密码",
+        "passwordText": "没有密码无法读取该文件。一旦忘记，备份将无法使用。",
+        "keyWarning": "请将备份保存在他人无法访问的位置：文件中包含索引器密钥、代理密码和观看历史。",
+        "newPassword": "密码",
+        "repeatPassword": "重复密码",
+        "passwordHint": "至少 8 个字符",
+        "lost": "密码无法找回：没有它，备份在其他服务器上无法使用。在本服务器上，计划备份和恢复无需密码即可进行。",
+        "setAt": "密码设置于 {date}",
+        "keyMode": "备份不使用密码",
+        "change": "更改密码",
+        "remove": "移除密码",
+        "oldCopies": "现有备份保留原有密码。",
+        "save": "保存",
+        "saved": "密码已设置",
+        "savedText": "新备份已加密",
+        "removed": "密码已移除",
+        "removedText": "新备份将内置密钥",
+        "validation": {
+          "password": "至少 8 个字符",
+          "mismatch": "两次密码不一致",
+          "max": "最多 1024 个字符"
+        },
+        "removeDialog": {
+          "title": "移除备份密码？",
+          "text": "新备份将不设密码并内置密钥。现有备份保留原有密码。",
+          "confirm": "移除密码"
+        }
+      },
+      "list": {
+        "title": "备份",
+        "text": "最新的在前。下载备份可将其保存到服务器之外。",
+        "create": "立即备份",
+        "upload": "上传备份…",
+        "running": "正在备份…",
+        "empty": "尚无备份",
+        "emptyText": "首个备份将在 {when} 生成。",
+        "emptyOff": "计划备份已关闭：请手动创建。",
+        "error": "无法加载备份列表",
+        "reasons": {
+          "scheduled": "计划",
+          "manual": "手动",
+          "pre-update": "更新前",
+          "pre-restore": "恢复前",
+          "pre-import": "导入前",
+          "uploaded": "上传"
+        },
+        "encrypted": "受密码保护",
+        "fallback": "备用文件夹",
+        "fallbackHint": "已存储在默认文件夹：所选文件夹不可用",
+        "actions": "{date} 的备份操作",
+        "download": "下载",
+        "restore": "恢复…",
+        "delete": "删除…",
+        "created": "备份已就绪",
+        "createFailed": "无法创建备份",
+        "uploaded": "备份已上传",
+        "uploadFailed": "无法上传备份",
+        "deleteDialog": {
+          "title": "删除 {date} 的备份？",
+          "text": "该文件将从服务器磁盘移除，且无法恢复。",
+          "deleted": "备份已删除"
+        }
+      },
+      "errors": {
+        "no_space": "空间不足：需要 {need}，可用 {free}",
+        "no_space_short": "磁盘空间不足",
+        "io": "磁盘读写错误",
+        "integrity": "数据库完整性检查失败",
+        "dir_unavailable": "备份文件夹不可用",
+        "busy": "服务器正在备份或恢复",
+        "not_found": "未找到备份",
+        "not_torsher": "这不是 Torsher 备份",
+        "corrupt": "备份文件已损坏",
+        "wrong_password": "密码错误",
+        "newer_version": "该备份由更新版本的 Torsher 创建：请先更新服务器",
+        "key_unavailable": "服务器无法打开已保存的密码密钥：请重新设置备份密码",
+        "too_large": "文件大于 2 GB",
+        "interrupted": "恢复被中断：容器停止或断电",
+        "missing_file": "准备好的备份在重启前消失了",
+        "migration_failed": "无法将备份数据库升级到当前版本",
+        "no_account": "备份中没有所有者账户",
+        "unknown": "出错了",
+        "account_created": "在检查备份期间创建了账户：为避免删除该账户，恢复已取消"
+      },
+      "restore": {
+        "title": "从备份恢复",
+        "text": "服务器数据将恢复到 {date} 的状态。此后的所有更改都将丢失。",
+        "before": "服务器会先保存当前状态的备份。",
+        "restart": "服务器将重启，所有设备上的播放都会停止。",
+        "watching": "{n} 台设备正在观看",
+        "password": "备份密码",
+        "passwordHint": "如果备份是在其他服务器上加密的，或此后密码已更改，则需要填写。",
+        "confirm": "恢复",
+        "failedTitle": "无法恢复",
+        "keep": "你的数据未发生更改。"
+      },
+      "restart": {
+        "title": "服务器正在重启…",
+        "text": "正在替换数据库并重新启动。通常不到一分钟。",
+        "stuckTitle": "容器似乎未能重新启动",
+        "stuckText": "它可能没有重启策略。请在服务器上含 docker-compose.yml 的文件夹中启动它——此页面会自动继续："
+      },
+      "result": {
+        "done": "已从 {date} 的备份恢复",
+        "doneShort": "已从备份恢复数据",
+        "failed": "无法从备份恢复",
+        "failedText": "{reason}。你的数据未发生更改。",
+        "warnings": {
+          "secret_mismatch": "备份中的密钥使用不同的 TORSHER_SECRET 加密：请恢复旧值，或重新输入索引器密钥和密码。",
+          "no_secret_key": "备份中没有密钥：需要重新输入索引器密钥、代理密码和通知令牌。",
+          "downloads_unavailable": "下载文件夹不可用：未将种子与磁盘进行核对。"
+        },
+        "reconciled": {
+          "text": "已将种子与磁盘核对：{parts}。",
+          "removedFromEngine": "已从引擎移除——{n}",
+          "deleted": "已从缓存删除——{n}",
+          "paused": "已暂停——{n}"
+        }
+      },
+      "setup": {
+        "link": "从备份恢复",
+        "title": "从备份恢复",
+        "text": "从旧服务器迁移你的数据。恢复后，请使用旧服务器的密码登录。",
+        "file": "备份文件",
+        "fileHint": "torsher-backup-….db.gz 或 .db.gz.enc，最大 2 GB",
+        "choose": "选择文件",
+        "noFile": "未选择文件",
+        "password": "备份密码",
+        "passwordHint": "备份在旧服务器上使用的加密密码",
+        "submit": "恢复",
+        "done": "数据已恢复",
+        "doneText": "请使用旧服务器的密码登录",
+        "validation": {
+          "file": "请选择备份文件",
+          "password": "请输入备份密码"
+        },
+        "restoring": "服务器正在从备份恢复：请等待重启，然后使用旧服务器的密码登录"
+      }
+    },
+    "transfer": {
+      "title": "迁移数据",
+      "text": "将用户、观看历史、列表、评分和合集打包为一个文件，可合并到另一台 Torsher 服务器。数据会与服务器现有内容合并。",
+      "hint": "如需迁移整个服务器，请在新服务器上恢复备份。",
+      "exportAction": "导出…",
+      "importAction": "导入…",
+      "export": {
+        "title": "导出数据",
+        "description": "始终包含用户、作品进度、稍后观看、收藏、评分和已放弃。没有作品的文件（家庭视频、无简介）的进度仅在勾选媒体库时包含。用户 PIN 不包含。",
+        "failed": "服务器未能导出文件。请重试。",
+        "collections": "合集",
+        "collectionsHint": "包含其作品以及对哪些用户隐藏",
+        "libraries": "媒体库",
+        "librariesHint": "已关联的文件夹、手动匹配、无作品文件的进度及修正后的家庭视频日期",
+        "settings": "设置",
+        "settingsHint": "网络路由、索引器和通知渠道",
+        "secrets": "密钥和密码",
+        "secretsHint": "索引器密钥、代理登录信息、TMDB 密钥和渠道密钥——使用导出密码加密",
+        "password": "导出密码",
+        "passwordHint": "导入时会要求输入。没有它，需在新服务器上重新输入密钥。",
+        "submit": "下载文件",
+        "done": "导出文件已下载",
+        "validation": {
+          "min": "至少 {n} 个字符",
+          "max": "密码过长"
+        }
+      },
+      "import": {
+        "title": "导入数据",
+        "description": "来自另一台 Torsher 服务器的导出文件。本服务器上的内容不会丢失：数据将合并。",
+        "file": "导出文件",
+        "drop": "将文件拖到此处或选择文件",
+        "dropHint": "torsher-export-….json——最大 50 MB",
+        "remove": "移除 {name}",
+        "password": "导出密码",
+        "passwordHint": "如果导出中包含密钥和密码，则需要填写。",
+        "from": "导出于 {date}，Torsher {version}",
+        "profiles": "用户导入方式",
+        "target": {
+          "new": "新建用户",
+          "into": "并入“{name}”",
+          "skip": "不导入"
+        },
+        "counts": {
+          "line": "进度：{progress} · 评分：{ratings} · 稍后观看：{watchlist} · 收藏：{favorites} · 已看标记：{watched}",
+          "later": "导入摘要将显示具体更改",
+          "skipped": "此用户不会被导入"
+        },
+        "summary": {
+          "collections": "合集",
+          "voices": "固定的配音",
+          "folders": "新增媒体库文件夹",
+          "decisions": "文件的手动处理结果",
+          "settings": "新增设置",
+          "secrets": "密钥和密码",
+          "secretsOk": "已包含",
+          "secretsNo": "未包含"
+        },
+        "missingFolders": "此服务器上没有这些文件夹",
+        "missingFoldersText": "它们会以不可用状态添加，一旦路径出现在容器中即可识别。",
+        "conflicts": "如果作品已有不同评分",
+        "backupNote": "服务器会在导入前创建备份，因此导入可以撤销。",
+        "next": "下一步",
+        "back": "返回",
+        "submit": "导入",
+        "secrets": {
+          "locked": "文件包含密钥和密码",
+          "wrong": "密码错误",
+          "text": "不输入导出密码也可以导入数据，但需要重新输入密钥。",
+          "check": "验证密码"
+        },
+        "result": {
+          "created": "已创建用户",
+          "merged": "已合并到用户",
+          "changed": "更改",
+          "skipped": "已跳过",
+          "undo": "撤销导入…",
+          "undoHint": "导入前创建的备份在备份列表中。撤销将恢复该备份并重启服务器。"
+        },
+        "errors": {
+          "title": "文件不符合要求",
+          "noFile": "请选择导出文件",
+          "tooLarge": "文件大于 50 MB",
+          "notExport": "这不是 Torsher 导出文件。",
+          "newerVersion": "该文件由更新版本的 Torsher 创建。请更新此服务器。",
+          "broken": "文件已损坏。",
+          "unknown": "服务器未接受该文件。请重试。",
+          "backup": "导入未开始：导入前的备份失败。{reason}",
+          "applyFailed": "无法导入：服务器未响应或预览已过期。请重新上传文件。"
+        },
+        "noFile": "未选择文件"
+      }
+    },
+    "follow": {
+      "title": "追更",
+      "chooseInShowcase": "在展示中选择作品",
+      "movieLabel": "电影",
+      "and": " 和 ",
+      "noDate": "日期未知",
+      "loadError": "无法加载追更",
+      "loadErrorText": "请检查服务器是否正在运行，然后重试。",
+      "profilesLabel": "追更用户：{names}",
+      "arrImport": {
+        "title": "从 Sonarr 或 Radarr 导入",
+        "source": "源",
+        "profile": "订阅用户",
+        "addressHint": "请输入 Torsher 服务器可访问的实例地址。",
+        "lanHint": "请检查局域网地址 {origin}（{addresses}）。Torsher 会把 API 密钥发送到该地址。",
+        "allowConnection": "允许连接",
+        "checkAddress": "检查地址",
+        "prepare": "准备预览",
+        "progress": "已检查 {checked}/{total}",
+        "selected": "已选择 {count} · 用户 {profile}",
+        "selectAll": "全选可用项",
+        "clear": "清除选择",
+        "pausedHint": "新的追更将以“仅通知”模式暂停。恢复后开始搜索并发送通知。该作品也可能符合现有的自动清理规则。",
+        "seriesHint": "追更剧集从新的常规集开始。Sonarr 的季和集设置不会被导入。",
+        "result": "已添加 {created} · 已跳过 {skipped} · 失败 {failed}",
+        "empty": "源列表为空。",
+        "reason": {
+          "created": "已添加并暂停",
+          "existing": "已在追更",
+          "duplicate": "重复",
+          "unmonitored": "监控已关闭",
+          "no_monitored_seasons": "没有受监控的常规季",
+          "deleted": "剧集已在 Sonarr 中删除",
+          "partial_monitoring": "Sonarr 中为部分监控",
+          "ended": "剧集已完结",
+          "has_file": "Radarr 已有文件",
+          "unknown_file": "Radarr 文件状态未知",
+          "invalid": "源数据无效",
+          "unmatched": "TMDB 中未找到该作品",
+          "conflict": "ID 不匹配",
+          "tmdb_unavailable": "无法检查 TMDB",
+          "unknown_cursor": "无法确定第一个新集",
+          "failed": "该行无法导入。请准备新的预览。"
+        },
+        "error": {
+          "address": "该地址无法访问或已被阻止。",
+          "address_changed": "地址已更改。请重新检查。",
+          "auth": "实例拒绝了该 API 密钥。",
+          "unsupported": "不支持该应用或版本。",
+          "bad_response": "源返回了意外的响应。",
+          "limit": "列表超过导入上限。",
+          "expired": "预览已过期。请准备新的预览。",
+          "profile": "请选择其他用户。",
+          "busy": "已有导入正在进行。",
+          "request": "请求失败。请重试。"
+        }
+      },
+      "groups": {
+        "attention": "需要处理",
+        "waiting": "等待新集",
+        "done": "已完成",
+        "stopped": "已停止"
+      },
+      "filters": {
+        "label": "追更筛选",
+        "all": "全部",
+        "attention": "需要处理",
+        "stopped": "已停止",
+        "search": "搜索追更",
+        "searchPlaceholder": "作品",
+        "nothing": "未找到“{query}”",
+        "nothing_all": "这里没有追更",
+        "nothing_attention": "没有需要处理的项目",
+        "nothing_stopped": "没有已停止的追更",
+        "reset": "重置筛选"
+      },
+      "empty": {
+        "title": "在展示中追更作品",
+        "text": "在展示中打开电影或剧集并选择“追更”。Torsher 会按共享规则查找新资源。",
+        "foot": "每个追更的规则、找到的资源和历史记录都会显示在这里。"
+      },
+      "policy": {
+        "download": "下载",
+        "notify": "仅通知",
+        "anyVoice": "任意配音",
+        "strict": "仅 {studio}",
+        "wait": "等待 {n} 小时",
+        "noWait": "不等待"
+      },
+      "presets": {
+        "best": {
+          "title": "1080p",
+          "text": "否则 720p，再到 SD",
+          "short": "1080p → SD"
+        },
+        "uhd": {
+          "title": "4K",
+          "text": "否则 1080p，再到 720p",
+          "short": "4K → 720p"
+        },
+        "compact": {
+          "title": "720p",
+          "text": "否则 SD。节省磁盘空间",
+          "short": "720p → SD"
+        }
+      },
+      "modes": {
+        "series": {
+          "download": {
+            "title": "下载新集",
+            "text": "新集会自动进入媒体库。"
+          },
+          "notify": {
+            "title": "仅通知",
+            "text": "Torsher 会挑选资源并通知你；以串流方式观看，不会下载任何内容。"
+          }
+        },
+        "movie": {
+          "download": {
+            "title": "上线后下载",
+            "text": "电影会自动进入媒体库。"
+          },
+          "notify": {
+            "title": "仅通知",
+            "text": "Torsher 会挑选资源并通知你；以串流方式观看，不会下载任何内容。"
+          }
+        }
+      },
+      "status": {
+        "series": {
+          "paused": "已暂停",
+          "stopped": "没有用户追更",
+          "noSpace": "{code}：空间不足",
+          "noSpaceMany": "自 {code} 起有 {n} 集空间不足",
+          "missing": "{code}：暂无资源",
+          "missingMany": "自 {code} 起有 {n} 集暂无资源",
+          "downloading": "正在下载 {code}",
+          "downloadingMany": "正在下载自 {code} 起的 {n} 集",
+          "waiting": "正在等待更好的资源，截止 {until}",
+          "searching": "{code} 已播出——正在寻找资源",
+          "searchingMany": "自 {code} 起已有 {n} 集播出——正在寻找资源",
+          "next": "下一集：{episode} · {date}",
+          "nextUnknown": "等待下一集",
+          "done": "已全部下载",
+          "doneNotify": "已播出的内容都可观看",
+          "unsure": "有 {n} 个相似资源待确认",
+          "waitingEpisode": "{code}：正在等待更好的资源，截止 {until}",
+          "waitingTarget": "{code}：正在等待 {target}，截止 {until}",
+          "waitingFound": "{code}：已找到 {found}；正在等待更好的资源，截止 {until}",
+          "waitingFoundTarget": "{code}：已找到 {found}；正在等待 {target}，截止 {until}"
+        },
+        "movie": {
+          "paused": "已暂停",
+          "stopped": "没有用户追更",
+          "noSpace": "电影空间不足",
+          "missing": "未找到资源",
+          "downloading": "正在下载",
+          "waiting": "正在等待更好的资源，截止 {until}",
+          "searching": "正在寻找资源",
+          "next": "尚未上线",
+          "done": "已在媒体库",
+          "doneNotify": "可以观看",
+          "unsure": "有相似资源待确认",
+          "waitingEpisode": "正在等待更好的资源，截止 {until}",
+          "waitingTarget": "正在等待 {target}，截止 {until}",
+          "waitingFound": "已找到 {found}；正在等待更好的资源，截止 {until}",
+          "waitingFoundTarget": "已找到 {found}；正在等待 {target}，截止 {until}"
+        }
+      },
+      "actions": {
+        "menu": "{name} 的操作",
+        "searchNow": "立即搜索",
+        "pause": "暂停",
+        "resume": "恢复",
+        "delete": "删除"
+      },
+      "toasts": {
+        "searchRequested": "已请求搜索",
+        "searchRequestedText": "将在一分钟内开始；结果会显示在历史记录中",
+        "searchFailed": "无法请求搜索",
+        "notActive": "该追更已暂停：恢复后才能搜索",
+        "paused": "追更已暂停",
+        "resumed": "追更已恢复",
+        "saveFailed": "无法保存"
+      },
+      "deleteDialog": {
+        "title": "删除“{name}”的追更？",
+        "text": "新集将不再被搜索或下载，用户也会取消订阅。已下载的文件和媒体库会保留。暂停则会保留规则和订阅。",
+        "confirm": "删除",
+        "done": "追更已删除"
+      },
+      "card": {
+        "status": "状态",
+        "profiles": "追更用户",
+        "noProfiles": "无人",
+        "search": "搜索",
+        "searchRequested": "已请求搜索——将在一分钟内开始",
+        "searchLast": "上次搜索 {time}",
+        "searchNever": "尚未搜索",
+        "searchNext": "下次检查 {time}",
+        "noSpace": "已找到资源但空间不足：有空间后会自动开始下载。",
+        "storageLink": "打开存储设置",
+        "missing": "这些集已播出很久且未找到资源。Torsher 仍会从新资源中选取，或点击“立即搜索”。",
+        "stopped": "最后一个用户已取消追更：不会搜索或下载任何新内容。在电视上重新追更即可恢复。",
+        "episodes": "集",
+        "movie": "电影",
+        "episodesHint": "点击某一集，查看找到了什么以及为何被拒绝。",
+        "noEpisodes": "从所选集开始暂无新集。",
+        "loadError": "无法加载剧集",
+        "season": "第 {n} 季",
+        "seasonComplete": "全部 {n} 集已在媒体库",
+        "candidates": "{n} 个资源",
+        "unsure": "这些资源看起来像该作品，但 Torsher 不确定。请确认或忽略：确认的名称会为该作品记住。",
+        "unsureLink": "在活动中打开"
+      },
+      "episodeOrder": {
+        "title": "绝对集数",
+        "description": "选择一个使用绝对集数的示例资源，让 Torsher 记住发布组，并与 TMDB 匹配。",
+        "statusOff": "已关闭",
+        "statusTmdb": "TMDB · {group}",
+        "statusCustom": "自定义 · {group}",
+        "configure": "配置",
+        "edit": "编辑",
+        "notifyWarning": "绝对集数仅在“下载新集”模式下生效。",
+        "modeTmdb": "TMDB 顺序",
+        "order": "TMDB 剧集顺序",
+        "custom": "自定义编号",
+        "customHint": "请选择此资源对应的 TMDB 集数。此发布组后续的资源必须连续编号。",
+        "findReleases": "在索引器中搜索",
+        "foundReleases": "找到的资源",
+        "foundPlaceholder": "选择资源",
+        "releaseTitle": "资源标题",
+        "releasePlaceholder": "例如 [SubGroup] Title - 025 [1080p]",
+        "check": "检查",
+        "episode": "TMDB 集数",
+        "releaseGroup": "发布组：{group}",
+        "customFrom": "从第 {number} 集起生效",
+        "disable": "停用",
+        "disabled": "绝对集数已停用",
+        "empty": "TMDB 未提供该剧的绝对编号顺序，请使用自定义编号。",
+        "mismatch": "该资源与所选顺序中的对应集不匹配",
+        "errors": {
+          "titleMismatch": "资源标题与该剧不匹配",
+          "noGroup": "资源标题缺少发布组标记，例如 [Group]",
+          "invalidNumbering": "请选择使用绝对集数的单集资源，编号不能是 SxxEyy 格式或集数范围",
+          "outOfOrder": "所选 TMDB 顺序中没有这个编号"
+        },
+        "loadError": "无法加载集数编号选项"
+      },
+      "rules": {
+        "title": "规则",
+        "mode": "新集",
+        "audio": "音频",
+        "audioServer": "服务器默认（{language}）",
+        "audioHint": "“原声”会选择带原声音轨的资源。其他语言会一直等到“等待更好的版本”结束，然后才取原声。",
+        "voice": "配音工作室",
+        "voicePlaceholder": "任意",
+        "voiceHint": "当该季未固定配音时使用。在电视上选择的配音优先。",
+        "strict": "仅此工作室",
+        "strictHint": "完全不接受其他配音；等待仅适用于画质。",
+        "wait": "等待更好的版本",
+        "waitHours": "{n} 小时",
+        "noWait": "不等待",
+        "waitHint": "第一个资源往往不是你要的配音或画质。等待这么久以匹配，之后取可用的最佳资源。",
+        "quality": "画质",
+        "russian": "需要俄语音轨",
+        "russianHint": "不带俄语音轨的资源不会被采用。",
+        "save": "保存规则",
+        "saved": "规则已保存"
+      },
+      "episodeStates": {
+        "upcoming": "尚未播出",
+        "upcomingOn": "将于 {date} 播出",
+        "searching": "查找中",
+        "waiting": "正在等待更好的资源",
+        "waitingUntil": "正在等待更好的资源，截止 {until}",
+        "downloading": "正在下载",
+        "in_library": "已在媒体库",
+        "ready": "可以观看",
+        "no_space": "空间不足",
+        "missing": "未找到"
+      },
+      "candidates": {
+        "empty": "上次检查没有资源。",
+        "loadError": "无法加载资源",
+        "seeders": "{n} 个做种",
+        "verdicts": {
+          "grab": "已采用",
+          "picked": "已选取",
+          "pending": "待定",
+          "rejected": "已拒绝"
+        },
+        "block": "不要采用此资源",
+        "blocked": "资源将不会被采用",
+        "blockFailed": "无法添加到阻止列表",
+        "blockStale": "此列表来自较早的检查。请选择“立即搜索”，并在搜索后重试。",
+        "inBlocklist": "在阻止列表中"
+      },
+      "rejections": {
+        "title_unsure": "不确定是否为该作品",
+        "anime_number_ambiguous": "此集数可能属于其他季。请选择带有季号和集号的资源（如 S02E03），或手动匹配文件。",
+        "screen_copy": "录屏",
+        "no_russian": "没有俄语音轨",
+        "no_original": "没有原声音轨",
+        "no_language": "既无原声也无 {language} 音轨",
+        "quality": "{quality} 不属于所选画质",
+        "qualityUnknown": "画质不在所选范围内",
+        "size": "大小不像单集：{size}",
+        "blocklisted": "在阻止列表中",
+        "voice_strict": "不是 {studio}，不接受其他配音",
+        "no_wanted": "这些集已存在",
+        "already_downloading": "同样好的资源正在下载",
+        "no_seeders": "没有做种",
+        "wait": "正在等待 {target}，截止 {until}",
+        "waitPlain": "等待至 {until}",
+        "outranked": "更好的资源已覆盖这些集",
+        "not_available": "等待数字发行",
+        "notAvailableDate": "等待 {date} 的数字发行",
+        "not_better": "不如已下载的版本",
+        "notBetterPicked": "不如已选中的版本",
+        "watched": "已经在观看——不予替换",
+        "manual": "手动选择——不予替换",
+        "unknown": "不符合规则"
+      },
+      "blockReasons": {
+        "stalled": "未完成下载：没有节点或进度",
+        "user": "你已拒绝",
+        "failed_check": "其文件中没有所需的集",
+        "unknown": "已列入阻止列表"
+      },
+      "events": {
+        "found": "找到 {episodes}",
+        "pending": "待定 {episodes}：正在等待 {target}，截止 {until}",
+        "pendingPlain": "待定 {episodes}，截止 {until}",
+        "grabbed": "正在下载 {episodes}",
+        "grabbedMeta": "正在下载 {episodes} · {meta}",
+        "grabbedUpgrade": "正在下载 {episodes} 的替换版本",
+        "grabbedUpgradeMeta": "正在下载 {episodes} 的替换版本 · {meta}",
+        "picked": "为 {episodes} 选取了资源",
+        "pickedMeta": "为 {episodes} 选取了资源 · {meta}",
+        "upgraded": "{episodes}：已替换为更好的版本",
+        "upgradedMeta": "{episodes}：已将 {from} 替换为 {to}",
+        "upgradedPick": "{episodes}：选取了更好的版本",
+        "upgradedPickMeta": "{episodes}：选取了 {to}，而非 {from}",
+        "downloaded": "{episodes} 已进入媒体库",
+        "failed": "{episodes}：下载停滞——没有节点或进度",
+        "blocklisted": "{episodes}：资源已列入阻止列表——{reason}",
+        "missing": "{episodes} 未找到：播出已久，没有资源",
+        "search": "搜索找到 {n} 个资源",
+        "searchManual": "手动搜索找到 {n} 个资源",
+        "searchFailed": "{n} 个索引器无响应",
+        "unknown": "事件：{kind}",
+        "gap": "索引器 {indexer} 的订阅源跳过了 {from} 到 {to} 的时段：正在执行定向搜索",
+        "gapPlain": "索引器 {indexer} 的订阅源跳过了一个时段：正在执行定向搜索",
+        "gapIndexer": "已移除",
+        "unsure": "看起来像该作品，但不确定",
+        "unsureConfirmed": "看起来像该作品——你已确认",
+        "unsureDismissed": "看起来像该作品——你已否认"
+      },
+      "queue": {
+        "pending": "正在等待 {target}，截止 {until}",
+        "pendingPlain": "待定，截止 {until}",
+        "downloading": "正在下载 · {percent}%",
+        "downloadingPlain": "正在下载",
+        "resolving": "正在等待种子元数据",
+        "noSpace": "正在等待空间：需要 {size}",
+        "noSpacePlain": "正在等待空间",
+        "paused": "追更已暂停"
+      },
+      "activity": {
+        "title": "活动",
+        "filters": "活动筛选",
+        "tabsLabel": "活动分区",
+        "tabs": {
+          "queue": "队列",
+          "history": "历史记录",
+          "blocklist": "阻止列表"
+        },
+        "kind": "事件",
+        "allKinds": "所有事件",
+        "titleFilter": "作品",
+        "allTitles": "所有作品",
+        "kinds": {
+          "found": "已找到",
+          "pending": "待定",
+          "grabbed": "下载中",
+          "picked": "已选取",
+          "downloaded": "已在媒体库",
+          "upgraded": "已替换",
+          "failed": "已停滞",
+          "blocklisted": "已阻止",
+          "missing": "未找到",
+          "search": "搜索",
+          "unsure": "不确定",
+          "gap": "订阅源缺口"
+        },
+        "loadError": {
+          "queue": "无法加载队列",
+          "history": "无法加载历史记录",
+          "blocklist": "无法加载阻止列表"
+        },
+        "loadMore": "显示更多",
+        "loadMoreFailed": "无法加载更多",
+        "nothingFiltered": "没有符合这些筛选条件的项目",
+        "empty": {
+          "queue": {
+            "title": "队列为空",
+            "text": "待定的资源、追更作品的下载以及等待空间的集会显示在这里。"
+          },
+          "history": {
+            "title": "暂无历史记录",
+            "text": "Torsher 为你的追更找到、下载和拒绝的内容会在这里保留 90 天。"
+          },
+          "blocklist": {
+            "title": "阻止列表为空",
+            "text": "停滞或你拒绝的资源会进入这里，追更不会采用它们。"
+          }
+        }
+      },
+      "blocklist": {
+        "until": "直到 {date}",
+        "forever": "永久",
+        "only": "仅 {episodes}",
+        "remove": "从列表中移除",
+        "removed": "已从阻止列表中移除"
+      },
+      "unsure": {
+        "confirm": "是这部作品",
+        "dismiss": "不是这部作品",
+        "confirmed": "资源已确认",
+        "dismissed": "资源已忽略"
+      }
+    },
+    "demo": {
+      "label": "演示",
+      "note": "数据为虚构内容，刷新页面后改动会重置",
+      "signIn": "使用任意用户名和密码登录",
+      "wizard": "运行设置向导",
+      "skipToPanel": "跳过并进入控制面板",
+      "install": "安装 Torsher",
+      "unavailable": "演示中不可用"
+    },
+    "maintenance": {
+      "keepTitle": "永久保留",
+      "commonOff": "默认规则已关闭。此作品的文件将被保留。",
+      "commonRule": "默认规则",
+      "configureDefault": "配置默认规则",
+      "enableDefault": "应用默认规则",
+      "commonScope": "适用于当前和今后所有追更的作品，但有例外的除外。",
+      "overrideHint": "此作品有自己的规则。",
+      "inheritedHint": "此作品沿用默认规则。保存更改即可创建例外。",
+      "scopeTitle": "哪些文件可以被移除",
+      "useCommon": "恢复默认规则",
+      "confirmInherit": "移除此例外？默认设置将再次应用于此作品。",
+      "saveDefault": "保存默认规则",
+      "confirmDefault": "此规则涵盖当前和今后的追更。已有例外保留各自的设置。若允许自动删除，符合条件的文件将在至少 24 小时后被永久移除。",
+      "coverage": "遵循默认规则：{count}。可删除候选：{candidates}。",
+      "notConfigured": "尚未配置",
+      "title": "自动删除",
+      "configure": "配置自动删除",
+      "rules": "例外",
+      "addRule": "添加例外",
+      "noRules": "暂无例外。",
+      "chooseTitle": "哪部电影或剧集需要不同的规则？",
+      "findTitle": "按作品搜索",
+      "allConfigured": "每个追更的作品都已有例外。",
+      "noFollows": "当你开始追更电影和剧集时，它们会出现在这里。",
+      "noMatches": "没有匹配项。",
+      "missingTitle": "此追更已不可用。",
+      "waitingForExecution": "自动删除已关闭",
+      "enabledRule": "规则已启用",
+      "ruleDays": "保留期：{days} 天",
+      "loadTitlesError": "无法加载追更的作品。",
+      "scope": "仅限追更自动下载的新文件。手动下载、较旧的文件、外部媒体库和家庭视频受保护。任何用户将其设为收藏都会保护整个作品。不追踪 Jellyfin 和 Plex 中的播放。",
+      "enabled": "自动删除已观看的文件",
+      "days": "所有选定的用户观看后经过的天数",
+      "daysError": "请输入 1 到 36500 之间的整数。",
+      "keepLast": "保留最新的可用剧集",
+      "keepHint": "可选。保护可用剧集；未观看的剧集也会保留。",
+      "keepError": "留空或输入 1 到 10000 之间的整数。",
+      "profiles": "谁必须观看",
+      "profilesError": "至少选择一个用户。",
+      "preview": "预览清理",
+      "estimate": "仅检查，不保存也不删除",
+      "stale": "表单已更改。请刷新预览。",
+      "empty": "暂无待评估的文件组。",
+      "unknownVolume": "未知卷",
+      "movie": "电影",
+      "wholeGroup": "保护与删除适用于整个文件组。",
+      "candidate": "再次检查后可删除的候选",
+      "eligibleAt": "保留期结束：{date}",
+      "files": "文件：{count}",
+      "protect": "保护整个组",
+      "unprotect": "取消保护整个组",
+      "error": "无法完成操作。请检查连接后重试。",
+      "conflict": "数据已更改，或维护正在占用此资源。请重新加载后再试。",
+      "details": "技术细节",
+      "reload": "重新加载已保存的数据",
+      "unavailable": "维护引擎不可用。自动删除未运行。",
+      "executionOff": "自动删除已在存储设置中关闭。",
+      "rosterChanged": "用户已更改。请检查选择并保存规则。",
+      "confirmRule": "启用此规则？文件将被永久删除，没有回收站，仅以安全的整组方式进行。所有选定的用户都必须已观看，且必须满足做种目标。检查每天运行，并设有至少 24 小时的全新宽限期。执行需在存储设置中单独启用。",
+      "confirmEnable": "确认启用",
+      "suppressions": "重新下载已清理的剧集",
+      "suppressionHint": "立即搜索不会解除重新下载限制。请对你需要的剧集明确允许；未完成的删除必须先处理。",
+      "pending": "删除未完成",
+      "redownload": "允许重新下载",
+      "operations": "维护操作",
+      "noOperations": "暂无操作。",
+      "inspect": "在服务器上检查列出的文件并解决中断。已删除的文件无法恢复。仅受影响的资源被占用。",
+      "retryHint": "解决原因后重试未完成的删除。已删除的文件无法恢复。",
+      "observedChange": "在 {volume} 上观察到的剩余空间变化：{size}。这不是已删除字节的精确度量。",
+      "unknown": "未知",
+      "externalFence": "操作超出已恢复的历史记录",
+      "reviewHistory": "引擎已完成此操作，但它不在已恢复的数据库中。请检查历史记录：重新下载限制可能已丢失。",
+      "cancelFenceHint": "文件更改尚未开始。你可以解除占用并保留文件。",
+      "cancelFence": "解除占用并保留文件",
+      "executionDescription": "按你的规则允许每日移除。",
+      "execution": "允许自动删除",
+      "counts": "文件组：{groups} · 未完成的操作：{operations}",
+      "nextRun": "下次检查：{date}",
+      "confirmExecution": "允许在已启用的规则下永久删除？没有回收站。只有在观看、满足做种目标并经过至少 24 小时的全新宽限期后，才会删除安全的组。关闭此选项不会恢复已删除的文件。",
+      "restoreHold": "恢复备份后，自动下载和维护会暂停。请检查下方的操作和文件。确认后将恢复自动下载，但删除仍保持关闭。",
+      "lostHistory": "备份可能缺少清理历史和重新下载限制。确认后，追更可能会再次下载之前已清理的剧集。",
+      "reviewed": "我已检查操作和文件，并了解重新下载的风险。",
+      "acknowledge": "确认恢复检查",
+      "refresh": "刷新状态",
+      "reasons": {
+        "disabled": "规则已关闭",
+        "legacy": "较旧或未验证的文件受保护",
+        "manual_protection": "文件组已被手动保护",
+        "favorite": "有用户收藏了此作品",
+        "follow_inactive": "没有活跃的追更",
+        "profiles_changed": "用户名单需要检查",
+        "profile_missing": "某个选定的用户不可用",
+        "not_watched": "并非所有选定的用户都已观看",
+        "retention_period": "保留期尚未结束",
+        "latest_episodes": "属于受保护的最新剧集之一",
+        "unknown_identity": "文件归属未经验证",
+        "ambiguous_versions": "文件版本不明确",
+        "external_library": "外部媒体库文件受保护",
+        "file_unavailable": "文件不可用",
+        "identity_changed": "文件在验证后已更改",
+        "seeding_unknown": "做种状态未知",
+        "seeding_always": "做种设置为始终",
+        "seeding_incomplete": "尚未满足做种目标",
+        "group_incomplete": "整个组不安全，不能删除",
+        "active_operation": "文件组被另一个操作占用",
+        "clock_invalid": "服务器时钟需要检查",
+        "grace_period": "全新的 24 小时宽限期尚未结束",
+        "active_playback": "文件正在播放"
+      },
+      "states": {
+        "pending": "待处理",
+        "detached": "种子已分离",
+        "deleting": "正在删除",
+        "partial": "部分已删除",
+        "cleaned": "已清理",
+        "blocked": "已阻止",
+        "cancelled": "已取消"
+      },
+      "results": {
+        "pending": "待处理",
+        "staged": "已暂存待删除",
+        "removed": "已移除"
+      },
+      "previewCount": "可删除候选：{count}",
+      "volume": "卷 {number}",
+      "sizeEstimate": "实际释放的空间可能不同"
+    }
+  },
+  "mine": {
+    "sharedWatchlist": {
+      "title": "双人片单",
+      "chooseProfile": "选择用户",
+      "changeProfile": "更换匹配用户",
+      "empty": "两个片单中还没有共同的电影",
+      "allow": "允许匹配",
+      "revoke": "撤销权限",
+      "needsPermission": "需要 {name} 的授权",
+      "futureMatches": "此权限也涵盖未来的片单匹配",
+      "openProfile": "如果 {name} 没有 PIN，任何能选择该用户的人都能看到匹配结果"
+    },
+    "sections": {
+      "continue": "继续观看",
+      "schedule": "播出日程",
+      "watchlist": "稍后观看",
+      "favorites": "收藏",
+      "watched": "已看",
+      "dropped": "已放弃",
+      "ratings": "我的评分"
+    },
+    "personal": {
+      "logWatch": "记录观看",
+      "watchDate": "观看日期",
+      "titleNote": "作品备注",
+      "seriesWithoutEpisodes": "剧集（不指定具体集）",
+      "startRewatch": "开始重看",
+      "startingEpisode": "起始集",
+      "pauseRewatch": "暂停重看",
+      "resumeRewatch": "继续重看",
+      "endRewatch": "结束重看",
+      "hideContinue": "从“继续观看”中隐藏",
+      "restoreContinue": "恢复到“继续观看”",
+      "pauseContinue": "暂停续看",
+      "paused": "已暂停",
+      "hidden": "已隐藏",
+      "legacyMarks": "较早的已看标记",
+      "distinctMovies": "{n} 部不同电影",
+      "distinctEpisodes": "{n} 集不同剧集",
+      "deleteEntry": "删除此记录？",
+      "empty": {
+        "title": "你的日记是空的",
+        "text": "新观看会显示在这里。你可以记录过去的观看或导入历史记录。"
+      },
+      "distinctTitles": "{n} 部不同作品",
+      "dateParts": {
+        "day": "日",
+        "month": "月",
+        "year": "年"
+      },
+      "metadataMissing": "缺少元数据：{n}",
+      "interestsSource": "基于评分和收藏",
+      "feedback": {
+        "logged": "已记录观看",
+        "paused": "已暂停续看",
+        "hidden": "已从“继续观看”隐藏",
+        "cyclePaused": "重看已暂停"
+      }
+    },
+    "preview": {
+      "sections": {
+        "overview": "概览",
+        "diary": "日记",
+        "recommendations": "看点什么"
+      },
+      "views": "{n} 次观看",
+      "metrics": {
+        "movies": "次电影观看",
+        "episodes": "次剧集观看",
+        "rewatches": "次重看",
+        "days": "天"
+      },
+      "calendar": {
+        "openDayHint": "按日期打开当天",
+        "more": "另外 {n} 条",
+        "emptyDay": "无观看记录",
+        "weekdays": "一,二,三,四,五,六,日",
+        "today": "今天",
+        "dayLabel": "{day}，{count} 次观看 {today}"
+      },
+      "recent": "最近观看",
+      "allDiary": "完整日记",
+      "interests": "本月兴趣",
+      "interest": {
+        "scienceFiction": "科幻",
+        "drama": "剧情",
+        "adventure": "冒险",
+        "unitedKingdom": "英国",
+        "unitedStates": "美国"
+      },
+      "diary": {
+        "jumpMonth": "跳转到月份",
+        "filters": {
+          "all": "全部",
+          "movies": "电影",
+          "episodes": "剧集",
+          "rewatches": "重看",
+          "undated": "无日期"
+        },
+        "undated": "无日期",
+        "rewatch": "重看",
+        "note": "备注",
+        "imported": "已导入",
+        "actions": {
+          "simkl": "在 Simkl 中查看",
+          "open": "打开作品",
+          "rewatch": "再次观看",
+          "date": "更改日期",
+          "note": "备注",
+          "delete": "删除记录"
+        },
+        "demoAction": {
+          "rewatch": "完整功能中会开始新的观看",
+          "date": "完整功能中会打开日期选择器",
+          "note": "完整功能中会打开备注",
+          "delete": "完整功能中会打开删除确认"
+        }
+      },
+      "recommendations": {
+        "random": "随机",
+        "type": {
+          "all": "任意类型",
+          "movie": "电影",
+          "series": "剧集"
+        },
+        "duration": {
+          "90": "最多 1.5 小时",
+          "120": "最多 2 小时",
+          "150": "最多 2.5 小时",
+          "any": "任意时长"
+        },
+        "source": {
+          "both": "稍后观看和新片",
+          "watchlist": "仅稍后观看",
+          "new": "仅新片",
+          "hidden": "已隐藏的推荐"
+        },
+        "genre": {
+          "any": "全部类型",
+          "action": "动作",
+          "adventure": "冒险",
+          "animation": "动画",
+          "comedy": "喜剧",
+          "crime": "犯罪",
+          "drama": "剧情",
+          "family": "家庭",
+          "fantasy": "奇幻",
+          "horror": "恐怖",
+          "mystery": "悬疑",
+          "romance": "爱情",
+          "scifi": "科幻",
+          "thriller": "惊悚"
+        },
+        "reason": {
+          "rated": "与你评分为 {rating} 的“{title}”相似",
+          "watchlist": "自 {date} 起在“稍后观看”中",
+          "genre": "你选择的类型“{genre}”中的热门作品",
+          "favorite": "与你收藏的“{title}”相似",
+          "watched": "因为你观看过“{title}”。"
+        },
+        "panels": {
+          "type": "类别",
+          "duration": "时长",
+          "genre": "类型",
+          "source": "来源"
+        },
+        "actions": {
+          "watchlist": "添加到稍后观看",
+          "hide": "不感兴趣",
+          "watched": "已观看"
+        },
+        "hidden": "已隐藏“{title}”",
+        "undo": "撤销",
+        "empty": {
+          "title": "没有符合筛选条件的内容",
+          "text": "移除类型筛选或增加时长上限",
+          "reset": "重置筛选"
+        }
+      }
+    },
+    "collections": "合集",
+    "sort": {
+      "added": "最新优先",
+      "rating": "按我的评分",
+      "rated": "最近评分"
+    },
+    "kind": {
+      "all": "全部类型",
+      "movie": "电影",
+      "series": "剧集"
+    },
+    "rating": {
+      "any": "全部评分",
+      "rated": "已评分",
+      "unrated": "未评分",
+      "r9to10": "9–10 分",
+      "r7to8": "7–8 分",
+      "r5to6": "5–6 分",
+      "r1to4": "1–4 分"
+    },
+    "panel": {
+      "sort": "排序",
+      "kind": "类型",
+      "rating": "我的评分"
+    },
+    "resetFilters": "重置筛选",
+    "empty": {
+      "continue": {
+        "title": "没有正在观看的内容",
+        "text": "开始观看的电影和剧集会显示在这里"
+      },
+      "watchlist": {
+        "title": "“稍后观看”是空的",
+        "text": "在海报上长按 OK 并选择“稍后观看”，或在作品页按“稍后观看”"
+      },
+      "favorites": {
+        "title": "还没有收藏",
+        "text": "在海报上长按 OK 并选择“收藏”"
+      },
+      "collection": {
+        "title": "此合集是空的",
+        "text": "在海报上长按 OK 并选择“添加到合集”"
+      },
+      "watched": {
+        "title": "还没有已看内容",
+        "text": "看完或标记过的作品以及评过分的电影会显示在这里"
+      },
+      "dropped": {
+        "title": "没有已放弃的内容",
+        "text": "“已放弃”会将作品从“继续观看”中隐藏。再次观看会清除该标记"
+      },
+      "ratings": {
+        "title": "还没有评分",
+        "text": "在作品页为电影或剧集评分。所有评分都会显示在这里，即使没有观看进度。"
+      }
+    },
+    "emptyFiltered": {
+      "title": "没有符合筛选条件的内容",
+      "text": "更改类型或评分，或重置筛选"
+    },
+    "schedule": {
+      "upcoming": "即将播出",
+      "recent": "最近",
+      "today": "今天",
+      "tomorrow": "明天",
+      "yesterday": "昨天",
+      "empty": {
+        "upcoming": {
+          "title": "没有即将播出的剧集",
+          "text": "你追更或观看的剧集的新剧集会显示在这里"
+        },
+        "recent": {
+          "title": "过去两周没有剧集",
+          "text": "你追更或观看的剧集最近播出的剧集会显示在这里"
+        }
+      }
+    }
+  },
+  "actions": {
+    "openTitle": "打开作品页",
+    "watchlist": "稍后观看",
+    "favorite": "收藏",
+    "rate": "评分",
+    "collections": "添加到合集",
+    "dropped": "已放弃",
+    "markWatched": "标记为已看",
+    "unmarkWatched": "标记为未看",
+    "more": "更多",
+    "noCollections": "还没有合集。请在 Torsher 控制面板的“合集”中创建",
+    "steps": {
+      "rating": "你的评分",
+      "collections": "添加到合集"
+    },
+    "errors": {
+      "load": "无法加载作品状态",
+      "save": "无法保存。请重试"
+    }
+  },
+  "rating": {
+    "own": "★ {n}",
+    "hint": "按遥控器数字键立即评分，0 表示 10 分",
+    "hintRated": "在当前评分上按 OK 可清除。遥控器数字键：0 表示 10 分",
+    "clear": "清除评分"
+  },
+  "status": {
+    "watching": "正在观看",
+    "waiting": "等待新一季",
+    "watched": "已看",
+    "dropped": "已放弃"
+  },
+  "continue": {
+    "remaining": "剩余 {time}",
+    "next": "下一集"
+  },
+  "resolve": {
+    "searching": "正在查找剧集",
+    "connecting": "正在连接种子",
+    "notFound": {
+      "title": "未找到剧集",
+      "text": "找到的种子都没有这一集。请在“源”中自行选择。"
+    },
+    "failed": {
+      "title": "种子未能打开",
+      "text": "节点未发送文件列表，或种子中没有这一集。请在“源”中选择其他种子。"
+    },
+    "notInLibrary": {
+      "title": "媒体库中无此内容",
+      "text": "你的媒体库中没有这一集的文件。"
+    },
+    "toSources": "前往源",
+    "followUnavailable": {
+      "title": "预先选定的资源已不可用",
+      "text": "该选择不再符合追更规则。请返回作品查看最新状态，或自行选择源。"
+    },
+    "retry": "重试",
+    "followOpenFailed": {
+      "title": "无法打开预先选定的资源",
+      "text": "服务器或播放引擎无法打开此选择。请重试、返回作品，或自行选择源。"
+    },
+    "followUnsupported": {
+      "title": "未找到预先选定的资源",
+      "text": "服务器找不到此选择，或不支持打开它。请重试、返回作品，或自行选择源。"
+    },
+    "unsuitable": {
+      "title": "没有合适的源",
+      "text": "已找到本集的种子，但其语言、画质、可用性或匹配可信度不满足自动选择条件。请在“源”中查看。"
+    },
+    "filesFailed": {
+      "title": "无法加载文件列表",
+      "text": "服务器未响应文件列表请求。请重试或选择其他源。"
+    },
+    "searchFailed": {
+      "title": "无法检查源",
+      "text": "搜索未响应。请重试或手动打开“源”。"
+    }
+  },
+  "crew": {
+    "jobs": {
+      "director": "导演",
+      "creator": "创作者",
+      "writer": "编剧",
+      "camera": "摄影",
+      "music": "作曲",
+      "producer": "制片人"
+    }
+  },
+  "person": {
+    "roles": {
+      "acting": "演员",
+      "directing": "导演",
+      "creator": "创作者",
+      "writing": "编剧",
+      "production": "制片人",
+      "camera": "摄影",
+      "music": "作曲",
+      "editing": "剪辑"
+    },
+    "age": "{n} 岁",
+    "lifespan": "{born} — {died}",
+    "biography": "传记",
+    "roleTitle": "{role} · {n}",
+    "watched": "已看",
+    "empty": "TMDB 中没有此人的电影或剧集"
+  },
+  "usenet": {
+    "title": "Usenet",
+    "newznab": "Newznab",
+    "sabnzbd": "SABnzbd",
+    "protocol": "协议",
+    "url": "SABnzbd URL",
+    "category": "SABnzbd 分类",
+    "remoteRoot": "SABnzbd 中的已完成下载文件夹",
+    "localRoot": "Torsher 中的同一文件夹",
+    "downloadOrigins": "允许的下载来源",
+    "confirmAddress": "确认网络地址",
+    "importNewznab": "导入 Newznab 索引器",
+    "follow": "在追更中使用 Usenet",
+    "downloads": "Usenet 下载",
+    "postProcessing": "后处理",
+    "importing": "正在导入媒体库",
+    "checkFailed": "无法验证连接",
+    "loadError": "无法加载 SABnzbd 设置",
+    "actionFailed": "无法更新 Usenet 任务",
+    "pathUnreadable": "文件夹不可读",
+    "reconcile": "核对任务",
+    "release": "允许再次尝试",
+    "releaseDescription": "仅在确认该任务不在 SABnzbd 队列和历史记录中后，才允许再次尝试"
+  },
+  "download": {
+    "movie": "下载电影",
+    "season": "下载第 {n} 季",
+    "state": {
+      "downloading": "正在下载 {n}%",
+      "downloaded": "已下载",
+      "library": "已在媒体库",
+      "stalled": "正在等待节点 · {n}%"
+    },
+    "started": "正在下载：{files} · {size}。完成后会进入媒体库",
+    "startedDone": "已下载完成 — 文件正在进入媒体库",
+    "files": "{n} 个文件",
+    "keep": "保留",
+    "keepHint": "完成已开始的内容并保存到媒体库",
+    "kept": "已保留",
+    "keptHint": "已开始的内容将完成并进入媒体库",
+    "keptToast": "已保留：已开始的内容将完成并进入媒体库",
+    "errors": {
+      "noSources": "没有合适的资源。打开“源”并自行选择。",
+      "notPlayable": "无法打开这些资源：没有可用节点或没有该季。请在“源”中选择其他资源。",
+      "gone": "该资源已不在搜索结果中。请重试。",
+      "engine": "种子引擎不可用。请在控制面板中检查服务器。",
+      "unauthorized": "请在此服务器上登录控制面板后重试。",
+      "timeout": "节点未发送文件列表。请稍后重试或在“源”中选择资源。",
+      "nothingToKeep": "没有可保留的内容：尚未观看过该作品。",
+      "unknown": "出了点问题，请重试。",
+      "storage": {
+        "no_space": "服务器磁盘空间不足：下载还需要 {needed} GB，当前剩余 {free} GB，并保留了 {reserve} GB。请释放空间或降低控制面板中的预留：设置 → 存储。",
+        "cache_limit": "缓存空间不足：还需要 {needed} GB，{limit} GB 中仅剩 {available} GB。请在控制面板中提高上限：设置 → 存储。"
+      },
+      "nothingToCancel": "没有可取消的内容：下载已完成。"
+    },
+    "other": "下载其他资源",
+    "cancel": "取消下载",
+    "cancelHint": "已下载的内容会留在缓存中，直到缓存占满",
+    "cancelled": "下载已取消。已下载的内容会留在缓存中",
+    "noPeers": "暂无节点",
+    "sourcesTitle": "要下载的资源",
+    "connectingLine": "正在连接资源…",
+    "waitingLine": "正在等待节点发送文件列表…",
+    "seasonInLibrary": "媒体库中：{n} / {total}",
+    "placing": "正在整理文件…",
+    "unmatched": "文件未识别",
+    "unmatchedHint": "没有剧集编号 — 请从“文件”中观看",
+    "episodes": "{n} 集",
+    "otherSeason": "第 {n} 季的其他资源"
+  },
+  "follow": {
+    "follow": "追更",
+    "following": "追更中",
+    "movieLine": "数字版上线后我们会自动下载",
+    "movieLineNotify": "数字版上线后我们会通知你",
+    "policy": {
+      "download": "下载",
+      "notify": "通知",
+      "anyVoice": "任意音频",
+      "only": "仅 {studio}"
+    },
+    "status": {
+      "paused": "追更已暂停",
+      "noSpace": "{code}：空间不足",
+      "noSpaceMany": "自 {code} 起有 {n} 集空间不足",
+      "ready": "{code} 已可观看",
+      "waiting": "{code}：正在等待{target}，截止 {until}",
+      "waitingBetter": "{code}：正在等待更好的版本，截止 {until}",
+      "downloading": "正在下载 {code}",
+      "downloadingMany": "自 {code} 起正在下载 {n} 集",
+      "missing": "{code}：暂无资源",
+      "missingMany": "自 {code} 起有 {n} 集暂无资源",
+      "searching": "{code} 已播出 — 正在寻找资源",
+      "searchingMany": "自 {code} 起有 {n} 集已播出 — 正在寻找资源",
+      "next": "下一集 {code} {date} — 我们会自动下载",
+      "nextNotify": "下一集 {code} {date} — 我们会通知你",
+      "movieNoSpace": "服务器空间不足",
+      "movieWaiting": "正在等待{target}，截止 {until}",
+      "movieWaitingBetter": "正在等待更好的版本，截止 {until}",
+      "movieDownloading": "正在下载",
+      "movieSearching": "正在寻找资源",
+      "movieMissing": "未找到资源",
+      "movieReady": "数字版已上线 — 可以观看",
+      "bestQuality": "本季最高画质为 {quality}",
+      "pinned": "本季已固定 {studio} 音频",
+      "waitingFound": "{code}：已找到{found}；正在等待{target}，截止 {until}",
+      "waitingFoundBetter": "{code}：已找到{found}；正在等待更好的版本，截止 {until}",
+      "movieWaitingFound": "已找到{found}；正在等待{target}，截止 {until}",
+      "movieWaitingFoundBetter": "已找到{found}；正在等待更好的版本，截止 {until}"
+    },
+    "until": {
+      "today": "{time}",
+      "tomorrow": "明天 {time}",
+      "date": "{date} {time}"
+    },
+    "voiceQuality": "{quality} 的 {voice}",
+    "subscribedPaused": "你已订阅。追更仍被所有者暂停。",
+    "panel": {
+      "sharedRules": "规则对所有已订阅用户共享。",
+      "mode": "新剧集",
+      "voice": "音频",
+      "wait": "等待更好的版本",
+      "quality": "画质",
+      "stop": "停止追更",
+      "stopHint": "已下载的剧集会留在媒体库",
+      "stopHintShared": "仅你取消订阅，其他用户仍会继续追更",
+      "readOnly": "规则由没有年龄限制的用户更改",
+      "modes": {
+        "download": "下载新剧集",
+        "notify": "仅通知"
+      },
+      "modeHints": {
+        "download": "剧集会自行进入媒体库",
+        "notify": "我们会通知你，并在你观看时串流播放"
+      },
+      "modesMovie": {
+        "download": "上线后自动下载",
+        "notify": "仅通知"
+      },
+      "modeHintsMovie": {
+        "download": "电影会自行进入媒体库",
+        "notify": "我们会通知你，并在你观看时串流播放"
+      },
+      "voiceAny": "任意",
+      "voiceOnly": "仅 {studio}",
+      "voicePreferHint": "在“等待更好的版本”结束前等待它，之后取可用的最佳版本",
+      "voiceOnlyHint": "不接受其他音频",
+      "voiceAnyHint": "在“等待更好的版本”结束前等待配音，之后取可用的最佳版本",
+      "voiceUnknownHint": "找到的第一个资源或你在“源”中的选择将固定音频",
+      "waitNone": "不等待",
+      "waitHours": "{n} 小时",
+      "waitDay": "1 天",
+      "waitDays": "{n} 天",
+      "waitHint": "第一个资源通常不是你的配音或画质。请等待这么久以匹配，然后取可用的最佳版本",
+      "qualityFallback": "否则 {steps}",
+      "qualities": {
+        "best": "1080p",
+        "uhd": "4K",
+        "compact": "720p"
+      },
+      "language": "音频语言",
+      "voiceServer": "服务器默认（{language}）",
+      "voiceServerHint": "服务器语言在控制面板中设置：设置 → 追更",
+      "voiceOriginalHint": "选择带原始音轨的资源",
+      "voiceOtherLanguage": "其他语言",
+      "voiceLanguageHint": "在“等待更好的版本”结束前等待所选语言的音频，之后取原声"
+    },
+    "errors": {
+      "follow": "无法开始追更。请重试",
+      "save": "无法保存。请重试",
+      "stop": "无法停止追更。请重试"
+    },
+    "stopped": "已停止追更。下载内容会留在媒体库",
+    "stoppedShared": "你已不再追更。其他用户仍会继续",
+    "episode": {
+      "in_library": "已在媒体库",
+      "downloading": "正在下载",
+      "waiting": "正在等待{target}",
+      "waitingBetter": "正在等待更好的版本",
+      "no_space": "空间不足",
+      "missing": "未找到",
+      "searching": "正在搜索",
+      "ready": "已就绪",
+      "waitingFound": "已找到{found}；正在等待{target}，截止 {until}",
+      "waitingFoundBetter": "已找到{found}；正在等待更好的版本，截止 {until}",
+      "waitingUntil": "正在等待{target}，截止 {until}",
+      "waitingBetterUntil": "正在等待更好的版本，截止 {until}"
+    },
+    "badge": "追更中",
+    "badgeNew": "追更中 · {n} 集新剧集",
+    "newEpisode": "新剧集",
+    "studio": {
+      "title": "配音工作室",
+      "auto": "自动",
+      "prefer": "优先选择工作室",
+      "only": "仅限一个工作室",
+      "any": "任意工作室",
+      "legacy": "之前的规则",
+      "preferValue": "优先 {studio}",
+      "onlyValue": "仅 {studio}",
+      "autoHint": "使用本季的工作室，然后上一季，再使用服务器偏好。",
+      "preferHint": "在等待窗口结束前等待所选工作室，之后允许其他合适的资源。",
+      "onlyHint": "仅接受包含所选工作室的资源。",
+      "anyHint": "不等待工作室或译制类型。语言和画质规则仍然适用。",
+      "trackHint": "选择的是资源，而非播放器中的音轨。你选择的音轨会保留。",
+      "oldServer": "请更新服务器以选择工作室策略。之前的规则仍有效。",
+      "inactive": "已保存的工作室策略在非俄语音频下无效。",
+      "find": "刷新本季结果",
+      "refresh": "刷新本季结果",
+      "searching": "正在刷新结果…",
+      "saving": "正在保存…",
+      "found": "已列在缓存的资源标题中",
+      "saved": "已保存选择",
+      "context": "第 {season} 季的工作室",
+      "error": "无法加载工作室。你的选择未更改；请重试。",
+      "partial": "部分索引器未响应",
+      "cacheMiss": "无缓存结果",
+      "updated": "结果上次更新：{date}",
+      "stale": "缓存结果已过期",
+      "noIndexers": "未配置索引器",
+      "empty": "缓存结果中未识别到工作室",
+      "choose": "选择工作室",
+      "required": "请选择工作室",
+      "sources": {
+        "season_pin": "当前结果：{studio}（第 {season} 季）",
+        "inherited_pin": "当前结果：{studio}（继承自第 {season} 季）",
+        "profile": "当前结果使用服务器偏好",
+        "none": "未解析到工作室"
+      },
+      "contextMovie": "此电影的工作室",
+      "unknown": "此工作室不在词典中。请选择已知的工作室。",
+      "searchPlaceholder": "搜索工作室名称或别名",
+      "noMatches": "词典中没有匹配的工作室",
+      "seasonGroup": "已保存和已找到的工作室",
+      "otherGroup": "其他工作室",
+      "matches": "词典匹配",
+      "suggestions": "你是不是想找",
+      "notFound": "缓存结果中未找到",
+      "inherited": "已解析的工作室",
+      "draft": "当前选择：{studio}",
+      "legacyValue": "之前的规则：{studio}",
+      "foundSeason": "在 {count} 个缓存资源标题中列出 · 第 {season} 季",
+      "foundMovie": "在 {count} 个缓存资源标题中列出",
+      "onlyWaiting": "缓存结果中未找到 {studio} 工作室。“仅 {studio}”会等待它。",
+      "onlyUncertain": "无法检查工作室是否存在。“仅 {studio}”会等待它。",
+      "onlyNoCache": "无缓存结果。“仅 {studio}”会等待它。"
+    }
+  },
+  "release": {
+    "unsure": "看起来是“{title}”",
+    "unmatched": "无法识别作品",
+    "episodes": "{n} 集",
+    "files": "{n} 个文件",
+    "confirm": "就是“{title}”",
+    "search": "查找作品",
+    "ignore": "不是电影或剧集",
+    "ignoreHint": "文件会保留在下载中，不会进入媒体库",
+    "saved": "作品已保存",
+    "savedHint": "文件将进入媒体库",
+    "ignored": "已从此行移除",
+    "restricted": "此用户无法更改媒体库",
+    "failed": "无法保存作品",
+    "pickTitle": "为“{name}”选择作品"
+  },
+  "homeVideo": {
+    "dates": "按日期",
+    "albums": "相册",
+    "noAlbum": "无相册",
+    "noDate": "无日期",
+    "count": "{n} 个视频",
+    "empty": "这里还没有内容",
+    "all": "全部家庭视频"
+  },
+  "notifications": {
+    "problem": {
+      "error": "Torsher：问题",
+      "warning": "Torsher：警告",
+      "resolved": "Torsher：已解决"
+    },
+    "events": {
+      "update_available": {
+        "title": "Torsher {version} 已发布",
+        "text": "请在控制面板中查看更新内容及更新方法。"
+      },
+      "server_updated": {
+        "title": "已更新到 {version}",
+        "text": "Torsher 已从版本 {from} 更新。"
+      },
+      "download_completed": {
+        "title": "下载完成",
+        "text": "“{name}”已下载完成。"
+      },
+      "device_paired": {
+        "title": "设备已连接",
+        "text": "“{name}”已通过代码连接。"
+      },
+      "channel_failing": {
+        "title": "通知发送失败",
+        "text": "渠道“{name}”无法发送消息。"
+      },
+      "test": {
+        "title": "Torsher 测试通知",
+        "text": "此渠道工作正常：Torsher 通知将发送到这里。"
+      },
+      "maintenance_completed": {
+        "title": "媒体库维护完成",
+        "text": "已删除的文件组：{count}。"
+      }
+    },
+    "overflow": {
+      "title": "Torsher：通知过多",
+      "text": "控制面板中还有 {n} 条通知"
+    },
+    "follow": {
+      "quoted": "“{title}”",
+      "unknownTitle": "一部追更作品",
+      "and": " 和 ",
+      "downloaded": {
+        "title": "剧集已进入媒体库",
+        "titleMovie": "电影已进入媒体库"
+      },
+      "ready": {
+        "title": "剧集已可观看",
+        "titleMovie": "电影已可观看"
+      },
+      "upgraded": {
+        "title": "已替换为更好的版本"
+      },
+      "waiting": {
+        "titleVoice": "正在等待你的配音",
+        "titleQuality": "正在等待更高画质",
+        "text": "{subject} 已有{found}；正在等待{target}，截止 {until}",
+        "textMovie": "电影 {subject} 已有{found}；正在等待{target}，截止 {until}",
+        "textPlain": "{subject}：正在等待{target}，截止 {until}"
+      },
+      "otherVoice": {
+        "title": "已采用其他配音",
+        "text": "{subject} — {taken}。如果{own}发布，我们会替换",
+        "textPlain": "{subject}：如果{own}发布，我们会替换"
+      },
+      "topicUpdated": {
+        "title": "资源已更新",
+        "text": "{title}，第 {season} 季：第 1–{to} 集，共 {total} 集",
+        "textTo": "{title}，第 {season} 季：第 1–{to} 集",
+        "textSeason": "{title}，第 {season} 季"
+      },
+      "missing": {
+        "title": "暂无资源",
+        "text": "{subject}已播出一段时间，但仍没有资源",
+        "textDays": "{subject}已于 {n} 天前播出，但仍没有资源"
+      }
+    },
+    "openPanel": "打开控制面板"
+  },
+  "demo": {
+    "label": "演示",
+    "note": "数据为虚构，刷新后更改会重置",
+    "panel": "打开面板演示",
+    "install": "安装 Torsher",
+    "credits": "Sintel、Big Buck Bunny 和 Tears of Steel © Blender Foundation，CC BY 3.0",
+    "videoCredit": "视频：{film} © Blender Foundation，CC BY 3.0",
+    "unavailable": "演示中不可用",
+    "narrowTitle": "展示端是为电视设计的",
+    "narrowText": "布局针对电视或桌面屏幕。在手机上所有内容都会很小，但仍可使用。",
+    "openAnyway": "仍然打开",
+    "backToSite": "返回 torsher.app"
+  },
+  "libraryVersions": {
+    "title": "选择版本",
+    "version": "版本 {number}"
+  },
+  "speedtest": {
+    "combinedHint": "此设备与服务器的互联网连接",
+    "combinedNote": "检测服务器 → 此设备以及服务器 ↔ Cloudflare。Cloudflare 和你配置的代理会看到服务器连接；不会发送任何 Torsher Cookie 或标识符。",
+    "combinedBudget": "预热后每个方向 10 秒。会临时占用网络，可能传输大量数据。",
+    "title": "连接速度检测",
+    "localTitle": "连接到此设备",
+    "localDirection": "服务器 → 此设备",
+    "localNote": "测量从你的 Torsher 服务器通过当前地址和代理向此设备传输数据的速度。其他观看和下载会影响结果。",
+    "browserNote": "此结果适用于此浏览器。要检测电视，请在电视上开始检测。",
+    "internetTitle": "服务器互联网",
+    "internetDirection": "服务器 ↔ Cloudflare",
+    "internetNote": "Cloudflare 和你配置的代理会看到服务器连接；不会发送任何 Torsher Cookie 或标识符。此检测针对单一提供商的线路，且受当前网络负载影响。",
+    "localBudget": "预热后 10 秒。快速连接可能传输大量测试数据。",
+    "internetBudget": "预热后每个方向 10 秒。会临时占用服务器网络。",
+    "start": "开始检测",
+    "stop": "停止",
+    "mbps": "Mbps",
+    "ms": "毫秒",
+    "seconds": "秒",
+    "latency": "HTTP 延迟",
+    "duration": "阶段时长",
+    "payload": "传输的测试数据",
+    "startedAt": "开始时间",
+    "download": "下载",
+    "upload": "上传",
+    "chart": "速度随时间估算",
+    "route": "Cloudflare 线路",
+    "dns": "DNS",
+    "shortened": "检测已达到数据上限。结果基于已完成的 HTTP 测量。",
+    "states": {
+      "idle": "可以开始检测",
+      "preparing": "正在准备",
+      "latency": "正在检测 HTTP 延迟",
+      "download": "正在测量传输速度",
+      "running": "正在测量",
+      "complete": "检测完成",
+      "insufficient": "完成的 HTTP 测量不足",
+      "cancelled": "检测已停止",
+      "error": "检测失败"
+    },
+    "errors": {
+      "busy": "另一项检测正在进行。请在其完成后重试。",
+      "rate_limited": "启动过于频繁。请等待一分钟后重试。",
+      "unsupported": "此设备不支持流式测量。",
+      "unavailable": "此服务器版本不支持此检测。",
+      "unauthorized": "你的会话已结束。请重新登录后再试。",
+      "invalid_response": "响应被更改、编码或缓冲不当。请检查反向代理。",
+      "network": "连接中断或超时。请检查地址和代理后重试。",
+      "limit_reached": "在十秒前达到安全上限。检测不完整。"
+    },
+    "phases": {
+      "latency": "HTTP 延迟",
+      "download": "下载",
+      "upload": "上传",
+      "finished": "已完成"
+    },
+    "routes": {
+      "direct": "直连",
+      "http_proxy": "HTTP 代理",
+      "socks5_proxy": "SOCKS5 代理",
+      "env_proxy": "环境代理"
+    },
+    "dnsTypes": {
+      "system": "系统",
+      "doh": "DNS over HTTPS",
+      "proxy": "由代理解析"
+    },
+    "reasons": {
+      "cancelled": "检测已停止。显示最后的测量结果。",
+      "deadline": "检测已达到时间上限。",
+      "lease_expired": "页面停止响应，检测已停止。",
+      "route_changed": "网络线路已更改。请开始新的检测。",
+      "revoked": "设备访问权限已撤销。",
+      "shutdown": "服务器正在关闭。",
+      "provider_http_error": "Cloudflare 拒绝了请求。请检查其可用性和你的线路。",
+      "provider_protocol_error": "Cloudflare 返回了意外响应。此阶段没有速度结果。",
+      "provider_unavailable": "Cloudflare 或配置的网络线路不可用。",
+      "traffic_limit": "在十秒前达到安全数据上限。此阶段不完整。",
+      "request_limit": "在十秒前达到安全请求上限。此阶段不完整。"
+    },
+    "methodNote": "速度取已完成 HTTP 测量值的第 90 百分位数（P90），且要求至少有 3 个有效样本。",
+    "noSamples": "开始检测以查看图表",
+    "graphPending": "正在测量…",
+    "provider": "提供商",
+    "httpStatus": "HTTP {status}",
+    "providerLimited": "外部服务暂时限制了请求。请稍后重试。",
+    "retryAfter": "请在 {time} 后重试"
+  }
+}

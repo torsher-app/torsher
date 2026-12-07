@@ -32,7 +32,7 @@ export const arrPreviewBody = z
       .max(512)
       .regex(/^[\x21-\x7E]+$/),
     profileId: z.string().min(1).max(100),
-    language: z.enum(['ru-RU', 'en-US']),
+    language: z.enum(['ru-RU', 'en-US', 'zh-CN']),
   })
   .meta({ id: 'arrPreview' })
 

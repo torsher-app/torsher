@@ -97,7 +97,7 @@ export const profileColors = [
   'amber',
   'slate',
 ] as const
-export const profileLanguages = ['ru_RU', 'en_US'] as const
+export const profileLanguages = ['ru_RU', 'en_US', 'zh_CN'] as const
 // Сервисы, чьи оценки видны на постерах витрины; своя оценка видна всегда
 export const posterRatingSources = ['tmdb', 'imdb'] as const
 
