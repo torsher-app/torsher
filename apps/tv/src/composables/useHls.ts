@@ -1,6 +1,6 @@
 import type { DiagnosticMediaSnapshot } from '@torsher/api-client'
 import type Hls from 'hls.js'
-import { onScopeDispose } from 'vue'
+import { onScopeDispose, shallowRef } from 'vue'
 import { mediaErrorAction } from '../lib/player.ts'
 
 const HLS_NATIVE = 'application/vnd.apple.mpegurl'
@@ -23,16 +23,38 @@ export function useHls(onFatal: (kind: HlsFailure, detail?: string) => void) {
   let hls: Hls | undefined
   let generation = 0
   let timeOffset = 0
-  let clockReady = false
+  const clockReady = shallowRef(false)
+  let nativeTimeOffset: (() => number | undefined) | undefined
   let diagnosticState: DiagnosticMediaSnapshot['hls'] = 'idle'
 
   function detach() {
     generation++
     timeOffset = 0
-    clockReady = false
+    clockReady.value = false
+    nativeTimeOffset = undefined
     hls?.destroy()
     hls = undefined
     diagnosticState = 'idle'
+  }
+
+  function attachNative(
+    timestampOffset: number | undefined,
+    readTsOffset: () => number | undefined,
+  ) {
+    detach()
+    if (timestampOffset === undefined || !Number.isFinite(timestampOffset))
+      return
+
+    nativeTimeOffset = () => {
+      const tsOffset = readTsOffset()
+      return tsOffset === undefined || !Number.isFinite(tsOffset)
+        ? undefined
+        : timestampOffset + tsOffset
+    }
+  }
+
+  function currentOffset() {
+    return nativeTimeOffset?.() ?? timeOffset
   }
 
   async function attach(
@@ -102,7 +124,7 @@ export function useHls(onFatal: (kind: HlsFailure, detail?: string) => void) {
       // Translate both seek targets and progress using the same source clock.
       if (Number.isFinite(data.initPTS) && data.timescale > 0) {
         timeOffset = timestampOffset - data.initPTS / data.timescale
-        clockReady = true
+        clockReady.value = true
       }
     })
 
@@ -168,11 +190,17 @@ export function useHls(onFatal: (kind: HlsFailure, detail?: string) => void) {
 
   return {
     attach,
+    attachNative,
     detach,
     diagnosticState: () => diagnosticState,
-    clockReady: () => clockReady,
+    clockReady: () => clockReady.value || nativeTimeOffset?.() !== undefined,
     usesHlsJs: () => !!hls,
-    sourceTime: (time: number) => Math.max(0, time - timeOffset),
-    mediaTime: (time: number) => Math.max(0, time + timeOffset),
+    sourceTime: (time: number) => Math.max(0, time - currentOffset()),
+    mediaTime: (time: number) => Math.max(0, time + currentOffset()),
+    nativeSeekLimit: (duration: number) => {
+      const offset = nativeTimeOffset?.()
+      if (offset !== undefined && offset > 0 && Number.isFinite(duration))
+        return Math.max(0, duration - offset)
+    },
   }
 }

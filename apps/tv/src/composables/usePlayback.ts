@@ -40,7 +40,11 @@ import {
   noteTitleProgress,
 } from '../titleActions.ts'
 import { i18n } from '../i18n.ts'
-import { browserMediaSupport, deviceProfileOf } from '../lib/deviceProfile.ts'
+import {
+  browserMediaSupport,
+  deviceProfileOf,
+  webosRoomProfile,
+} from '../lib/deviceProfile.ts'
 import { startErrorAction } from '../lib/player.ts'
 import { nativeDeviceProfile } from '../platform/android.ts'
 import { isWebos } from '../platform/webos.ts'
@@ -83,7 +87,10 @@ let profile: CreatePlaybackInput['device'] | undefined
  * Профиль плеера один на запуск витрины: возможности не меняются. В оболочке
  * Android TV играет её нативный плеер, и профиль собирает она.
  */
-function deviceProfile() {
+function deviceProfile(room?: CreatePlaybackInput['room']) {
+  if (room && isWebos())
+    return webosRoomProfile(browserMediaSupport(true))
+
   profile
     ??= (nativeDeviceProfile() as CreatePlaybackInput['device'] | undefined)
       ?? deviceProfileOf(browserMediaSupport(isWebos()))
@@ -552,7 +559,7 @@ export function usePlayback(
           ...(!guestSession.value && !room && { addonSubtitles: true }),
           room,
           title,
-          device: deviceProfile(),
+          device: deviceProfile(room),
           language: i18n.global.locale.value as CreatePlaybackInput['language'],
           voiceStudio,
           viewing: pendingViewing,

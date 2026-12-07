@@ -96,6 +96,18 @@ export function deviceProfileOf(support: MediaSupport): DeviceProfileInput {
   return profile
 }
 
+/** Use the MSE playback path for rooms in the webOS shell. */
+export function webosRoomProfile(support: MediaSupport): DeviceProfileInput {
+  return {
+    containers: [],
+    video: ['h264'],
+    audio: ['aac'],
+    audioTracks: false,
+    embeddedSubtitles: false,
+    hls: support.mse(HLS_MSE),
+  }
+}
+
 /** Возможности этого браузера */
 export function browserMediaSupport(webos: boolean): MediaSupport {
   const video = document.createElement('video')

@@ -26,7 +26,7 @@ The menu on the left is always there, folded to icons. Press left from the conte
 - **<Ui k="nav.mine" />**: your lists and ratings. See [Mine](/docs/watch/mine).
 - **<Ui k="nav.library" />**: files on the server. See [Library and home videos](/docs/watch/library).
 
-Near the bottom are your avatar and name (OK switches the profile, see [Profiles and PIN](/docs/watch/profiles)), <Ui k="watchTogether.join" /> in the browser showcase, <Ui k="nav.settings" /> and <Ui k="common.about" />. For invited guest accounts, the bottom of the menu shows <Ui k="guest.myRequests" /> and <Ui k="panel.people.devices.group" /> instead of profile switching and device settings.
+Near the bottom are your avatar and name (OK switches the profile, see [Profiles and PIN](/docs/watch/profiles)), <Ui k="watchTogether.join" /> on supported players, <Ui k="nav.settings" /> and <Ui k="common.about" />. For invited guest accounts, the bottom of the menu shows <Ui k="guest.myRequests" /> and <Ui k="panel.people.devices.group" /> instead of profile switching and device settings.
 
 <Ui k="nav.settings" /> holds settings of this device, the same for every profile. Today it's <Ui k="settings.screensaver" />: movie stills and a clock when the TV is idle, so OLED screens don't burn in. Pick <Ui k="settings.screensaverOff" /> or 2 to 30 minutes, 5 by default. Any key wakes the TV without doing anything else.
 
@@ -35,13 +35,15 @@ Near the bottom are your avatar and name (OK switches the profile, see [Profiles
 A room has one host and up to three other viewers. Everyone uses a different profile on the same Torsher server. If a viewer needs an account, ask the owner for a [guest invitation](/docs/panel/profiles-devices#guests-and-requests) first.
 
 1. Open a movie or a single episode from the library. In the player, choose <Ui k="watchTogether.create" />.
-2. Share the six-digit <Ui k="watchTogether.code" /> or use <Ui k="watchTogether.copy" />. The invitation expires after 10 minutes. If the other viewer can't reach the address you used, enter an address of the same showcase they can reach in <Ui k="watchTogether.address" />. Use the full `https://` or `http://` address.
+2. Share the six-digit <Ui k="watchTogether.code" /> (or, in the browser showcase, use <Ui k="watchTogether.copy" />). The invitation expires after 10 minutes. In the browser showcase, if the other viewer can't reach the address you used, enter an address of the same showcase they can reach in <Ui k="watchTogether.address" /> using the full `https://` or `http://` address.
 3. The other viewer opens the link or chooses <Ui k="watchTogether.join" /> in the side menu and enters the code. In <Ui k="watchTogether.watch" />, the host selects <Ui k="watchTogether.admit" /> or <Ui k="watchTogether.decline" />, and can also use <Ui k="watchTogether.renew" /> for a new code or <Ui k="watchTogether.remove" /> for a participant. Participants can leave at any time with <Ui k="watchTogether.leave" />. Each viewer needs access to the same library file.
 4. The host starts, pauses and seeks. Everyone selects their own audio and subtitles. Torsher saves each profile's playback progress separately.
 
 The room can wait up to 15 seconds for a buffering participant. A temporarily disconnected host can reconnect within 30 seconds and start playback again. <Ui k="watchTogether.end" />, a server restart or a replacement of the library file ends the room. Open the title again to continue alone.
 
-Watch Together runs in the browser showcase with direct play or hls.js; the LG webOS and Android TV apps are not supported yet. A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
+Watch Together supports direct play and hls.js in the browser showcase. On Android TV, update both the server and the [Android TV app](/docs/tv/android-tv) to use direct play or Media3 HLS. Experimental LG webOS support requires hls.js with Media Source Extensions. A room on LG webOS uses H.264 video and AAC audio, so the server may need to transcode some files.
+
+A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
 
 ## Home
 
