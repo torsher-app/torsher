@@ -295,9 +295,9 @@ const peersText = computed(() => {
             v-focusable
             icon="watchTogether"
             :label="roomLabel"
-            :disabled="roomBusy"
+            :aria-disabled="roomBusy || undefined"
             class="osd__button"
-            @click="emit('room')"
+            @click="!roomBusy && emit('room')"
           >
             <span
               v-if="roomBadge && roomBadge > 0"

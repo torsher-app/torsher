@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
         <ActionButton
           v-focusable
           :label="t('panel.common.cancel')"
-          @click="router.replace('/connect')"
+          @click="router.replace({ path: '/connect', query: route.query })"
         />
       </ButtonRow>
     </FocusSection>

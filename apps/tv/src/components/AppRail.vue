@@ -67,7 +67,7 @@ const bottom = computed<RailItem[]>(() => {
     ? [
         {
           id: 'guestRequests',
-          icon: 'mine',
+          icon: 'requests',
           label: t('guest.myRequests'),
           path: '/guest/requests',
         },

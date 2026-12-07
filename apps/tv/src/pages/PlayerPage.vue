@@ -3325,9 +3325,13 @@ onBeforeUnmount(() => {
               || room.snapshot.value.phase === 'preparing'))
       "
       class="player__room-status"
+      :class="{
+        'player__room-status--below-osd':
+          phase === 'playing' && osd.visible.value && !panel,
+      }"
       role="status"
     >
-      {{
+      <span>{{
         t(
           roomError
             ? "watchTogether.unavailable"
@@ -3335,7 +3339,7 @@ onBeforeUnmount(() => {
               ? "watchTogether.reconnect"
               : "watchTogether.preparing",
         )
-      }}
+      }}</span>
       <FocusSection v-if="room?.needsGesture.value" name="player-room-status">
         <ActionButton
           v-focusable
@@ -3626,11 +3630,23 @@ onBeforeUnmount(() => {
   z-index: 6;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
   transform: translateX(-50%);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-m);
   background: var(--color-glass);
+  transition: top var(--motion-base) var(--motion-easing);
+}
+
+.player__room-status--below-osd {
+  top: calc(var(--safe-y) + var(--u) * 144);
+}
+
+.player__room-status > * + * {
+  margin-left: var(--space-3);
+}
+
+.player__room-status :deep(.action) {
+  margin-right: 0;
 }
 
 .player__video {

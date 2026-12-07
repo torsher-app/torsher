@@ -14,6 +14,7 @@ import { api } from '../api.ts'
 import { useSourceLabels } from '../composables/useSourceLabels.ts'
 import { useFocus } from '../focus/index.ts'
 import { captureTitleViewer, isTitleViewer } from '../titleActions.ts'
+import AppLoader from './AppLoader.vue'
 import OptionsPanel from './OptionsPanel.vue'
 
 const props = defineProps<{
@@ -274,5 +275,19 @@ onBeforeUnmount(() => {
     :aria-busy="loading || !!submitting"
     @select="submit"
     @close="emit('close')"
-  />
+  >
+    <template v-if="loading && !job && !items.length" #top>
+      <div class="usenet-panel__loading">
+        <AppLoader :label="t('watch.searching')" />
+      </div>
+    </template>
+  </OptionsPanel>
 </template>
+
+<style scoped>
+.usenet-panel__loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-5) 0;
+}
+</style>

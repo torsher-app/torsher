@@ -788,8 +788,11 @@ const sharedShown = computed(
     && sharedProfiles.value.length > 0,
 )
 const sectionsRight = computed(() => {
-  if (sharedShown.value)
-    return 'mine-shared-watchlist'
+  if (sharedShown.value) {
+    return sharedWatchlist.value?.pinActive
+      ? 'pin-keys'
+      : 'mine-shared-watchlist'
+  }
 
   if (previewShown.value)
     return 'mine-preview'

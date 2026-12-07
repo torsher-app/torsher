@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { Playback } from '@torsher/api-client'
-import { computed, nextTick, onMounted, onScopeDispose, ref } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../api.ts'
-import { useFocus } from '../../focus/index.ts'
+import { NATIVE_WHEEL_ATTRIBUTE, useFocus } from '../../focus/index.ts'
+import AppLoader from '../AppLoader.vue'
 import FocusSection from '../FocusSection.vue'
 import PanelRow from './PanelRow.vue'
 import PlayerPanel from './PlayerPanel.vue'
@@ -31,7 +32,16 @@ const choosingLanguage = ref(false)
 const loading = ref(false)
 const result = ref<Results>()
 const failed = ref(false)
+const applyingId = ref<string>()
 let pending: AbortController | undefined
+
+watch(
+  () => props.applying,
+  (busy) => {
+    if (!busy)
+      applyingId.value = undefined
+  },
+)
 
 function languageLabel(code: string) {
   return t(`subtitleLanguages.${code}`)
@@ -117,11 +127,20 @@ async function backToResults() {
 }
 
 function choose(code: Language) {
+  if (props.applying)
+    return
   if (code !== language.value) {
     language.value = code
     void loadResults()
   }
   void backToResults()
+}
+
+function apply(id: string) {
+  if (props.applying)
+    return
+  applyingId.value = id
+  emit('apply', id)
 }
 
 function back() {
@@ -152,52 +171,70 @@ onScopeDispose(() => {
     :caption="search.providers.map(providerName).join(' · ')"
     @close="emit('close')"
   >
-    <FocusSection
-      :key="String(choosingLanguage)"
-      name="player-subtitle-search"
-      autofocus
-      manual-scroll
-    >
-      <template v-if="choosingLanguage">
-        <PanelRow
-          v-for="code in search.languages"
-          :key="code"
-          :label="languageLabel(code)"
-          :selected="code === language"
-          check
-          @select="choose(code)"
-        />
-      </template>
-      <template v-else>
-        <PanelRow
-          :label="t('player.subtitleSearch.language')"
-          :detail="languageLabel(language)"
-          :aria-disabled="applying || undefined"
-          @select="showLanguages"
-        />
-        <p v-if="message" class="subtitle-search__state" role="status">
-          {{ t(`player.subtitleSearch.${message}`) }}
-        </p>
-        <PanelRow
-          v-if="!loading && (failed || result?.issues.length)"
-          :label="t('player.retry')"
-          :aria-disabled="applying || undefined"
-          @select="!applying && loadResults()"
-        />
-        <PanelRow
-          v-for="item in result?.items ?? []"
-          :key="item.id"
-          :label="item.release || providerName(item.provider)"
-          :detail="resultDetail(item)"
-          :aria-disabled="applying || undefined"
-          @select="emit('apply', item.id)"
-        />
-      </template>
-    </FocusSection>
+    <div class="subtitle-search__list" :[NATIVE_WHEEL_ATTRIBUTE]="true">
+      <FocusSection
+        :key="String(choosingLanguage)"
+        name="player-subtitle-search"
+        autofocus
+        :aria-busy="applying || undefined"
+      >
+        <template v-if="choosingLanguage">
+          <PanelRow
+            v-for="code in search.languages"
+            :key="code"
+            :label="languageLabel(code)"
+            :selected="code === language"
+            :aria-disabled="applying || undefined"
+            check
+            @select="choose(code)"
+          />
+        </template>
+        <template v-else>
+          <PanelRow
+            :label="t('player.subtitleSearch.language')"
+            :detail="languageLabel(language)"
+            :aria-disabled="applying || undefined"
+            @select="showLanguages"
+          />
+          <p v-if="message" class="subtitle-search__state" role="status">
+            {{ t(`player.subtitleSearch.${message}`) }}
+          </p>
+          <PanelRow
+            v-if="!loading && (failed || result?.issues.length)"
+            :label="t('player.retry')"
+            :aria-disabled="applying || undefined"
+            @select="!applying && loadResults()"
+          />
+          <PanelRow
+            v-for="item in result?.items ?? []"
+            :key="item.id"
+            :label="item.release || providerName(item.provider)"
+            :detail="resultDetail(item)"
+            :aria-disabled="applying || undefined"
+            @select="apply(item.id)"
+          >
+            <template v-if="applying && applyingId === item.id" #trailing>
+              <AppLoader :size="28" />
+            </template>
+          </PanelRow>
+        </template>
+      </FocusSection>
+    </div>
   </PlayerPanel>
 </template>
 
 <style scoped>
+.subtitle-search__list {
+  height: 100%;
+  margin: 0 calc(var(--focus-ring-gap) * -1);
+  padding: calc(var(--u) * 6) var(--focus-ring-gap);
+  overflow-y: auto;
+}
+
+.subtitle-search__list::-webkit-scrollbar {
+  display: none;
+}
+
 .subtitle-search__state {
   margin: calc(var(--u) * 12) calc(var(--u) * 24);
   color: var(--color-text-muted);
