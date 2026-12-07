@@ -41,7 +41,7 @@ A room has one host and up to three other viewers. Everyone uses a different pro
 
 The room can wait up to 15 seconds for a buffering participant. A temporarily disconnected host can reconnect within 30 seconds and start playback again. <Ui k="watchTogether.end" />, a server restart or a replacement of the library file ends the room. Open the title again to continue alone.
 
-Watch Together supports direct play and hls.js in the browser showcase. On Android TV, update both the server and the [Android TV app](/docs/tv/android-tv) to use direct play or Media3 HLS. LG webOS support is experimental with direct play and hls.js. If your TV can play a stream only through built-in browser HLS, choose a source that supports another playback mode.
+Watch Together supports direct play and hls.js in the browser showcase. On Android TV, update both the server and the [Android TV app](/docs/tv/android-tv) to use direct play or Media3 HLS. Experimental LG webOS support requires hls.js with Media Source Extensions. A room on LG webOS uses H.264 video and AAC audio, so the server may need to transcode some files.
 
 A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
 
