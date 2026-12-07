@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { RoomEntry } from '../../lib/watchTogether.ts'
 import type { useWatchTogether } from '../../composables/useWatchTogether.ts'
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../api.ts'
+import { useFocus } from '../../focus/index.ts'
 import { inviteUrl, watchTogetherInvitation } from '../../lib/watchTogether.ts'
 import ActionButton from '../ActionButton.vue'
 import ButtonRow from '../ButtonRow.vue'
@@ -15,6 +16,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: [], leave: [] }>()
 const { t } = useI18n()
+const focus = useFocus()
+const controls = ref<HTMLElement>()
 const error = ref(false)
 const copying = ref(false)
 const address = ref(`${location.origin}${location.pathname}`)
@@ -24,7 +27,24 @@ const link = computed(
 )
 const linkInput = ref<HTMLInputElement>()
 const host = props.controller.host
+const members = computed(() =>
+  props.controller.snapshot.value.members.filter(
+    member => member.role === 'participant',
+  ),
+)
 let busy = false
+
+watch(
+  [props.controller.pending, members, invite, host, copying, link],
+  async () => {
+    const previous = focus.current()
+    if (!previous || !controls.value?.contains(previous))
+      return
+    await nextTick()
+    if (controls.value && !previous.isConnected && !focus.current())
+      focus.activate('watch-together-controls')
+  },
+)
 
 async function run(action: () => Promise<unknown>) {
   if (busy)
@@ -96,7 +116,11 @@ onMounted(() => void props.controller.presence())
 </script>
 
 <template>
-  <section class="room-controls" :aria-label="t('watchTogether.watch')">
+  <section
+    ref="controls"
+    class="room-controls"
+    :aria-label="t('watchTogether.watch')"
+  >
     <FocusSection name="watch-together-controls" autofocus>
       <h2>{{ t("watchTogether.watch") }}</h2>
       <template v-if="host">
@@ -156,12 +180,7 @@ onMounted(() => void props.controller.presence())
           </li>
         </ul>
         <ul>
-          <li
-            v-for="member in controller.snapshot.value.members.filter(
-              (member) => member.role === 'participant',
-            )"
-            :key="member.memberId"
-          >
+          <li v-for="member in members" :key="member.memberId">
             <ActionButton
               v-focusable
               :label="t('watchTogether.remove')"
@@ -210,12 +229,12 @@ onMounted(() => void props.controller.presence())
   position: absolute;
   top: var(--safe-y);
   right: var(--safe-x);
-  width: 36rem;
+  width: calc(var(--u) * 576);
   max-width: calc(100% - var(--safe-x) * 2);
   max-height: calc(100% - var(--safe-y) * 2);
   overflow: auto;
   z-index: 5;
-  padding: var(--space-4);
+  padding: calc(var(--space-4) + var(--focus-ring-gap));
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
@@ -234,5 +253,9 @@ onMounted(() => void props.controller.presence())
   width: 100%;
   color: inherit;
   background: var(--color-glass);
+}
+
+.room-controls input:focus {
+  outline: var(--focus-ring-width) solid var(--color-focus);
 }
 </style>

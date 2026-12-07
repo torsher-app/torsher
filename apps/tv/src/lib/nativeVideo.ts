@@ -4,6 +4,10 @@ export interface PlayerSnapshot {
   sourceId?: string
   playing?: boolean
   foreground?: boolean
+  seeking?: boolean
+  seekId?: number | null
+  tsOffset?: number | null
+  frameTime?: number | null
   time: number
   duration: number | null
   buffered: number
@@ -40,6 +44,11 @@ export interface NativeVideoState {
   paused: boolean
   /** Позиция, которую попросили, пока плеер её не подтвердил */
   pendingSeek?: number
+  pendingSeekId?: number
+}
+
+export function seekingOf(state: NativeVideoState) {
+  return state.pendingSeekId !== undefined || state.snapshot.seeking === true
 }
 
 /**
@@ -52,7 +61,10 @@ export function currentTimeOf(state: NativeVideoState, now: number) {
 
   const { snapshot } = state
   const moving
-    = !state.paused && !snapshot.ended && snapshot.readyState >= HAVE_ENOUGH_DATA
+    = (snapshot.playing ?? !state.paused)
+      && !state.paused
+      && !snapshot.ended
+      && snapshot.readyState >= HAVE_ENOUGH_DATA
   const time = moving
     ? snapshot.time + ((now - state.receivedAt) / 1000) * snapshot.rate
     : snapshot.time
@@ -77,7 +89,13 @@ export function applySnapshot(
     else if (name === 'pause' || name === 'emptied')
       state.paused = true
 
-    if (name === 'seeking' || name === 'emptied')
+    if (
+      name === 'emptied'
+      || (name === 'seeking' && snapshot.seeking === undefined)
+      || (name === 'seeked' && snapshot.seekId === state.pendingSeekId)
+    ) {
       state.pendingSeek = undefined
+      state.pendingSeekId = undefined
+    }
   }
 }

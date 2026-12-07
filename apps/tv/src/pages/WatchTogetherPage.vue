@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.ts'
 import ActionButton from '../components/ActionButton.vue'
 import ButtonRow from '../components/ButtonRow.vue'
 import FocusSection from '../components/FocusSection.vue'
+import { useFocus } from '../focus/index.ts'
 import {
   roomCommandId,
   watchTogetherEntry,
@@ -18,9 +19,22 @@ const router = useRouter()
 const invite
   = typeof route.query.invite === 'string' ? route.query.invite : undefined
 const clientId = roomCommandId()
+const focus = useFocus()
+const form = ref<HTMLFormElement>()
 const code = ref('')
-const error = ref(false)
+const error = ref(
+  router.options.history.state.watchTogetherUnavailable === true,
+)
 const pending = ref(false)
+
+watch(pending, async () => {
+  const previous = focus.current()
+  if (!previous || !form.value?.contains(previous))
+    return
+  await nextTick()
+  if (form.value && !previous.isConnected && !focus.current())
+    focus.activate('watch-together-join')
+})
 let inactive = false
 let delay: ReturnType<typeof setTimeout> | undefined
 
@@ -92,7 +106,7 @@ onBeforeUnmount(() => {
   <main class="join-room">
     <h1>{{ t("watchTogether.join") }}</h1>
     <FocusSection name="watch-together-join" autofocus>
-      <form class="join-room__form" @submit.prevent="join()">
+      <form ref="form" class="join-room__form" @submit.prevent="join()">
         <label v-if="!pending">
           {{ t("watchTogether.code") }}
           <input
@@ -132,7 +146,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .join-room {
-  max-width: 36rem;
+  max-width: calc(var(--u) * 576);
   margin: auto;
   padding: var(--safe-y) var(--safe-x);
 }

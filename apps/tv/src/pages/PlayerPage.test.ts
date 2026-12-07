@@ -6,6 +6,7 @@ import type { KeyAction } from '../focus/index.ts'
 import type { MediaObservation } from '../diagnostics/support.ts'
 import { createRenderer, nextTick, ref, ssrContextKey } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { INITIAL_SNAPSHOT } from '../lib/nativeVideo.ts'
 import { PAUSE_DIM_MS } from '../lib/player.ts'
 import PlayerPage from './PlayerPage.vue'
 import {
@@ -33,6 +34,8 @@ const mocks = vi.hoisted(() => ({
   pause: vi.fn(),
   focus: vi.fn(),
   attach: vi.fn(),
+  attachNative: vi.fn(),
+  createRoom: vi.fn(),
   detach: vi.fn(),
   fail: vi.fn(),
   save: vi.fn(),
@@ -44,6 +47,9 @@ const mocks = vi.hoisted(() => ({
   snapshot: vi.fn(),
   readMedia: undefined as (() => MediaObservation | undefined) | undefined,
   native: false,
+  watchTogetherBridge: false,
+  nativeSnapshot: vi.fn(),
+  setNativeSource: vi.fn(),
   restart: (_change: PlaybackRestart): Promise<void> => Promise.resolve(),
   media: undefined as unknown as HTMLVideoElement,
 }))
@@ -56,7 +62,12 @@ vi.mock('../api.ts', () => ({
       postPlaybackSubtitleApply: mocks.applySubtitle,
       getPlaybackSubtitles: mocks.readSubtitle,
     },
-    titles: { getTitleProgress: mocks.progress, getTitleUpNext: mocks.upNext },
+    titles: {
+      getTitleLibrary: async () => ({ files: [] }),
+      getTitleProgress: mocks.progress,
+      getTitleUpNext: mocks.upNext,
+    },
+    watchTogether: { postWatchTogetherCreate: mocks.createRoom },
   },
 }))
 vi.mock('../session.ts', () => ({
@@ -68,10 +79,18 @@ vi.mock('../platform/android.ts', () => ({
   get hasNativePlayer() {
     return mocks.native
   },
+  get isAndroidShell() {
+    return mocks.native
+  },
+  get hasWatchTogetherBridge() {
+    return mocks.watchTogetherBridge
+  },
 }))
 vi.mock('../platform/nativeVideo.ts', () => ({
   attachNativeVideo: () => () => {},
-  nativePlaybackSnapshot: () => undefined,
+  nativeClockOffset: () => undefined,
+  nativePlaybackSnapshot: mocks.nativeSnapshot,
+  setNativeVideoSource: mocks.setNativeSource,
 }))
 vi.mock('vue-router', () => ({
   useRouter: () => ({
@@ -121,10 +140,15 @@ vi.mock('../composables/usePlayerArt.ts', () => ({
     reload: vi.fn(),
   }),
 }))
+const sourceClock = ref(false)
 vi.mock('../composables/useHls.ts', () => ({
   useHls: () => ({
     attach: mocks.attach,
+    attachNative: mocks.attachNative,
     detach: mocks.detach,
+    clockReady: () => sourceClock.value,
+    nativeSeekLimit: () => undefined,
+    usesHlsJs: () => true,
     diagnosticState: () => ({}),
     sourceTime: (time: number) => Math.max(0, time - mocks.clockOffset),
     mediaTime: (time: number) => Math.max(0, time + mocks.clockOffset),
@@ -237,6 +261,8 @@ interface Controls {
   closePanel: () => void
   onKey: (action: KeyAction, event: KeyboardEvent) => boolean
   onPause: () => void
+  openRoom: () => Promise<void>
+  roomAction: string | undefined
   pauseFromControl: () => void
   onPlay: () => void
   onPlaying: () => void
@@ -340,6 +366,9 @@ beforeEach(() => {
   mocks.progress.mockResolvedValue({ seasonReleases: [] })
   mocks.upNext.mockResolvedValue({ next: null })
   mocks.native = false
+  mocks.watchTogetherBridge = false
+  mocks.nativeSnapshot.mockReturnValue(undefined)
+  sourceClock.value = false
   mocks.start.mockResolvedValue('ready')
   mocks.attach.mockResolvedValue(true)
   mocks.play.mockResolvedValue(undefined)
@@ -1669,14 +1698,12 @@ it('saves HLS progress in source time and bounds packet padding by source durati
 
 it('reports real motion, an explicit pause and the accepted end, without reporting the source overlay pause', async () => {
   observationGeneration = 'fixture-generation'
-  const fetchObservation = vi
-    .fn<typeof fetch>()
-    .mockImplementation(
-      async () =>
-        new Response(JSON.stringify({ sessionId: 'logical-playback' }), {
-          status: 200,
-        }),
-    )
+  const fetchObservation = vi.fn<typeof fetch>().mockImplementation(
+    async () =>
+      new Response(JSON.stringify({ sessionId: 'logical-playback' }), {
+        status: 200,
+      }),
+  )
   vi.stubGlobal('fetch', fetchObservation)
   mocks.pause.mockImplementation(() => {
     Object.assign(mocks.media, { paused: true })
@@ -1717,4 +1744,56 @@ it('reports real motion, an explicit pause and the accepted end, without reporti
   controls.onEnded()
   await vi.advanceTimersByTimeAsync(1)
   expect(states()).toEqual(['playing', 'paused', 'playing', 'completed'])
+})
+
+it.each(['direct', 'hls'])(
+  'blocks the old Android APK from creating a %s room even through the handler',
+  async (playbackMode) => {
+    mode = playbackMode
+    mocks.native = true
+    sourceClock.value = true
+    mocks.nativeSnapshot.mockReturnValue({
+      ...INITIAL_SNAPSHOT,
+      foreground: true,
+      time: 40,
+    })
+    vi.stubGlobal('EventSource', class {})
+    await mount(true, false, true, { titleId: 'tmdb:movie:1' })
+
+    expect(controls.roomAction).toBeUndefined()
+    await controls.openRoom()
+    expect(mocks.createRoom).not.toHaveBeenCalled()
+  },
+)
+
+it('reacts to the native HLS clock and checks it again when posting the confirmed source position', async () => {
+  mode = 'hls'
+  mocks.native = true
+  mocks.watchTogetherBridge = true
+  mocks.clockOffset = 2
+  mocks.nativeSnapshot.mockReturnValue({
+    ...INITIAL_SNAPSHOT,
+    foreground: true,
+    time: 40,
+  })
+  mocks.createRoom.mockResolvedValue({ binding: { memberId: 'host' } })
+  vi.stubGlobal('EventSource', class {})
+  await mount(true, false, true, { titleId: 'tmdb:movie:1' })
+
+  expect(controls.roomAction).toBeUndefined()
+  await controls.openRoom()
+  expect(mocks.createRoom).not.toHaveBeenCalled()
+  sourceClock.value = true
+  expect(controls.roomAction).toBe('watchTogether.create')
+  sourceClock.value = false
+  await controls.openRoom()
+  expect(mocks.createRoom).not.toHaveBeenCalled()
+
+  sourceClock.value = true
+  await controls.openRoom()
+  expect(mocks.createRoom).toHaveBeenCalledExactlyOnceWith({
+    sessionId: 'playback-fixture',
+    positionSec: 38,
+  })
+  expect(mocks.replace).toHaveBeenCalledWith('/play/library/room')
 })
