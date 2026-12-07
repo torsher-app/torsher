@@ -8,7 +8,8 @@ import type {
   LibraryNotifyView,
 } from '@torsher/api-client'
 import type { LibraryNotifyProvider } from '~/lib/libraryNotify'
-import { getErrorBody, getErrorStatus } from '@torsher/api-client'
+import { getErrorBody } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -27,8 +28,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import LoadingButton from '~/components/LoadingButton.vue'
 import SecretInput from '~/components/SecretInput.vue'
+import { dialogSheetClass } from '~/lib/dialog'
 import { libraryNotifyErrorKey, libraryNotifyName } from '~/lib/libraryNotify'
 import { httpUrlSchema } from '~/lib/sourceForms'
+import { cn } from '~/lib/utils'
 import { api } from '~/services/api'
 import LibraryNotifyBindings from './LibraryNotifyBindings.vue'
 
@@ -44,6 +47,10 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const id = useId()
 const copy = 'panel.settings.storage.mediaServers.'
+const contentClass = cn(
+  dialogSheetClass,
+  'grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl',
+)
 const signal = new AbortController()
 const {
   defineField,
@@ -124,9 +131,6 @@ function clearCredentialField() {
 }
 
 async function report(err: unknown) {
-  if (getErrorStatus(err) === 501)
-    return
-
   const body = await getErrorBody<LibraryNotifyError>(err)
   problem.value = libraryNotifyErrorKey(body?.kind)
   return body?.kind
@@ -185,7 +189,7 @@ async function check(confirmation?: LibraryNotifyAddress) {
     clearCredentialField()
   }
   catch (err) {
-    clearCredentialField()
+    checkedCredential = submittedToken
     await report(err)
   }
   finally {
@@ -220,10 +224,8 @@ const save = handleSubmit(async () => {
     emit('saved', saved)
   }
   catch (err) {
-    const kind = await report(err)
-    if (kind === 'mapping')
-      checkedCredential = submittedToken
-    else checked.value = undefined
+    checkedCredential = submittedToken
+    await report(err)
   }
 })
 
@@ -237,16 +239,23 @@ onBeforeUnmount(() => {
 <template>
   <Dialog :open="true" @update:open="!$event && !isSubmitting && emit('close')">
     <DialogContent
-      class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl"
-      :show-close-button="false"
+      :class="contentClass"
+      :show-close-button="!isSubmitting"
+      @escape-key-down="isSubmitting && $event.preventDefault()"
+      @interact-outside="isSubmitting && $event.preventDefault()"
     >
       <DialogHeader>
         <DialogTitle>{{ libraryNotifyName[provider] }}</DialogTitle>
         <DialogDescription>{{ t(`${copy}checkHelp`) }}</DialogDescription>
       </DialogHeader>
 
-      <form class="grid min-w-0 gap-4" @submit.prevent="save">
-        <Alert v-if="problem" variant="destructive" role="alert">
+      <form
+        :id="`${id}-form`"
+        class="-m-1 grid min-h-0 min-w-0 content-start gap-4 overflow-y-auto p-1"
+        @submit.prevent="save"
+      >
+        <Alert v-if="problem" variant="destructive">
+          <CircleAlertIcon />
           <AlertDescription>{{ t(problem) }}</AlertDescription>
         </Alert>
 
@@ -335,25 +344,25 @@ onBeforeUnmount(() => {
             :disabled="busy"
           />
         </template>
-
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            :disabled="isSubmitting"
-            @click="emit('close')"
-          >
-            {{ t("panel.common.cancel") }}
-          </Button>
-          <LoadingButton
-            type="submit"
-            :loading="isSubmitting"
-            :disabled="!canSave || checking"
-          >
-            {{ t("panel.common.save") }}
-          </LoadingButton>
-        </DialogFooter>
       </form>
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="isSubmitting"
+          @click="emit('close')"
+        >
+          {{ t("panel.common.cancel") }}
+        </Button>
+        <LoadingButton
+          type="submit"
+          :form="`${id}-form`"
+          :loading="isSubmitting"
+          :disabled="!canSave || checking"
+        >
+          {{ t("panel.common.save") }}
+        </LoadingButton>
+      </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>

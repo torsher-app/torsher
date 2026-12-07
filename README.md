@@ -54,7 +54,7 @@ See the [Donate](https://torsher.app/donate) page.
 
 Torsher started when I bought a mini PC with an Intel N150 as a home server and set up the usual self-hosted media stack on it: Jellyfin, Sonarr, Radarr, Prowlarr and Seerr. It worked, but I got tired of keeping it together. Each app has its own interface, settings and database, they all have to be wired to each other, and the TV is only the last link in the chain.
 
-So I built the one thing I wanted instead: a media center in one Docker container, on a mini PC, a NAS or a desktop. One process with one database and one interface does the jobs of a torrent client, a media server, series and movie managers and a request app, and the TV comes first. The indexer stays outside: Torsher connects to any Torznab indexer, for example Prowlarr or Jackett.
+So I built the one thing I wanted instead: a media center in one Docker container, on a mini PC, a NAS or a desktop. One process with one database and one interface does the jobs of a torrent client, a media server, series and movie managers, a subtitle fetcher and a request app, and the TV comes first. The indexer stays outside: Torsher connects to any Torznab indexer, for example Prowlarr or Jackett, and optionally to Newznab with your own SABnzbd or external HTTP add-ons.
 
 ## Features
 
@@ -63,26 +63,29 @@ So I built the one thing I wanted instead: a media center in one Docker containe
 Pick a title and select **Watch**. Torsher finds releases in your indexers and starts playback while the file downloads.
 
 - Releases ranked by quality and voice-over, with dubbing and voice-over studios shown
-- Downloads a few minutes ahead of where you are and stops when you close the player, so nothing fills your disk by accident
-- Audio and subtitle tracks switch in the player
+- Public torrents download a few minutes ahead of where you are and stop when you close the player, so nothing fills your disk by accident; private torrents download in full with isolated sessions and seeding-requirement protection
+- Audio and subtitle tracks switch in the player, with built-in subtitle search (OpenSubtitles.com, SubDL), timing offset and styling
+- Optional Newznab + SABnzbd downloads and Stremio-compatible external HTTP add-ons for catalogs, streams and subtitles
 - When a TV or a browser can't play a file, the server converts it on the fly, on the GPU if it has one
 
 ### Your library
 
 What you watch stays in a cache that cleans itself up. **Keep** moves the file into your library.
 
-- Laid out by title so Jellyfin, Plex and Kodi can read it too
+- Laid out by title so Jellyfin, Plex and Kodi can read it too, with automatic library change notifications for Plex and Jellyfin
 - On one volume a kept file is hard-linked: it keeps seeding and takes no extra space
 - Folders you already have are indexed in place and never written to
 - Home videos get their own section
+- Jellyfin-compatible local-library direct play for external players such as Infuse and VidHub
 
 ### Follow
 
 **Follow** a series on the TV, and new episodes download automatically when matching releases become available.
 
 - In your voice-over and the best quality released
-- The same voice-over for the whole season
+- The same voice-over for the whole season, plus absolute episode numbering for anime
 - A followed movie downloads once it is out digitally
+- Import monitored series and movies from Sonarr and Radarr
 - The control panel lists every follow with its episodes and the releases found for each
 
 ### A showcase made for the TV
@@ -90,7 +93,8 @@ What you watch stays in a cache that cleans itself up. **Keep** moves the file i
 Movies and series with posters, descriptions, cast and ratings from TMDB.
 
 - Arrows, OK and Back on the remote, or the Magic Remote pointer and a mouse in any browser
-- Profiles for the household, each with its own progress, lists, ratings and language and an optional PIN
+- Profiles for the household, each with its own progress, diary, lists, ratings, language and optional PIN — plus **For Two** shared movie picks, **Watch Together** in the browser, and invited guest accounts with owner-approved media requests
+- Import watched marks from Jellyfin, sync completed watches with Simkl, and auto-fill Watch later from public MDBList lists
 - Progress belongs to the title, not the file: switch the release and keep your place
 - Written for the browser engine of LG TVs from 2020
 
@@ -99,9 +103,9 @@ Movies and series with posters, descriptions, cast and ratings from TMDB.
 Everything is set up in the browser, on a phone or a computer: sources, storage, profiles and devices. Try it before installing: the [panel demo](https://torsher.app/demo/) runs in your browser on made-up data.
 
 - A setup wizard that checks storage, the network and your indexer
-- DNS over HTTPS and routes through your own SOCKS5 or HTTP proxy, per host
+- DNS over HTTPS, per-host routes through your own SOCKS5 or HTTP proxy, VPN routing with Gluetun and Linux interface binding for torrent traffic
 - Daily database backups, restore and export to another server
-- Notifications about problems, finished downloads and new episodes in Telegram, a webhook, ntfy, Gotify or email
+- Notifications about problems, finished downloads, guest requests and new episodes in Telegram, a webhook, ntfy, Gotify, email or apprise-api, plus Home Assistant playback webhooks
 
 ## Quick start
 
@@ -147,7 +151,7 @@ The server runs on x86-64 Linux, including NAS systems on x86, with arm64 Linux 
 
 ## Sources
 
-Torsher does not include, host or index any content, and comes with no sources enabled. You connect the sources yourself, for example any Torznab indexer such as Prowlarr or Jackett, and you are responsible for making sure you are allowed to use them.
+Torsher does not include, host or index any content, and comes with no sources enabled. You connect the sources yourself — for example any Torznab indexer such as Prowlarr or Jackett, optionally Newznab with your own SABnzbd, or external HTTP add-ons — and you are responsible for making sure you are allowed to use them.
 
 The project runs no servers for your content and collects no telemetry. The only request a server makes on the project's behalf is a daily update check against this repository's releases on GitHub, without identifiers; it can be turned off in the panel.
 

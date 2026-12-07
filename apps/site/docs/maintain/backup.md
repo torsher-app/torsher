@@ -66,8 +66,8 @@ You can also keep copies anywhere you like: <Ui k="panel.backups.list.download" 
 
 In the <Ui k="panel.backups.encryption.title" /> card, choose how backups are protected:
 
-- <Ui k="panel.backups.encryption.key" /> (default): a backup restores on any server without a password, but whoever has the file has your secrets and watch history too. Keep backups where strangers can't reach them.
-- <Ui k="panel.backups.encryption.password" />: the whole file is encrypted with your password, at least 8 characters. On this server, scheduled backups and restores keep working without typing it.
+- <Ui k="panel.backups.encryption.key" /> (default): a backup restores on any server without a password, but whoever has the file has your secrets and watch history too. Keep backups where strangers can't reach them. Backups without a password exclude external HTTP add-ons, Usenet (Newznab/SABnzbd) settings and jobs, Plex/Jellyfin library-notification connections and Home Assistant playback webhook channels.
+- <Ui k="panel.backups.encryption.password" />: the whole file is encrypted with your password, at least 8 characters. On this server, scheduled backups and restores keep working without typing it. Password-protected backups include HTTP add-ons, Usenet settings, Plex/Jellyfin notification connections and Home Assistant playback webhook channels.
 
 ::: warning The password can't be recovered
 Without the password, backups made with it are useless on another server. Existing backups keep the password they were made with when you change or remove it.
@@ -82,6 +82,12 @@ Automatic library changes, including follow downloads and [library cleanup](/doc
 An older backup can also lose the record that an episode was deliberately removed. The review shows cleanup history still known to the server. Once you confirm the review and resume automation, following may download those episodes again. Review this warning before resuming; watch history and cleanup decisions made after the backup are not restored by that backup.
 
 Guest profiles and request history are restored. The server disables the guest accounts, invalidates their existing sign-ins and unused links, and holds unfinished placement from guest requests for manual review. In [Profiles and devices](/docs/panel/profiles-devices#guests-and-requests), make a fresh password reset link for each guest you want to give access again.
+
+Other integrations reset their approval state after a restore:
+
+- **Simkl sync** connections and pending outbox entries are cleared during backup creation; reconnect Simkl per profile in <Ui k="panel.nav.people" />.
+- **For Two** PIN permissions between profiles are cleared and must be granted again in the showcase.
+- **Local HTTP add-ons, SABnzbd, Plex/Jellyfin notifications and Home Assistant playback webhooks** (from password-protected backups) are disabled until you review and reconfirm their addresses in the panel. After restoring a backup without a password, recreate those connections from scratch.
 
 ### In the panel
 
@@ -155,7 +161,7 @@ Positions of files without a title in the library layout managed by Torsher are 
 
 One profile only: <Ui k="panel.imports.export" /> and <Ui k="panel.imports.start" /> in the profile card under <Ui k="panel.nav.people" />. A profile export includes title positions, but no normal file positions or library folder mapping.
 
-Torsher exports version 2 files, including the diary with date precision and source identity, personal watched marks, viewing and title notes, rewatch cycles and their separate cursors, and Mine preferences. Local playback sessions and transport IDs are not transferred. Version 1 files still import. Update an older destination before importing a version 2 file: silently dropping the new personal data is not a supported downgrade.
+Torsher exports version 2 files (or version 3 when the diary includes entries synced from Simkl), including the diary with date precision and source identity, personal watched marks, viewing and title notes, rewatch cycles and their separate cursors, and Mine preferences. Local playback sessions and transport IDs are not transferred. Version 1 files still import. Update an older destination before importing a newer export file: silently dropping the new personal data is not a supported downgrade.
 
 Catalog metadata and images remain a limited cache. Diary facts and notes survive its expiry; a title can temporarily lack its poster or description. A restricted profile can only see records whose age classification is currently known and allowed.
 

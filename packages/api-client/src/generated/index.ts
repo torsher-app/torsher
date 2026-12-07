@@ -5457,6 +5457,170 @@ export interface OpenFollowPickInput {
   intent?: "follow-ready";
 }
 
+export interface FollowEpisodeOrderInput {
+  savedOrderId: "custom" | string | null;
+  releaseGroup: string | null;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+  confirmation: {
+    releaseTitle: string;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    absolute: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    season: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    episode: number;
+  } | null;
+  orders:
+    | {
+        /** @pattern ^[a-f\d]{24}$ */
+        id: string;
+        name: string;
+      }[]
+    | null;
+}
+
+export interface FollowEpisodeOrderCatalogInput {
+  seasons: {
+    /**
+     * @min 1
+     * @max 999
+     */
+    number: number;
+    name: string;
+  }[];
+  episodes: {
+    /**
+     * @min 1
+     * @max 9999
+     */
+    number: number;
+    name: string;
+    airDate: string | null;
+  }[];
+}
+
+export interface PreviewFollowEpisodeOrderInput {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season?: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode?: number;
+}
+
+export interface UpdateFollowEpisodeOrderInput {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+}
+
+export interface FollowEpisodeOrderReleasesInput {
+  status: "ready" | "no_indexers" | "unavailable";
+  items: {
+    title: string;
+    indexer: string;
+    publishedAt: string | null;
+    detailsUrl: string | null;
+  }[];
+}
+
+export interface FollowEpisodeOrderSavedInput {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+}
+
+export interface FollowEpisodeOrderExampleInput {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+  releaseGroup: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  name: string;
+  airDate: string | null;
+}
+
 export interface UpdateFollowInput {
   voicePolicy?: FollowVoicePolicyInput;
   /**
@@ -5948,6 +6112,10 @@ export interface FollowDetailsInput {
   lastSearchAt: string | null;
   nextSearchAt: string | null;
   searchRequested: boolean;
+  episodeOrder?: {
+    mode: "tmdb" | "custom";
+    releaseGroup: string;
+  } | null;
 }
 
 export interface FollowCandidateInput {
@@ -17358,6 +17526,170 @@ export interface OpenFollowPick {
   intent?: "follow-ready";
 }
 
+export interface FollowEpisodeOrder {
+  savedOrderId: "custom" | string | null;
+  releaseGroup: string | null;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+  confirmation: {
+    releaseTitle: string;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    absolute: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    season: number;
+    /**
+     * @min 0
+     * @exclusiveMin true
+     * @max 9007199254740991
+     */
+    episode: number;
+  } | null;
+  orders:
+    | {
+        /** @pattern ^[a-f\d]{24}$ */
+        id: string;
+        name: string;
+      }[]
+    | null;
+}
+
+export interface FollowEpisodeOrderCatalog {
+  seasons: {
+    /**
+     * @min 1
+     * @max 999
+     */
+    number: number;
+    name: string;
+  }[];
+  episodes: {
+    /**
+     * @min 1
+     * @max 9999
+     */
+    number: number;
+    name: string;
+    airDate: string | null;
+  }[];
+}
+
+export interface PreviewFollowEpisodeOrder {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season?: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode?: number;
+}
+
+export interface UpdateFollowEpisodeOrder {
+  groupId: "custom" | string;
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  releaseTitle: string;
+  /**
+   * @min 1
+   * @max 999
+   */
+  season: number;
+  /**
+   * @min 1
+   * @max 9999
+   */
+  episode: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  /** @pattern ^[a-f\d]{64}$ */
+  revision: string | null;
+}
+
+export interface FollowEpisodeOrderReleases {
+  status: "ready" | "no_indexers" | "unavailable";
+  items: {
+    title: string;
+    indexer: string;
+    publishedAt: string | null;
+    detailsUrl: string | null;
+  }[];
+}
+
+export interface FollowEpisodeOrderSaved {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+}
+
+export interface FollowEpisodeOrderExample {
+  groupId: "custom" | string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  absolute: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  season: number;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  episode: number;
+  releaseGroup: string;
+  /**
+   * @min 0
+   * @exclusiveMin true
+   * @max 9007199254740991
+   */
+  tmdbEpisodeId: number;
+  name: string;
+  airDate: string | null;
+}
+
 export interface UpdateFollow {
   voicePolicy?: FollowVoicePolicy;
   /**
@@ -17849,6 +18181,10 @@ export interface FollowDetails {
   lastSearchAt: string | null;
   nextSearchAt: string | null;
   searchRequested: boolean;
+  episodeOrder?: {
+    mode: "tmdb" | "custom";
+    releaseGroup: string;
+  } | null;
 }
 
 export interface FollowCandidate {
@@ -24713,6 +25049,18 @@ export type GetFollowError = MessageResponse;
 export type UpdateFollowError = MessageResponse;
 
 export type DeleteFollowError = MessageResponse;
+
+export type GetFollowEpisodeOrderError = MessageResponse;
+
+export type PutFollowEpisodeOrderError = MessageResponse;
+
+export type DeleteFollowEpisodeOrderError = MessageResponse;
+
+export type GetFollowEpisodeOrderReleasesError = MessageResponse;
+
+export type PostFollowEpisodeOrderPreviewError = MessageResponse;
+
+export type GetFollowEpisodeOrderCatalogError = MessageResponse;
 
 export type GetFollowCandidatesError = MessageResponse;
 
@@ -31841,6 +32189,124 @@ export class Api<
       this.request<MessageResponse, DeleteFollowError>({
         path: `/api/follows/${id}`,
         method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name GetFollowEpisodeOrder
+     * @request GET:/api/follows/{id}/episode-order
+     */
+    getFollowEpisodeOrder: (id: string, params: RequestParams = {}) =>
+      this.request<FollowEpisodeOrder, GetFollowEpisodeOrderError>({
+        path: `/api/follows/${id}/episode-order`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name PutFollowEpisodeOrder
+     * @request PUT:/api/follows/{id}/episode-order
+     */
+    putFollowEpisodeOrder: (
+      id: string,
+      data: UpdateFollowEpisodeOrderInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<FollowEpisodeOrderSaved, PutFollowEpisodeOrderError>({
+        path: `/api/follows/${id}/episode-order`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name DeleteFollowEpisodeOrder
+     * @request DELETE:/api/follows/{id}/episode-order
+     */
+    deleteFollowEpisodeOrder: (id: string, params: RequestParams = {}) =>
+      this.request<MessageResponse, DeleteFollowEpisodeOrderError>({
+        path: `/api/follows/${id}/episode-order`,
+        method: "DELETE",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name GetFollowEpisodeOrderReleases
+     * @request GET:/api/follows/{id}/episode-order/releases
+     */
+    getFollowEpisodeOrderReleases: (id: string, params: RequestParams = {}) =>
+      this.request<
+        FollowEpisodeOrderReleases,
+        GetFollowEpisodeOrderReleasesError
+      >({
+        path: `/api/follows/${id}/episode-order/releases`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name PostFollowEpisodeOrderPreview
+     * @request POST:/api/follows/{id}/episode-order/preview
+     */
+    postFollowEpisodeOrderPreview: (
+      id: string,
+      data: PreviewFollowEpisodeOrderInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        FollowEpisodeOrderExample,
+        PostFollowEpisodeOrderPreviewError
+      >({
+        path: `/api/follows/${id}/episode-order/preview`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Follow
+     * @name GetFollowEpisodeOrderCatalog
+     * @request GET:/api/follows/{id}/episode-order/catalog
+     */
+    getFollowEpisodeOrderCatalog: (
+      id: string,
+      query?: {
+        season?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        FollowEpisodeOrderCatalog,
+        GetFollowEpisodeOrderCatalogError
+      >({
+        path: `/api/follows/${id}/episode-order/catalog`,
+        method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),

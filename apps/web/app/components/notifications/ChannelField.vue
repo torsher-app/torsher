@@ -55,10 +55,13 @@ watch(value, (next) => {
   <div class="grid gap-2">
     <Label :for="id">{{ label }}</Label>
     <Select v-if="options" v-model="value">
-      <SelectTrigger :id="id" class="w-full">
+      <SelectTrigger
+        :id="id"
+        class="w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate"
+      >
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
         <SelectItem
           v-for="option in options"
           :key="option.value"

@@ -1,3 +1,4 @@
+import { installAnimeMap } from './services/follow/animeMap.ts'
 import {
   startExternalListScheduler,
   stopExternalListScheduler,
@@ -158,6 +159,7 @@ const initialLevel: LogLevel = config.logLevel ?? savedLogLevel() ?? 'info'
 const logger = createLogger({ level: initialLevel, logsDir: config.logsDir })
 
 installLogger(logger)
+installAnimeMap(config.dataDir)
 
 // Восстановление и копия перед миграциями прошли до логгера: пишем их итог сейчас
 if (restoreResult.applied) {

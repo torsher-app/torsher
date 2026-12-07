@@ -1,7 +1,6 @@
 import { shallowRef } from 'vue'
 import type { api } from '../api.ts'
-import { isAndroidShell } from '../platform/android.ts'
-import { isWebos } from '../platform/webos.ts'
+import { hasWatchTogetherBridge, isAndroidShell } from '../platform/android.ts'
 
 export type RoomEntry = Awaited<
   ReturnType<typeof api.watchTogether.postWatchTogetherStatus>
@@ -18,8 +17,7 @@ export const watchTogetherInvitation = shallowRef<Invitation>()
 export function roomSupported() {
   return (
     !__DEMO__
-    && !isAndroidShell
-    && !isWebos()
+    && (!isAndroidShell || hasWatchTogetherBridge)
     && typeof EventSource !== 'undefined'
   )
 }

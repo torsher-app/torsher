@@ -13,6 +13,12 @@ import {
   followCandidatesQuery,
   followCandidatesResponse,
   followDetails,
+  followEpisodeOrder,
+  followEpisodeOrderCatalog,
+  followEpisodeOrderCatalogQuery,
+  followEpisodeOrderExample,
+  followEpisodeOrderReleases,
+  followEpisodeOrderSaved,
   followLanguageQuery,
   followListResponse,
   followParams,
@@ -22,9 +28,11 @@ import {
   followVoicesQuery,
   followVoicesResponse,
   openFollowPick,
+  previewFollowEpisodeOrder,
   scheduleResponse,
   titleFollowResponse,
   updateFollow as updateFollowBody,
+  updateFollowEpisodeOrder,
 } from '../dto/follow.ts'
 import { titleOpen, titleParams, watchErrorResponse } from '../dto/titles.ts'
 import { engineUnavailableResponse } from '../dto/torrents.ts'
@@ -33,8 +41,15 @@ import {
   requireOwner,
   requireViewer,
 } from '../middleware/auth.ts'
+import {
+  previewFollowAnimeOrder,
+  removeAnimeNumbering,
+  savedAnimeOrder,
+  saveFollowAnimeOrder,
+} from '../services/follow/animeMap.ts'
 import { listBlocklist, unblockRelease } from '../services/follow/blocklist.ts'
 import { profileSchedule } from '../services/follow/calendar.ts'
+import { customOrderCatalog } from '../services/follow/customOrder.ts'
 import {
   deleteFollow,
   followById,
@@ -50,9 +65,11 @@ import {
   followCandidates,
   followQueue,
 } from '../services/follow/panel.ts'
+import { findFollowOrderReleases } from '../services/follow/orderReleases.ts'
 import { openPick, PickError } from '../services/follow/pick.ts'
 import { followVoiceOptions } from '../services/follow/voiceOptions.ts'
 import { requestFollowSearch } from '../services/follow/search.ts'
+import { listTmdbAbsoluteGroups } from '../services/tmdb/episodeGroups.ts'
 import {
   followDetailsOf,
   followSummaries,
@@ -414,6 +431,200 @@ export const followRoutes: FastifyPluginAsyncZod = async (app) => {
       return { message: 'Follow deleted' }
     },
   )
+  app.get(
+    '/follows/:id/episode-order',
+    {
+      onRequest: requireOwner,
+      schema: {
+        operationId: 'getFollowEpisodeOrder',
+        tags: ['Follow'],
+        params: followParams,
+        response: { 200: followEpisodeOrder, ...ownerErrors },
+      },
+    },
+    async (request, reply) => {
+      const follow = followById(request.params.id)
+      const ref = follow && parseCatalogId(follow.titleId)
+      if (ref?.type !== 'tv')
+        return reply.code(404).send(followNotFound)
+
+      const [saved, orders] = await Promise.all([
+        savedAnimeOrder(`tmdb:tv:${ref.tmdbId}`),
+        listTmdbAbsoluteGroups(ref.tmdbId).catch(() => null),
+      ])
+      return { ...saved, orders }
+    },
+  )
+
+  app.get(
+    '/follows/:id/episode-order/releases',
+    {
+      onRequest: requireOwner,
+      schema: {
+        operationId: 'getFollowEpisodeOrderReleases',
+        tags: ['Follow'],
+        params: followParams,
+        response: { 200: followEpisodeOrderReleases, ...ownerErrors },
+      },
+    },
+    async (request, reply) => {
+      const follow = followById(request.params.id)
+      if (follow?.kind !== 'series')
+        return reply.code(404).send(followNotFound)
+      return findFollowOrderReleases(follow)
+    },
+  )
+
+  app.post(
+    '/follows/:id/episode-order/preview',
+    {
+      onRequest: requireOwner,
+      schema: {
+        operationId: 'postFollowEpisodeOrderPreview',
+        tags: ['Follow'],
+        params: followParams,
+        body: previewFollowEpisodeOrder,
+        response: {
+          200: followEpisodeOrderExample,
+          422: messageResponse,
+          503: messageResponse,
+          ...ownerErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const follow = followById(request.params.id)
+      const ref = follow && parseCatalogId(follow.titleId)
+      if (ref?.type !== 'tv')
+        return reply.code(404).send(followNotFound)
+
+      const { groupId, releaseTitle, season, episode } = request.body
+      const result = await previewFollowAnimeOrder(
+        ref.tmdbId,
+        groupId,
+        releaseTitle,
+        season && episode ? { season, episode } : undefined,
+      )
+      if (!result.example) {
+        if (result.reason === 'unavailable')
+          return reply.code(503).send({ message: 'tmdb_unavailable' })
+        return reply
+          .code(422)
+          .send({ message: result.code ?? 'episode_order_mismatch' })
+      }
+      return result.example
+    },
+  )
+
+  app.get(
+    '/follows/:id/episode-order/catalog',
+    {
+      onRequest: requireOwner,
+      schema: {
+        operationId: 'getFollowEpisodeOrderCatalog',
+        tags: ['Follow'],
+        params: followParams,
+        querystring: followEpisodeOrderCatalogQuery,
+        response: {
+          200: followEpisodeOrderCatalog,
+          503: messageResponse,
+          ...ownerErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const follow = followById(request.params.id)
+      const ref = follow && parseCatalogId(follow.titleId)
+      if (ref?.type !== 'tv')
+        return reply.code(404).send(followNotFound)
+
+      try {
+        return await customOrderCatalog(ref.tmdbId, request.query.season)
+      }
+      catch {
+        return reply.code(503).send({ message: 'tmdb_unavailable' })
+      }
+    },
+  )
+
+  app.put(
+    '/follows/:id/episode-order',
+    {
+      onRequest: requireOwner,
+      schema: {
+        operationId: 'putFollowEpisodeOrder',
+        tags: ['Follow'],
+        params: followParams,
+        body: updateFollowEpisodeOrder,
+        response: {
+          200: followEpisodeOrderSaved,
+          400: messageResponse,
+          409: messageResponse,
+          422: messageResponse,
+          503: messageResponse,
+          ...ownerErrors,
+        },
+      },
+    },
+    async (request, reply) => {
+      const follow = followById(request.params.id)
+      const ref = follow && parseCatalogId(follow.titleId)
+      if (ref?.type !== 'tv')
+        return reply.code(404).send(followNotFound)
+
+      const { groupId, releaseTitle, ...expected } = request.body
+      const result = await saveFollowAnimeOrder(
+        ref.tmdbId,
+        groupId,
+        releaseTitle,
+        expected,
+      )
+      if (!result.entry) {
+        if (result.reason === 'unavailable')
+          return reply.code(503).send({ message: 'tmdb_unavailable' })
+        if (result.reason === 'conflict')
+          return reply.code(409).send({ message: 'episode_order_conflict' })
+        return reply
+          .code(422)
+          .send({ message: result.code ?? 'episode_order_mismatch' })
+      }
+
+      const {
+        absolute,
+        season: verifiedSeason,
+        episode: verifiedEpisode,
+      } = result.entry
+      return {
+        groupId,
+        absolute,
+        season: verifiedSeason,
+        episode: verifiedEpisode,
+      }
+    },
+  )
+
+  app.delete(
+    '/follows/:id/episode-order',
+    {
+      onRequest: requireOwner,
+      schema: {
+        operationId: 'deleteFollowEpisodeOrder',
+        tags: ['Follow'],
+        params: followParams,
+        response: { 200: messageResponse, ...ownerErrors },
+      },
+    },
+    async (request, reply) => {
+      const follow = followById(request.params.id)
+      const ref = follow && parseCatalogId(follow.titleId)
+      if (ref?.type !== 'tv')
+        return reply.code(404).send(followNotFound)
+
+      removeAnimeNumbering(ref.tmdbId)
+      return { message: 'Episode order disabled' }
+    },
+  )
+
   app.get(
     '/follows/:id/candidates',
     {

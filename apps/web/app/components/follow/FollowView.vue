@@ -67,7 +67,9 @@ onMounted(load)
           :aria-label="t('panel.follow.arrImport.title')"
         >
           <ImportIcon aria-hidden="true" />
-          <span>{{ t("panel.sources.importShort") }}</span>
+          <span class="hidden md:inline">{{
+            t("panel.sources.importShort")
+          }}</span>
         </Button>
       </ArrImportDialog>
       <Button

@@ -6,6 +6,7 @@ import type { KeyAction } from '../focus/index.ts'
 import type { MediaObservation } from '../diagnostics/support.ts'
 import { createRenderer, nextTick, ref, ssrContextKey } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { INITIAL_SNAPSHOT } from '../lib/nativeVideo.ts'
 import { PAUSE_DIM_MS } from '../lib/player.ts'
 import PlayerPage from './PlayerPage.vue'
 import {
@@ -33,6 +34,13 @@ const mocks = vi.hoisted(() => ({
   pause: vi.fn(),
   focus: vi.fn(),
   attach: vi.fn(),
+  attachNative: vi.fn(),
+  createRoom: vi.fn(),
+  roomCommand: vi.fn(),
+  roomLeave: vi.fn(),
+  roomStatus: vi.fn(),
+  roomClock: vi.fn(),
+  roomReport: vi.fn(),
   detach: vi.fn(),
   fail: vi.fn(),
   save: vi.fn(),
@@ -41,9 +49,13 @@ const mocks = vi.hoisted(() => ({
   progress: vi.fn(),
   upNext: vi.fn(),
   pollStats: vi.fn(),
+  freshStats: vi.fn(),
   snapshot: vi.fn(),
   readMedia: undefined as (() => MediaObservation | undefined) | undefined,
   native: false,
+  watchTogetherBridge: false,
+  nativeSnapshot: vi.fn(),
+  setNativeSource: vi.fn(),
   restart: (_change: PlaybackRestart): Promise<void> => Promise.resolve(),
   media: undefined as unknown as HTMLVideoElement,
 }))
@@ -56,9 +68,22 @@ vi.mock('../api.ts', () => ({
       postPlaybackSubtitleApply: mocks.applySubtitle,
       getPlaybackSubtitles: mocks.readSubtitle,
     },
-    titles: { getTitleProgress: mocks.progress, getTitleUpNext: mocks.upNext },
+    titles: {
+      getTitleLibrary: async () => ({ files: [] }),
+      getTitleProgress: mocks.progress,
+      getTitleUpNext: mocks.upNext,
+    },
+    watchTogether: {
+      postWatchTogetherCreate: mocks.createRoom,
+      postWatchTogetherCommand: mocks.roomCommand,
+      postWatchTogetherLeave: mocks.roomLeave,
+      postWatchTogetherStatus: mocks.roomStatus,
+      postWatchTogetherClock: mocks.roomClock,
+      postWatchTogetherReport: mocks.roomReport,
+    },
   },
 }))
+vi.mock('../platform/index.ts', () => ({ platform: 'web' }))
 vi.mock('../session.ts', () => ({
   session: { profile: { id: 'viewer' } },
   updatePlayerSettings: vi.fn(),
@@ -68,10 +93,18 @@ vi.mock('../platform/android.ts', () => ({
   get hasNativePlayer() {
     return mocks.native
   },
+  get isAndroidShell() {
+    return mocks.native
+  },
+  get hasWatchTogetherBridge() {
+    return mocks.watchTogetherBridge
+  },
 }))
 vi.mock('../platform/nativeVideo.ts', () => ({
   attachNativeVideo: () => () => {},
-  nativePlaybackSnapshot: () => undefined,
+  nativeClockOffset: () => undefined,
+  nativePlaybackSnapshot: mocks.nativeSnapshot,
+  setNativeVideoSource: mocks.setNativeSource,
 }))
 vi.mock('vue-router', () => ({
   useRouter: () => ({
@@ -121,10 +154,15 @@ vi.mock('../composables/usePlayerArt.ts', () => ({
     reload: vi.fn(),
   }),
 }))
+const sourceClock = ref(false)
 vi.mock('../composables/useHls.ts', () => ({
   useHls: () => ({
     attach: mocks.attach,
+    attachNative: mocks.attachNative,
     detach: mocks.detach,
+    clockReady: () => sourceClock.value,
+    nativeSeekLimit: () => undefined,
+    usesHlsJs: () => true,
     diagnosticState: () => ({}),
     sourceTime: (time: number) => Math.max(0, time - mocks.clockOffset),
     mediaTime: (time: number) => Math.max(0, time + mocks.clockOffset),
@@ -132,6 +170,7 @@ vi.mock('../composables/useHls.ts', () => ({
 }))
 let mediaRef: Ref<HTMLVideoElement | undefined>
 let mode = 'direct'
+let roomMediaGeneration: number | undefined
 let observationGeneration: string | undefined
 let reasons: string[] = []
 const playerStats = ref<TorrentStats>()
@@ -143,6 +182,7 @@ vi.mock('../composables/usePlayback.ts', () => ({
     playback: ref({
       sessionId: 'playback-fixture',
       observationGeneration,
+      roomMediaGeneration,
       media: { audio: [], subtitles: [] },
       streamUrl: '/stream',
       mode,
@@ -161,6 +201,7 @@ vi.mock('../composables/usePlayback.ts', () => ({
     storage: ref(),
     start: mocks.start,
     pollStats: mocks.pollStats,
+    freshStats: mocks.freshStats,
     stopStats: vi.fn(),
     close: vi.fn(),
     fail: mocks.fail,
@@ -236,7 +277,18 @@ interface Controls {
   openPanel: (kind: 'audio' | 'subtitles' | 'source') => void
   closePanel: () => void
   onKey: (action: KeyAction, event: KeyboardEvent) => boolean
+  onMedia: (
+    key: 'play' | 'pause' | 'playPause' | 'stop' | 'forward' | 'rewind',
+    held: boolean,
+  ) => void
   onPause: () => void
+  onVisibility: () => void
+  onRoomVisibility: () => void
+  onError: () => void
+  openRoom: () => Promise<void>
+  toggle: () => void
+  roomAction: string | undefined
+  room: { needsGesture: Ref<boolean>, host: Ref<boolean> } | undefined
   pauseFromControl: () => void
   onPlay: () => void
   onPlaying: () => void
@@ -244,7 +296,7 @@ interface Controls {
   onLoadedMetadata: () => void
   onTimeUpdate: () => void
   onPointer: (event: MouseEvent) => void
-  osd: { visible: Ref<boolean>, dimmed: Ref<boolean> }
+  osd: { visible: Ref<boolean>, dimmed: Ref<boolean>, hide: () => void }
   paused: boolean
   phase: string
   panel: 'source' | null
@@ -307,6 +359,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.clockOffset = 0
   mode = 'direct'
+  roomMediaGeneration = undefined
   observationGeneration = undefined
   reasons = []
   playerStats.value = undefined
@@ -326,6 +379,14 @@ beforeEach(() => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   })
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      addEventListener = vi.fn()
+      close = vi.fn()
+    },
+  )
+  mocks.roomLeave.mockResolvedValue({})
   mocks.saveTracks.mockResolvedValue({ saved: true })
   mocks.selectedSubtitle = undefined
   mocks.saveSubtitleOffset.mockReset()
@@ -340,6 +401,9 @@ beforeEach(() => {
   mocks.progress.mockResolvedValue({ seasonReleases: [] })
   mocks.upNext.mockResolvedValue({ next: null })
   mocks.native = false
+  mocks.watchTogetherBridge = false
+  mocks.nativeSnapshot.mockReturnValue(undefined)
+  sourceClock.value = false
   mocks.start.mockResolvedValue('ready')
   mocks.attach.mockResolvedValue(true)
   mocks.play.mockResolvedValue(undefined)
@@ -767,6 +831,7 @@ it.each(['direct', 'hls', 'native'])(
 it('resumes an actively playing stream despite the internal pause during restart', async () => {
   mocks.clockOffset = 0
   mode = 'direct'
+  roomMediaGeneration = undefined
   reasons = []
   await mount()
   await mocks.restart({ audioStream: 2 })
@@ -776,6 +841,7 @@ it('resumes an actively playing stream despite the internal pause during restart
 it('retains a paused restart while a transient start failure is retried', async () => {
   mocks.clockOffset = 0
   mode = 'direct'
+  roomMediaGeneration = undefined
   reasons = []
   await mount()
   controls.onPause()
@@ -984,6 +1050,7 @@ it('returns a resolved source switch to the source overlay once', async () => {
 it('leaves buffering on metadata after Sources paused a stream before its first frame', async () => {
   mocks.clockOffset = 0
   mode = 'direct'
+  roomMediaGeneration = undefined
   reasons = []
   await mount(false)
   Object.assign(mocks.media, { readyState: 0 })
@@ -1000,6 +1067,7 @@ it('leaves buffering on metadata after Sources paused a stream before its first 
 it('preserves the Sources pause while the playback request is still pending', async () => {
   mocks.clockOffset = 0
   mode = 'direct'
+  roomMediaGeneration = undefined
   reasons = []
   let ready!: (value: string) => void
   mocks.start.mockImplementation(
@@ -1669,14 +1737,12 @@ it('saves HLS progress in source time and bounds packet padding by source durati
 
 it('reports real motion, an explicit pause and the accepted end, without reporting the source overlay pause', async () => {
   observationGeneration = 'fixture-generation'
-  const fetchObservation = vi
-    .fn<typeof fetch>()
-    .mockImplementation(
-      async () =>
-        new Response(JSON.stringify({ sessionId: 'logical-playback' }), {
-          status: 200,
-        }),
-    )
+  const fetchObservation = vi.fn<typeof fetch>().mockImplementation(
+    async () =>
+      new Response(JSON.stringify({ sessionId: 'logical-playback' }), {
+        status: 200,
+      }),
+  )
   vi.stubGlobal('fetch', fetchObservation)
   mocks.pause.mockImplementation(() => {
     Object.assign(mocks.media, { paused: true })
@@ -1717,4 +1783,369 @@ it('reports real motion, an explicit pause and the accepted end, without reporti
   controls.onEnded()
   await vi.advanceTimersByTimeAsync(1)
   expect(states()).toEqual(['playing', 'paused', 'playing', 'completed'])
+})
+
+it.each(['direct', 'hls'])(
+  'blocks the old Android APK from creating a %s room even through the handler',
+  async (playbackMode) => {
+    mode = playbackMode
+    mocks.native = true
+    sourceClock.value = true
+    mocks.nativeSnapshot.mockReturnValue({
+      ...INITIAL_SNAPSHOT,
+      foreground: true,
+      time: 40,
+    })
+    vi.stubGlobal('EventSource', class {})
+    await mount(true, false, true, { titleId: 'tmdb:movie:1' })
+
+    expect(controls.roomAction).toBeUndefined()
+    await controls.openRoom()
+    expect(mocks.createRoom).not.toHaveBeenCalled()
+  },
+)
+
+it('reacts to the native HLS clock and checks it again when posting the confirmed source position', async () => {
+  mode = 'hls'
+  mocks.native = true
+  mocks.watchTogetherBridge = true
+  mocks.clockOffset = 2
+  mocks.nativeSnapshot.mockReturnValue({
+    ...INITIAL_SNAPSHOT,
+    foreground: true,
+    time: 40,
+  })
+  mocks.createRoom.mockResolvedValue({ binding: { memberId: 'host' } })
+  vi.stubGlobal('EventSource', class {})
+  await mount(true, false, true, { titleId: 'tmdb:movie:1' })
+
+  expect(controls.roomAction).toBeUndefined()
+  await controls.openRoom()
+  expect(mocks.createRoom).not.toHaveBeenCalled()
+  sourceClock.value = true
+  expect(controls.roomAction).toBe('watchTogether.create')
+  sourceClock.value = false
+  await controls.openRoom()
+  expect(mocks.createRoom).not.toHaveBeenCalled()
+
+  sourceClock.value = true
+  await controls.openRoom()
+  expect(mocks.createRoom).toHaveBeenCalledExactlyOnceWith({
+    sessionId: 'playback-fixture',
+    positionSec: 38,
+  })
+  expect(mocks.replace).toHaveBeenCalledWith('/play/library/room')
+})
+
+function roomFixture(role: 'host' | 'participant') {
+  return {
+    connectionId: 'conn-1',
+    binding: {
+      roomEpoch: 'epoch-1',
+      memberId: 'member-self',
+      instanceId: 'instance-1',
+    },
+    source: {
+      mediaFileId: 'library-file',
+      title: { id: 'tmdb:movie:1', season: null, episode: null },
+    },
+    pending: [],
+    snapshot: {
+      roomEpoch: 'epoch-1',
+      stateVersion: 1,
+      controlVersion: 1,
+      preparationGeneration: 1,
+      anchorPositionSec: 40,
+      anchorServerTimeMs: Date.now(),
+      durationSec: 180,
+      phase: 'paused' as const,
+      members: [
+        {
+          memberId: role === 'host' ? 'member-self' : 'member-host',
+          name: 'Host',
+          role: 'host' as const,
+          status: 'ready' as const,
+        },
+        ...(role === 'participant'
+          ? [
+              {
+                memberId: 'member-self',
+                name: 'Guest',
+                role: 'participant' as const,
+                status: 'ready' as const,
+              },
+            ]
+          : []),
+      ],
+    },
+  }
+}
+
+it('activates player-buttons on OSD show and ignores transport commands for participants', async () => {
+  const entry = roomFixture('participant')
+  mocks.roomStatus.mockResolvedValue({
+    snapshot: entry.snapshot,
+    pending: [],
+  })
+  mocks.roomClock.mockResolvedValue({ roomEpoch: 'epoch-1', t1: 1, t2: 2 })
+  mocks.roomCommand.mockResolvedValue({ snapshot: entry.snapshot })
+  mocks.roomLeave.mockResolvedValue({})
+  await mount(true, false, true, {
+    titleId: 'tmdb:movie:1',
+    roomEntry: entry,
+  })
+  expect(mocks.focus).toHaveBeenCalledWith('player-buttons')
+  expect(mocks.focus).not.toHaveBeenCalledWith('player-timeline')
+  mocks.focus.mockClear()
+
+  controls.osd.hide()
+  controls.toggle()
+  await settle()
+  expect(controls.osd.visible.value).toBe(true)
+  expect(mocks.focus).toHaveBeenCalledWith('player-buttons')
+  expect(mocks.focus).not.toHaveBeenCalledWith('player-timeline')
+  expect(mocks.roomCommand).not.toHaveBeenCalled()
+
+  controls.onMedia('pause', false)
+  expect(mocks.roomCommand).not.toHaveBeenCalled()
+
+  controls.exit()
+  expect(mocks.replace).toHaveBeenCalledWith('/title/tmdb:movie:1')
+})
+
+it('navigates to /watch-together only when a room exits as unavailable', async () => {
+  const entry = roomFixture('host')
+  mocks.roomStatus.mockResolvedValue({
+    snapshot: entry.snapshot,
+    pending: [],
+  })
+  mocks.roomClock.mockResolvedValue({ roomEpoch: 'epoch-1', t1: 1, t2: 2 })
+  mocks.roomLeave.mockResolvedValue({})
+  await mount(true, false, true, {
+    titleId: 'tmdb:movie:1',
+    roomEntry: entry,
+  });
+
+  (controls.exit as (unavailable?: boolean) => void)(true)
+  expect(mocks.replace).toHaveBeenCalledWith({
+    path: '/watch-together',
+    state: { watchTogetherUnavailable: true },
+  })
+})
+
+it.each(['playing', 'paused'] as const)(
+  'only shows the room OSD on a media pause when the room is paused (%s)',
+  async (phase) => {
+    const entry = roomFixture('participant')
+    const snapshot = { ...entry.snapshot, phase }
+    await mount(true, false, true, {
+      titleId: 'tmdb:movie:1',
+      roomEntry: { ...entry, snapshot },
+    })
+
+    controls.osd.hide()
+    controls.onPause()
+    expect(controls.osd.visible.value).toBe(phase === 'paused')
+  },
+)
+
+async function mountPlayingRoom(native = false) {
+  const events = new EventTarget()
+  vi.stubGlobal(
+    'EventSource',
+    class {
+      addEventListener = events.addEventListener.bind(events)
+      close = vi.fn()
+    },
+  )
+  const start = Date.now()
+  vi.spyOn(performance, 'now').mockImplementation(() => Date.now() - start)
+  const entry = roomFixture('participant')
+  const playing = {
+    ...entry.snapshot,
+    phase: 'playing' as const,
+    anchorServerTimeMs: performance.now(),
+  }
+  const pause = () => {
+    Object.assign(mocks.media, { paused: true })
+    controls.onPause()
+  }
+  const setNativeFrame = (time: number, foreground = true) => {
+    mocks.nativeSnapshot.mockReturnValue({
+      ...INITIAL_SNAPSHOT,
+      playing: foreground,
+      foreground,
+      time,
+    })
+  }
+  const publish = (snapshot: typeof playing | typeof entry.snapshot) => {
+    mocks.roomStatus.mockResolvedValue({ snapshot, pending: [] })
+    events.dispatchEvent(
+      new MessageEvent('snapshot', {
+        data: JSON.stringify({ ...snapshot, connectionId: entry.connectionId }),
+      }),
+    )
+  }
+  const pauseRoom = () =>
+    publish({
+      ...entry.snapshot,
+      stateVersion: 2,
+      controlVersion: 2,
+      preparationGeneration: 2,
+      anchorPositionSec: 41,
+      anchorServerTimeMs: performance.now(),
+    })
+
+  roomMediaGeneration = 1
+  mocks.native = native
+  if (native)
+    setNativeFrame(40)
+  mocks.roomClock.mockImplementation(async () => ({
+    roomEpoch: entry.binding.roomEpoch,
+    t1: performance.now(),
+    t2: performance.now(),
+  }))
+  mocks.roomReport.mockResolvedValue({ accepted: true })
+  Object.assign(mocks.media, { paused: true, HAVE_FUTURE_DATA: 3 })
+  mocks.pause.mockImplementation(pause)
+  mocks.play.mockImplementation(async () => {
+    Object.assign(mocks.media, { paused: false })
+    controls.onPlaying()
+  })
+
+  await mount(true, false, true, {
+    titleId: 'tmdb:movie:1',
+    roomEntry: { ...entry, snapshot: playing },
+  })
+  mocks.media.currentTime = 40
+  publish(playing)
+  await vi.advanceTimersByTimeAsync(500)
+  mocks.media.currentTime = 41
+  if (native)
+    setNativeFrame(41)
+  await vi.advanceTimersByTimeAsync(500)
+  expect(mocks.media.paused).toBe(false)
+  controls.osd.hide()
+  mocks.save.mockClear()
+
+  return { pause, pauseRoom, setNativeFrame }
+}
+
+it.each([true, false])(
+  'shows the authoritative room pause and saves the observed progress once (already paused: %s)',
+  async (alreadyPaused) => {
+    const { pause, pauseRoom } = await mountPlayingRoom()
+    if (alreadyPaused) {
+      pause()
+      expect(controls.osd.visible.value).toBe(false)
+      expect(mocks.save).not.toHaveBeenCalled()
+    }
+
+    pauseRoom()
+    await settle()
+    expect(controls.osd.visible.value).toBe(alreadyPaused)
+    if (alreadyPaused)
+      controls.onPause()
+    else await vi.advanceTimersByTimeAsync(100)
+    expect(controls.osd.visible.value).toBe(true)
+    expect(
+      mocks.save.mock.calls.map(([position, , reason]) => [position, reason]),
+    ).toEqual([[41, 'pause']])
+  },
+)
+
+it('does not save the same room pause again after returning from the background twice', async () => {
+  const { pauseRoom } = await mountPlayingRoom()
+  pauseRoom()
+  await vi.advanceTimersByTimeAsync(100)
+  expect(
+    mocks.save.mock.calls.map(([position, , reason]) => [position, reason]),
+  ).toEqual([[41, 'pause']])
+  mocks.play.mockClear()
+
+  for (const hidden of [true, false, true, false]) {
+    Object.assign(document, { hidden })
+    controls.onVisibility()
+    await vi.advanceTimersByTimeAsync(200)
+  }
+
+  expect(mocks.play).not.toHaveBeenCalled()
+  expect(mocks.save).toHaveBeenCalledTimes(1)
+})
+
+it.each(['document', 'native'] as const)(
+  'saves the observed room position once when %s first moves the player to the background',
+  async (firstSignal) => {
+    const { pauseRoom, setNativeFrame } = await mountPlayingRoom(true)
+    mocks.media.currentTime = 99
+    const hideDocument = () => {
+      Object.assign(document, { hidden: true })
+      controls.onVisibility()
+    }
+    const hideNative = () => {
+      setNativeFrame(42, false)
+      controls.onRoomVisibility()
+    }
+
+    if (firstSignal === 'document') {
+      hideDocument()
+      hideNative()
+    }
+    else {
+      pauseRoom()
+      hideNative()
+      hideDocument()
+    }
+    expect(controls.osd.visible.value).toBe(false)
+    expect(
+      mocks.save.mock.calls.map(([position, , reason]) => [position, reason]),
+    ).toEqual([[41, 'pause']])
+  },
+)
+
+it.each([true, false])(
+  'confirms room membership before handling a media error (revoked: %s)',
+  async (revoked) => {
+    const entry = roomFixture('participant')
+    await mount(true, false, true, {
+      titleId: 'tmdb:movie:1',
+      roomEntry: entry,
+    })
+    const snapshot = revoked
+      ? {
+          ...entry.snapshot,
+          stateVersion: 2,
+          members: entry.snapshot.members.slice(0, 1),
+        }
+      : entry.snapshot
+    mocks.roomStatus.mockResolvedValueOnce({ snapshot, pending: [] })
+    Object.assign(mocks.media, { error: { code: 4, message: 'Load failed' } })
+
+    controls.onError()
+    await settle()
+
+    expect(mocks.roomStatus).toHaveBeenCalled()
+    if (revoked) {
+      expect(mocks.fail).not.toHaveBeenCalled()
+      expect(mocks.replace).toHaveBeenCalledWith('/title/tmdb:movie:1')
+    }
+    else {
+      expect(mocks.fail).toHaveBeenCalled()
+      expect(mocks.replace).not.toHaveBeenCalled()
+    }
+  },
+)
+
+it('does not attach a direct fallback in a webOS room', async () => {
+  window.PalmSystem = {}
+  await mount(false, false, true, {
+    titleId: 'tmdb:movie:1',
+    roomEntry: roomFixture('participant'),
+  })
+
+  expect(mocks.media.src).toBeUndefined()
+  expect(mocks.replace).toHaveBeenCalledWith({
+    path: '/watch-together',
+    state: { watchTogetherUnavailable: true },
+  })
 })

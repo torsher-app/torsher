@@ -19,7 +19,7 @@ How to connect a folder you already have, how scans work, and how to fix release
 
 <Ui k="panel.library.managed" /> is always first. Downloads and kept torrents put their files here, so they show up on the showcase as yours. It can't be removed or edited here: its folder is set in <Ui k="panel.nav.settings panel.settings.nav.storage" />.
 
-To remove saved files and their torrents by movie or series, open <Ui k="panel.torrents.cleanup.title" />. See [Clean up by title](/docs/panel/downloads#disk-cleanup).
+To remove saved files and their torrents by movie or series, open <Ui k="panel.torrents.cleanup.title" />. See [Clean up by title](/docs/panel/downloads#disk-cleanup). If Plex or Jellyfin also reads this folder, you can have Torsher notify it automatically when files change: see [Use the library with Plex or Jellyfin](/docs/setup/storage#use-the-library-with-plex-or-jellyfin).
 
 ## Add a library
 
@@ -58,6 +58,8 @@ When some files can't be matched to a title, the <Ui k="panel.library.unmatched.
 - <Ui k="panel.torrents.match.notTitle" /> leaves the files under “No description”.
 
 In the search results, <Ui k="panel.titlePreview.details" /> opens a larger poster and overview without changing your selection. <Ui k="panel.titlePreview.select" /> selects that title and returns to the search; confirm the match with <Ui k="panel.common.save" />.
+
+For a file in a connected folder that uses an absolute episode number, enter the season and episode from the series card in the episode step. For future single-episode downloads from a group with consistent numbering, set up [absolute episode numbering for the series](/docs/panel/follow#absolute-episode-numbers).
 
 ## Library settings
 

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { UsenetCheck, UsenetConfig } from '@torsher/api-client'
+import { getErrorStatus } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -21,6 +23,7 @@ const saved = shallowRef<UsenetConfig | null>(null)
 const checked = shallowRef<UsenetCheck>()
 const shown = ref(false)
 const loading = ref(false)
+const loadError = ref(false)
 const checking = ref(false)
 const problem = ref(false)
 const approved = ref<string[]>()
@@ -93,14 +96,20 @@ function reset(config: UsenetConfig | null) {
 
 async function load() {
   loading.value = true
+  loadError.value = false
   try {
     const { config } = await withErrorMode('silent', () =>
       api.usenet.getUsenetConfig())
     reset(config)
     supported.value = true
   }
-  catch {
-    supported.value = false
+  catch (error) {
+    if (getErrorStatus(error) === 404) {
+      supported.value = false
+      return
+    }
+    supported.value = true
+    loadError.value = true
   }
   finally {
     loading.value = false
@@ -174,6 +183,7 @@ onMounted(load)
       </template>
       <template #actions>
         <Button
+          v-if="!loadError"
           type="button"
           variant="ghost"
           size="sm"
@@ -184,7 +194,24 @@ onMounted(load)
         </Button>
       </template>
     </ListGroup>
-    <form v-if="shown" class="grid max-w-2xl gap-4 p-4" @submit.prevent="save">
+    <div v-if="loadError" class="p-4">
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription
+          class="flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>{{ t("usenet.loadError") }}</span>
+          <Button type="button" variant="outline" size="sm" @click="load">
+            {{ t("panel.common.retry") }}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    </div>
+    <form
+      v-if="shown && !loadError"
+      class="grid max-w-2xl gap-4 p-4"
+      @submit.prevent="save"
+    >
       <div class="grid gap-2">
         <Label for="usenet-client-url">{{ t("usenet.url") }}</Label>
         <Input
@@ -288,13 +315,17 @@ onMounted(load)
         "
         variant="destructive"
       >
+        <CircleAlertIcon />
         <AlertDescription>{{ t("usenet.checkFailed") }}</AlertDescription>
       </Alert>
       <Alert v-if="saved?.restoreBlocked" variant="destructive">
+        <CircleAlertIcon />
         <AlertDescription>
           {{ t("panel.torrents.groups.attention") }}
           <a
             href="https://torsher.app/docs/setup/indexers#usenet-with-sabnzbd"
+            target="_blank"
+            rel="noopener noreferrer"
             class="underline"
           >
             {{ t("panel.nav.docs") }}
@@ -305,6 +336,7 @@ onMounted(load)
         {{ t("panel.sources.validation.apiKey") }}
       </p>
       <Alert v-if="checked?.pathReadable === false" variant="destructive">
+        <CircleAlertIcon />
         <AlertDescription>{{ t("usenet.pathUnreadable") }}</AlertDescription>
       </Alert>
       <p

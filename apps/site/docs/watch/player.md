@@ -77,7 +77,7 @@ Some devices can't switch tracks inside a file, so the stream restarts from the 
 
 ## Subtitles
 
-<Ui k="player.subtitles" /> appears when the file or the release has subtitles: tracks inside the video, separate files next to it (marked <Ui k="player.subtitleFile" />) and image subtitles from discs (marked <Ui k="player.subtitleBurnIn" />). Without a saved choice, subtitles start <Ui k="player.subtitlesOff" />. Choosing a language or explicitly selecting <Ui k="player.subtitlesOff" /> saves that choice for this title in your profile, including later episodes and app restarts. Full and forced subtitles are matched separately. For home videos without a catalog title, track choices belong to that file.
+<Ui k="player.subtitles" /> appears when the file or the release has subtitles — tracks inside the video, separate files next to it (marked <Ui k="player.subtitleFile" />) and image subtitles from discs (marked <Ui k="player.subtitleBurnIn" />) — or when a subtitle search provider or HTTP add-on with subtitles is connected. Without a saved choice, subtitles start <Ui k="player.subtitlesOff" />. Choosing a language or explicitly selecting <Ui k="player.subtitlesOff" /> saves that choice for this title in your profile, including later episodes and app restarts. Full and forced subtitles are matched separately. For home videos without a catalog title, track choices belong to that file.
 
 Image subtitles can't be drawn as text: the server burns them into the picture, so turning them on or off restarts the stream from the same point and needs transcoding.
 
@@ -130,6 +130,10 @@ With <Ui k="player.settings.autoNext" /> off, the episode ends paused with the c
 - **<Ui k="player.settings.subtitleSize" />**, **<Ui k="player.settings.subtitleBackground" />**, **<Ui k="player.settings.subtitlePosition" />** and **<Ui k="player.settings.subtitleColor" />**.
 - **<Ui k="player.settings.autoNext" />**.
 - **<Ui k="player.settings.link" />**: see below.
+
+## Watch Together
+
+When playing a matched movie or a single episode from the library on a supported device, select <Ui k="watchTogether.create" /> in the player controls to start a synchronized room, or open <Ui k="watchTogether.watch" /> to manage participants. During a room, the host controls playback while participants' timeline seeking, player settings, release switching and automatic next-episode playback are locked. See [Watch Together](/docs/watch/showcase#watch-together).
 
 ## Watch in another player
 

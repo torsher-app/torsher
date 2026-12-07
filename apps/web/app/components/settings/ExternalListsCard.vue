@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import type { ExternalList, ExternalLists } from '~/lib/externalLists'
 import { getErrorStatus } from '@torsher/api-client'
-import { ExternalLinkIcon } from '@lucide/vue'
+import { CircleAlertIcon, ExternalLinkIcon } from '@lucide/vue'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -21,6 +20,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import LoadingButton from '~/components/LoadingButton.vue'
 import SecretInput from '~/components/SecretInput.vue'
+import { dialogSheetClass } from '~/lib/dialog'
 import {
   externalListsKey as base,
   externalListErrorKey,
@@ -46,7 +46,7 @@ const removal = shallowRef<'key' | ExternalList>()
 const removalOpen = computed({
   get: () => removal.value !== undefined,
   set: (open) => {
-    if (!open)
+    if (!open && !busy.value)
       removal.value = undefined
   },
 })
@@ -152,17 +152,21 @@ function togglePause(list: ExternalList) {
   )
 }
 
-function remove() {
+async function remove() {
   const target = removal.value
+  if (!target || busy.value)
+    return
   if (target === 'key') {
-    void change(async () => {
+    await change(async () => {
       await api.settings.putExternalListKey({ apiKey: null })
       resetForm()
     })
   }
-  else if (target) {
-    void change(() => api.settings.deleteExternalList(target.id))
+  else {
+    await change(() => api.settings.deleteExternalList(target.id))
   }
+  if (!problem.value)
+    removal.value = undefined
 }
 
 function listStatus(list: ExternalList) {
@@ -196,11 +200,16 @@ onBeforeUnmount(() => {
     :title="t(`${base}.title`)"
     :description="t(`${base}.description`)"
   >
-    <Alert v-if="problem" variant="destructive" role="alert">
-      <AlertDescription>{{ t(problem) }}</AlertDescription>
-      <Button v-if="!data" size="sm" variant="outline" @click="load()">
-        {{ t("panel.common.retry") }}
-      </Button>
+    <Alert v-if="problem" variant="destructive">
+      <CircleAlertIcon />
+      <AlertDescription
+        class="flex flex-wrap items-center justify-between gap-2"
+      >
+        <span>{{ t(problem) }}</span>
+        <Button v-if="!data" size="sm" variant="outline" @click="load()">
+          {{ t("panel.common.retry") }}
+        </Button>
+      </AlertDescription>
     </Alert>
     <template v-if="data">
       <form
@@ -241,21 +250,27 @@ onBeforeUnmount(() => {
           </Button>
         </div>
       </form>
-      <p v-if="data.keyRejected" class="text-sm text-destructive" role="alert">
-        {{ t(`${base}.errors.keyRejected`) }}
-      </p>
+      <Alert v-if="data.keyRejected" variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription>
+          {{
+            t(`${base}.errors.keyRejected`)
+          }}
+        </AlertDescription>
+      </Alert>
       <p v-else class="text-sm text-muted-foreground">
         {{ t(`${base}.${data.hasKey ? "keySaved" : "errors.keyRequired"}`) }}
       </p>
-      <Alert
-        v-if="profilesState === 'error'"
-        variant="destructive"
-        role="alert"
-      >
-        <AlertDescription>{{ t(`${base}.errors.generic`) }}</AlertDescription>
-        <Button size="sm" variant="outline" @click="loadProfiles">
-          {{ t("panel.common.retry") }}
-        </Button>
+      <Alert v-if="profilesState === 'error'" variant="destructive">
+        <CircleAlertIcon />
+        <AlertDescription
+          class="flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>{{ t(`${base}.errors.generic`) }}</span>
+          <Button size="sm" variant="outline" @click="loadProfiles">
+            {{ t("panel.common.retry") }}
+          </Button>
+        </AlertDescription>
       </Alert>
 
       <ul v-if="data.lists.length" class="divide-y rounded-lg border">
@@ -266,7 +281,9 @@ onBeforeUnmount(() => {
                 {{ list.name }}
               </h3>
               <p class="break-words text-sm text-muted-foreground">
-                {{ profilesById.get(list.profileId) }} ·
+                <template v-if="profilesById.get(list.profileId)">
+                  {{ profilesById.get(list.profileId) }} ·
+                </template>
                 {{ t(`${base}.every${list.intervalHours}`) }}
               </p>
             </div>
@@ -394,7 +411,10 @@ onBeforeUnmount(() => {
         :profiles="profiles"
       />
       <AlertDialog v-model:open="removalOpen">
-        <AlertDialogContent>
+        <AlertDialogContent
+          :class="dialogSheetClass"
+          @escape-key-down="busy && $event.preventDefault()"
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>
               {{ removal === "key" ? t(`${base}.removeKey`) : removal?.name }}
@@ -408,14 +428,16 @@ onBeforeUnmount(() => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>
-              {{
-                t("panel.common.cancel")
-              }}
+            <AlertDialogCancel :disabled="busy">
+              {{ t("panel.common.cancel") }}
             </AlertDialogCancel>
-            <AlertDialogAction variant="destructive" @click="remove">
+            <LoadingButton
+              variant="destructive"
+              :loading="busy"
+              @click="remove"
+            >
               {{ t("panel.common.delete") }}
-            </AlertDialogAction>
+            </LoadingButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

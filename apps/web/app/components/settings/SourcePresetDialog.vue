@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SourcePreset } from '@torsher/api-client'
 import { getErrorMessage } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
@@ -81,6 +82,7 @@ const onSubmit = handleSubmit(async ({ name }) => {
       </DialogHeader>
       <form id="source-preset-name" class="grid gap-3" @submit="onSubmit">
         <Alert v-if="formError" variant="destructive">
+          <CircleAlertIcon />
           <AlertDescription>{{ formError }}</AlertDescription>
         </Alert>
         <Label for="source-preset-name-input">{{

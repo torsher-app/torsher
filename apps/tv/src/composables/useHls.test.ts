@@ -1,4 +1,4 @@
-import { effectScope } from 'vue'
+import { computed, effectScope, ref } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 function deferred<T>() {
@@ -190,5 +190,27 @@ it('keeps the legacy clock when the server does not provide a TS offset', async 
   })
   expect(hls.sourceTime(14)).toBe(14)
   expect(hls.mediaTime(12)).toBe(12)
+  scope.stop()
+})
+
+it('recomputes the Media3 clock and source seek limit from the current snapshot', async () => {
+  const { useHls } = await import('./useHls.ts')
+  const scope = effectScope()
+  const hls = scope.run(() => useHls(vi.fn()))!
+  const offset = ref<number>()
+  hls.attachNative(10, () => offset.value)
+  const ready = computed(hls.clockReady)
+  expect(ready.value).toBe(false)
+  expect(hls.nativeSeekLimit(100)).toBeUndefined()
+  offset.value = -9.5
+  expect(ready.value).toBe(true)
+  expect(hls.sourceTime(99.999)).toBeCloseTo(99.499)
+  expect(hls.mediaTime(99.8)).toBeCloseTo(100.3)
+  expect(hls.nativeSeekLimit(100)).toBe(99.5)
+  offset.value = -8
+  expect(hls.nativeSeekLimit(100)).toBe(98)
+  hls.detach()
+  expect(ready.value).toBe(false)
+  expect(hls.mediaTime(10)).toBe(10)
   scope.stop()
 })

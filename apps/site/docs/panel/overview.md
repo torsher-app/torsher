@@ -32,6 +32,7 @@ See [Update and roll back](/docs/maintain/update).
 | Problem | Opens | What to do |
 | --- | --- | --- |
 | The torrent engine isn't installed, isn't running or crashed | <Ui k="panel.nav.torrents" />, or <Ui k="panel.nav.logs" /> for crashes | [The torrent engine isn't running](/docs/troubleshooting#engine) |
+| Engine network protection is unavailable (configured interface or guard socket is missing) | <Ui k="panel.nav.torrents" /> | [Engine network protection is unavailable](/docs/troubleshooting#engine-bind) |
 | Free space is below the reserve, or torrents are paused for lack of space | <Ui k="panel.settings.nav.storage" /> | [Not enough free space](/docs/troubleshooting#low-space) |
 | Downloads and the library are on different volumes | <Ui k="panel.settings.nav.storage" /> | [Kept files are copied](/docs/troubleshooting#copies) |
 | An indexer doesn't respond, rejects requests or is gone from its manager | <Ui k="panel.nav.sources" />, filtered to <Ui k="panel.sources.filters.attention" /> | [An indexer doesn't respond](/docs/troubleshooting#indexer-error) |

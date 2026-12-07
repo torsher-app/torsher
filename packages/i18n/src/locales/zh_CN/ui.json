@@ -60,7 +60,8 @@
     "manualImport": "需要手动导入",
     "requestLimit": "已达请求上限",
     "newRequest": "新的媒体请求",
-    "requestDownload": "请求下载"
+    "requestDownload": "请求下载",
+    "actions": "{name} 的操作"
   },
   "addons": {
     "title": "HTTP 插件",
@@ -4038,7 +4039,8 @@
           "noGroup": "资源标题缺少发布组标记，例如 [Group]",
           "invalidNumbering": "请选择使用绝对集数的单集资源，编号不能是 SxxEyy 格式或集数范围",
           "outOfOrder": "所选 TMDB 顺序中没有这个编号"
-        }
+        },
+        "loadError": "无法加载集数编号选项"
       },
       "rules": {
         "title": "规则",
@@ -4743,6 +4745,8 @@
     "postProcessing": "后处理",
     "importing": "正在导入媒体库",
     "checkFailed": "无法验证连接",
+    "loadError": "无法加载 SABnzbd 设置",
+    "actionFailed": "无法更新 Usenet 任务",
     "pathUnreadable": "文件夹不可读",
     "reconcile": "核对任务",
     "release": "允许再次尝试",

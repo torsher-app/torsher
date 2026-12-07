@@ -1,11 +1,11 @@
 ---
 title: Downloads
-description: "Every torrent on the server: states and filters, adding a magnet link or a .torrent file, choosing files, keeping, setting the title, deleting, and what to do when a download is stuck."
+description: "Every torrent and Usenet job on the server: states and filters, adding a magnet link or a .torrent file, choosing files, keeping, private seeding rules, disk cleanup and troubleshooting."
 ---
 
 # Downloads
 
-<Ui k="panel.nav.torrents" /> lists every torrent on the server: what you watch on the TV, what you chose to download, and what you added here by hand. Here you see the progress, keep a torrent or let the cache remove it, fix its title and delete it.
+<Ui k="panel.nav.torrents" /> lists every torrent on the server — what you watch on the TV, what you chose to download, and what you added here by hand — as well as submitted [Usenet downloads](#usenet-downloads) when SABnzbd is connected. Here you see the progress, keep a torrent or let the cache remove it, fix its title and delete it.
 
 ::: tip What you'll learn
 What each state means, how to add a torrent from the panel, the difference between the cache and a kept torrent, and what to do when a download doesn't move.
@@ -139,6 +139,14 @@ If the torrent's own files are already gone, the library files are the only copy
 
 <Ui k="panel.torrents.restartEngine" /> in the top bar restarts the torrent engine when it seems stuck. Playback pauses for a few seconds and then picks up on its own. The button is unavailable while the engine is starting or not running.
 
+## Usenet downloads
+
+<Ui k="usenet.downloads" /> shows jobs submitted by Torsher. Wait for import before opening a finished file from the library. Pause, resume and remove external jobs in SABnzbd.
+
+If Torsher loses contact when sending a job, use <Ui k="usenet.reconcile" /> after the connection returns. Use <Ui k="usenet.release" /> only after checking that the job is absent from the SABnzbd queue and both parts of its history. When the archive is present but import cannot read it, correct the mount or its permissions and reconcile the existing job.
+
+[Set up Newznab and SABnzbd](/docs/setup/indexers#usenet-with-sabnzbd).
+
 ## If something went wrong
 
 - **<Ui k="panel.torrents.states.stalled" />.** Nobody is seeding the torrent. Choose another release with more seeders, see [Playback waits for peers](/docs/troubleshooting#waiting-for-peers).
@@ -151,11 +159,3 @@ If the torrent's own files are already gone, the library files are the only copy
 
 - [Following](/docs/panel/follow), for series that download by themselves.
 - [Settings](/docs/panel/settings#torrent), for speed limits, the queue and seeding.
-
-## Usenet downloads
-
-<Ui k="usenet.downloads" /> shows jobs submitted by Torsher. Wait for import before opening a finished file from the library. Pause, resume and remove external jobs in SABnzbd.
-
-If Torsher loses contact when sending a job, use <Ui k="usenet.reconcile" /> after the connection returns. Use <Ui k="usenet.release" /> only after checking that the job is absent from the SABnzbd queue and both parts of its history. When the archive is present but import cannot read it, correct the mount or its permissions and reconcile the existing job.
-
-[Set up Newznab and SABnzbd](/docs/setup/indexers#usenet-with-sabnzbd).

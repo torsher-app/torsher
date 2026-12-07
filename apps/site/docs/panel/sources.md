@@ -1,11 +1,11 @@
 ---
 title: Sources
-description: "The indexers Torsher searches: managers imported from Prowlarr or Jackett and their sync, indexers added by hand, statuses and checks, editing, disabling and deleting."
+description: "The sources Torsher searches: Torznab and Newznab indexers from Prowlarr or Jackett or added by hand, external HTTP add-ons, SABnzbd Usenet downloads, private-source rules and statuses."
 ---
 
 # Sources
 
-<Ui k="panel.nav.sources" /> lists the Torznab indexers the server searches for releases: any Torznab indexer works, for example Prowlarr or Jackett. Here you check that they answer, sync a manager, and turn indexers on and off. Torsher ships with no sources: you decide which ones to connect.
+<Ui k="panel.nav.sources" /> lists the sources the server searches for releases: any Torznab indexer (for example Prowlarr or Jackett), optional Newznab indexers with your own SABnzbd, and external HTTP add-ons. Here you check that they answer, sync a manager, set private-source rules and turn sources on and off. Torsher ships with no sources: you decide which ones to connect.
 
 ::: tip What you'll learn
 How to read the list of indexers and their statuses, how to keep a manager in sync, and what to do when an indexer stops answering.
@@ -19,8 +19,12 @@ How to read the list of indexers and their statuses, how to keep a manager in sy
 
 Two buttons in the top bar:
 
-- **<Ui k="panel.sources.importShort" />** opens <Ui k="panel.sources.import" />. Choose the manager, enter its address and API key, and select <Ui k="panel.sources.importDialog.submit" />. Torsher adds all its indexers and checks them. The address is how the Torsher server reaches the manager, for example `http://prowlarr:9696` in the same `docker-compose.yml`, not `localhost`.
-- **<Ui k="panel.sources.add" />** adds one Torznab indexer: a <Ui k="panel.sources.addDialog.name" />, its <Ui k="panel.sources.addDialog.url" /> and <Ui k="panel.sources.addDialog.apiKey" />. Leave the key empty if the indexer needs none. <Ui k="panel.sources.addDialog.submit" /> checks the indexer before saving it.
+- **<Ui k="panel.sources.importShort" />** opens <Ui k="panel.sources.import" />. Choose the manager, enter its address and API key, optionally enable <Ui k="usenet.importNewznab" /> for Prowlarr, and select <Ui k="panel.sources.importDialog.submit" />. Torsher adds its indexers and checks them. The address is how the Torsher server reaches the manager, for example `http://prowlarr:9696` in the same `docker-compose.yml`, not `localhost`.
+- **<Ui k="panel.sources.add" />** adds one Torznab or <Ui k="usenet.newznab" /> indexer: choose its <Ui k="usenet.protocol" />, enter a <Ui k="panel.sources.addDialog.name" />, its <Ui k="panel.sources.addDialog.url" /> and <Ui k="panel.sources.addDialog.apiKey" /> (and <Ui k="usenet.downloadOrigins" /> for Newznab if downloads come from another host). Leave the key empty if the indexer needs none. <Ui k="panel.sources.addDialog.submit" /> checks the indexer before saving it.
+
+## Connect Usenet (SABnzbd)
+
+The <Ui k="usenet.title" /> section on <Ui k="panel.nav.sources" /> connects your own <Ui k="usenet.sabnzbd" /> instance for downloading releases from <Ui k="usenet.newznab" /> indexers into the library. Set <Ui k="usenet.url" />, <Ui k="usenet.category" />, <Ui k="usenet.remoteRoot" /> and <Ui k="usenet.localRoot" />, then confirm private network addresses if prompted. See [Usenet with SABnzbd](/docs/setup/indexers#usenet-with-sabnzbd) for the full setup and Docker mount instructions.
 
 ## Connect an HTTP add-on
 
@@ -53,7 +57,7 @@ Above the list are the filters <Ui k="panel.sources.filters.all" />, <Ui k="pane
 | <Ui k="panel.sources.status.auth" /> | The indexer rejected the API key. |
 | <Ui k="panel.sources.status.timeout" /> | It didn't respond in time. Search goes on through the others. |
 | <Ui k="panel.sources.status.unreachable" /> | The server can't reach the address. |
-| <Ui k="panel.sources.status.bad_response" /> | The address answered, but not with Torznab. |
+| <Ui k="panel.sources.status.bad_response" /> | The address answered, but not with Torznab or Newznab. |
 | <Ui k="panel.sources.status.remote" /> | The indexer answered with an error. |
 | Gone from the manager | It was removed in Prowlarr or Jackett, and Torsher doesn't search it. Add it back in the manager and sync, or delete it. |
 
@@ -77,7 +81,7 @@ Click an indexer to open its card:
 - **<Ui k="panel.sources.card.status" />.** The last check and its result.
 - **<Ui k="panel.sources.card.url" />,** **<Ui k="panel.sources.card.source" />** (the manager or <Ui k="panel.sources.indexers.manual" />), **<Ui k="panel.sources.card.modes.label" />** and **<Ui k="panel.sources.card.categories" />.**
 
-Buttons at the bottom: <Ui k="panel.sources.indexers.test" />, <Ui k="panel.sources.indexers.edit" /> for an indexer added by hand (its name and a new API key; leave the key empty to keep the current one) or a link to the manager for an imported one, and <Ui k="panel.common.delete" />.
+Buttons at the bottom: <Ui k="panel.sources.indexers.test" />, <Ui k="panel.sources.indexers.edit" /> (for any indexer: private-source policy, and for manual indexers also the name, URL and API key — leave the key empty to keep the current one), a link to the manager for an imported indexer, and <Ui k="panel.common.delete" />.
 
 The menu at the end of each row has the same actions, plus <Ui k="panel.sources.indexers.disable" /> or <Ui k="panel.sources.indexers.enableSearch" /> and <Ui k="panel.sources.indexers.copyUrl" />.
 
@@ -87,7 +91,7 @@ Open the indexer's card and select <Ui k="panel.sources.indexers.edit" /> to set
 
 Use <Ui k="panel.sources.privatePolicy.automation" /> to control background search and grabs. You can still choose this source yourself with that switch off. A private source must provide a .torrent file. The file's own private flag also applies when the indexer is configured as public.
 
-Set <Ui k="panel.sources.privatePolicy.ratio" /> and <Ui k="panel.sources.privatePolicy.time" /> if your tracker publishes those rules. With <Ui k="panel.sources.privatePolicy.automatic" />, two entered minimums both apply. A requirement supplied by the indexer for a specific release applies independently. See [Seeding requirements](/docs/panel/downloads#seeding-requirements).
+Set <Ui k="panel.sources.privatePolicy.ratio" />, <Ui k="panel.sources.privatePolicy.time" /> and <Ui k="panel.sources.privatePolicy.mode" /> if your tracker publishes those rules. With <Ui k="panel.sources.privatePolicy.automatic" /> or <Ui k="panel.sources.privatePolicy.and" />, two entered minimums both apply; with <Ui k="panel.sources.privatePolicy.or" />, reaching either minimum satisfies the source rule. A requirement supplied by the indexer for a specific release applies independently. See [Seeding requirements](/docs/panel/downloads#seeding-requirements).
 
 ## Disable or delete an indexer
 

@@ -477,6 +477,20 @@
       "when": 1796399784213,
       "tag": "0067_shared-watchlist-permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1796433414620,
+      "tag": "0068_anime-episode-binding",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1796487873794,
+      "tag": "0069_follow-anime-rejections",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,8 @@ const props = defineProps<{
   hasNext: boolean
   skipLabel?: string
   roomLabel?: string
+  roomBadge?: number
+  roomBusy?: boolean
   transportLocked?: boolean
   showSettings?: boolean
 }>()
@@ -178,8 +180,16 @@ const peersText = computed(() => {
     </header>
 
     <div class="osd__bottom">
+      <PlayerTimeline
+        v-if="transportLocked"
+        :locked="true"
+        :position="position"
+        :duration="duration"
+        :buffer-end="bufferEnd"
+        :scrub-target="null"
+      />
       <FocusSection
-        v-if="!transportLocked"
+        v-else
         name="player-timeline"
         :edges="{ up: 'player-back', down: 'player-buttons' }"
         manual-scroll
@@ -283,11 +293,18 @@ const peersText = computed(() => {
           <ActionButton
             v-if="roomLabel"
             v-focusable
-            icon="play"
+            icon="watchTogether"
             :label="roomLabel"
+            :aria-disabled="roomBusy || undefined"
             class="osd__button"
-            @click="emit('room')"
-          />
+            @click="!roomBusy && emit('room')"
+          >
+            <span
+              v-if="roomBadge && roomBadge > 0"
+              class="osd__room-badge"
+              aria-hidden="true"
+            >{{ roomBadge }}</span>
+          </ActionButton>
           <!-- Настройки — значком в своём блоке у правого края: кнопки ряда
                сжимаются до него, но не наезжают -->
           <template v-if="showSettings !== false" #end>
@@ -484,5 +501,21 @@ const peersText = computed(() => {
 .osd__button :deep(.action-button__value) {
   font-size: calc(var(--u) * 22);
   opacity: 0.72;
+}
+
+.osd__room-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--u) * 30);
+  height: calc(var(--u) * 30);
+  margin-left: calc(var(--u) * 12);
+  padding: 0 calc(var(--u) * 8);
+  border-radius: calc(var(--u) * 15);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: calc(var(--u) * 20);
+  font-weight: 700;
+  line-height: 1;
 }
 </style>

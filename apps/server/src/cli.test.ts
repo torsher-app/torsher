@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { generatePassword, runCli } from './cli.ts'
 import { getDb, migrateDb } from './db/index.ts'
-import { users } from './db/schema.ts'
+import { metaCache, titleAliases, users } from './db/schema.ts'
 import { createBackup } from './services/backups/create.ts'
 import { deriveKeyMaterial } from './services/backups/crypto.ts'
 import {
@@ -105,6 +105,88 @@ describe('generatePassword', () => {
     expect(password).toMatch(/^[a-z2-9]{5}(?:-[a-z2-9]{5}){3}$/)
     expect(password).not.toMatch(/[01ilo]/)
   })
+})
+
+it('проверяет год завершённого сериала и не использует устаревшие алиасы', async () => {
+  const dataDir = tempDataDir()
+  const databasePath = join(dataDir, 'database-placeholder')
+  const seriesId = 900001
+  const titleId = `tmdb:tv:${seriesId}`
+  const alias = 'Iverne Clock Atlas'
+  const staleAlias = 'Retired Catalog Alias'
+  const releaseGroup = 'ExampleGroup'
+  try {
+    writeFileSync(databasePath, '')
+    writeFileSync(
+      join(dataDir, 'anime-episode-map.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        rules: [
+          {
+            tmdbSeriesId: seriesId,
+            alias,
+            releaseGroup,
+            entries: [
+              {
+                absolute: 25,
+                season: 2,
+                episode: 1,
+                tmdbEpisodeId: 900025,
+                sourceNote: 'Synthetic mapping',
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    const db = getDb()
+    db.insert(metaCache)
+      .values({
+        key: `${titleId}:identity:v3`,
+        json: JSON.stringify({
+          id: seriesId,
+          name: alias,
+          first_air_date: '2013-01-01',
+          last_air_date: '2015-01-01',
+          status: 'Ended',
+        }),
+        fetchedAt: new Date(),
+      })
+      .run()
+    db.insert(titleAliases)
+      .values({
+        titleId,
+        value: staleAlias,
+        normalized: 'retiredcatalogalias',
+        kind: 'official',
+        lang: 'en',
+        syncedAt: new Date(0),
+      })
+      .run()
+
+    const { io, out, err } = fakeIo()
+    expect(
+      await runCli(
+        [
+          'anime-map',
+          String(seriesId),
+          `[${releaseGroup}] ${alias} - 025 (2025) [1080p]`,
+        ],
+        io,
+        { dataDir, databasePath },
+      ),
+    ).toBe(1)
+    expect(out).toEqual([`Known aliases: ${alias}`])
+    expect(err).toEqual([
+      'Release title does not match the TMDB series confidently',
+    ])
+    expect(
+      db.select({ value: titleAliases.value }).from(titleAliases).all(),
+    ).toContainEqual({ value: staleAlias })
+  }
+  finally {
+    rmSync(dataDir, { recursive: true, force: true })
+  }
 })
 
 describe('копии из командной строки', () => {

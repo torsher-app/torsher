@@ -23,7 +23,12 @@ import {
   scheduleOf,
   subscribersOf,
 } from './index.ts'
-import { unsureCounts } from './panel.ts'
+import { savedAnimeOrderSummary } from './animeMap.ts'
+import {
+  animeRejectionsOf,
+  candidateDecisions,
+  unsureCounts,
+} from './panel.ts'
 import { requestedSearch } from './search.ts'
 import {
   firstEpisodes,
@@ -250,21 +255,28 @@ export async function followDetailsOf(
       .from(followEpisodes)
       .where(eq(followEpisodes.followId, follow.id))
       .all()
-      .map(row => [episodeKey(row), row.decisions?.length ?? 0]),
+      .map(row => [episodeKey(row), row.decisions]),
   )
+  const ambiguous = animeRejectionsOf(follow.id)
 
   return {
     ...view,
-    episodes: states.map(item => ({
-      season: item.season,
-      episode: item.episode,
-      airDate: item.airDate,
-      state: item.state,
-      waitUntil: item.waitUntil?.toISOString(),
-      candidates: candidates.get(episodeKey(item)) ?? 0,
-    })),
+    episodes: states.map((item) => {
+      const key = episodeKey(item)
+      return {
+        season: item.season,
+        episode: item.episode,
+        airDate: item.airDate,
+        state: item.state,
+        waitUntil: item.waitUntil?.toISOString(),
+        candidates: candidateDecisions(candidates.get(key), ambiguous[key])
+          .length,
+      }
+    }),
     lastSearchAt: follow.lastSearchAt?.toISOString() ?? null,
     nextSearchAt: follow.nextSearchAt?.toISOString() ?? null,
     searchRequested: requestedSearch(follow.id) === 'manual',
+    episodeOrder:
+      follow.kind === 'series' ? savedAnimeOrderSummary(follow.titleId) : null,
   }
 }

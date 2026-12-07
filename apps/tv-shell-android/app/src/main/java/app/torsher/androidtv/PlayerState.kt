@@ -35,25 +35,35 @@ fun mediaErrorCode(errorCode: Int): Int = when (errorCode) {
  */
 class PlayerState {
     var time = 0.0
+    var frameTime: Double? = null
     var duration: Double? = null
     var buffered = 0.0
     var paused = true
     var ended = false
     var rate = 1f
     var readyState = HAVE_NOTHING
+    var seeking = false
+    var seekId: Int? = null
+    var tsOffset: Double? = null
     var audio: List<AudioTrackState> = emptyList()
     var error: PlayerErrorState? = null
     val events = mutableListOf<String>()
 
     fun reset() {
         time = 0.0
+        frameTime = null
         duration = null
         buffered = 0.0
         paused = true
         ended = false
+        rate = 1f
         readyState = HAVE_NOTHING
+        seeking = false
+        seekId = null
+        tsOffset = null
         audio = emptyList()
         error = null
+        events.clear()
     }
 
     fun snapshot(sourceId: String? = null, playing: Boolean = false, foreground: Boolean = true): String = JSONObject()
@@ -62,12 +72,16 @@ class PlayerState {
         .put("foreground", foreground)
         .put("type", "player.state")
         .put("time", time)
+        .put("frameTime", frameTime ?: JSONObject.NULL)
         .put("duration", duration ?: JSONObject.NULL)
         .put("buffered", buffered)
         .put("paused", paused)
         .put("ended", ended)
         .put("rate", rate.toDouble())
         .put("readyState", readyState)
+        .put("seeking", seeking)
+        .put("seekId", seekId ?: JSONObject.NULL)
+        .put("tsOffset", tsOffset ?: JSONObject.NULL)
         .put(
             "audio",
             JSONArray(

@@ -21,6 +21,7 @@ type Rejection = FollowCandidate['rejections'][number]
 // без строки показывается общим текстом, а не ключом
 const REJECTIONS = new Set([
   'title_unsure',
+  'anime_number_ambiguous',
   'screen_copy',
   'no_russian',
   'no_original',

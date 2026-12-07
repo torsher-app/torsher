@@ -66,6 +66,16 @@ describe('backAction', () => {
     })
   })
 
+  it('из экрана подключения к комнате возвращается на главную', () => {
+    const join = route('/watch-together')
+    expect(backAction(join, '/')).toEqual({ kind: 'history' })
+    expect(backAction(join, '/library')).toEqual({
+      kind: 'replace',
+      path: '/',
+    })
+    expect(backAction(join, undefined)).toEqual({ kind: 'replace', path: '/' })
+  })
+
   it('домашнее видео — назад в «Библиотеку», альбом — к альбомам', () => {
     const section = route('/home-video')
     const album = route('/home-video/album', {}, { album: 'Отпуск' })
@@ -208,6 +218,8 @@ describe('backAction', () => {
       '/series',
       '/search',
       '/mine',
+      '/guest/requests',
+      '/guest/devices',
       '/settings',
       '/about',
     ]) {

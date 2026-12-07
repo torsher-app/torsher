@@ -4,7 +4,13 @@ import type { LibraryFolder, MediaFile } from '../../db/schema.ts'
 import type { KindHint } from './recognize.ts'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { matchFiles, parseRelease, titleKey } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  fileEpisodeNumbering,
+  matchFiles,
+  parseRelease,
+  titleKey,
+} from '@torsher/release-parser'
 import { and, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { libraries, libraryFolders, mediaFiles } from '../../db/schema.ts'
@@ -263,13 +269,20 @@ export function planFiles(rows: MediaFile[], group: string, series: boolean) {
   const base
     = rows.length === 1 && rows[0]!.relPath === group ? '' : `${group}/`
   const parsed = parseRelease(fileName(group))
-  const matches = matchFiles(
-    rows.map(row => ({
-      path: row.relPath.slice(base.length),
-      size: row.size,
-    })),
-    parsed,
+  const separatedNumbering = classifyEpisodeNumbering(parsed)
+  const entries = rows.map(row => ({
+    path: row.relPath.slice(base.length),
+    size: row.size,
+  }))
+  const numbered = matchFiles(entries, parsed)
+  const nonSeasonal = new Set(
+    numbered
+      .filter(
+        file => file.kind === 'video' && fileEpisodeNumbering(file.path),
+      )
+      .map(file => file.path),
   )
+  const matches = nonSeasonal.size ? matchFiles(entries) : numbered
   const onlySeason
     = parsed.seasons.length === 1 ? parsed.seasons[0] : undefined
 
@@ -281,7 +294,7 @@ export function planFiles(rows: MediaFile[], group: string, series: boolean) {
       const match = matches[index]
       const video = match?.kind === 'video'
 
-      if (!video)
+      if (!video || separatedNumbering || nonSeasonal.has(match.path))
         return { row, video, episode: null }
 
       if (!series) {

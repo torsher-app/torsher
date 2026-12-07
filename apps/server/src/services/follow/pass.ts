@@ -19,9 +19,16 @@ import type { NewPending } from './notify.ts'
 import type { UpgradeCheck, UpgradeTarget } from './upgrade.ts'
 import type { EpisodeRef, EpisodeWithState } from './wanted.ts'
 import type { VideoClass } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  matchTitle,
+  parseRelease,
+  videoResolution,
+} from '@torsher/release-parser'
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import {
+  followAnimeRejections,
   followEpisodes,
   follows,
   followSeasons,
@@ -29,9 +36,19 @@ import {
   mediaFiles,
 } from '../../db/schema.ts'
 import { summaryOf } from '../mine/cards.ts'
+import { syncTitleAliases } from '../sources/aliases.ts'
 import { rankReleases } from '../sources/rank.ts'
 import { knownResolutions } from '../sources/resolution.ts'
 import { getTitleIdentity } from '../tmdb/index.ts'
+import {
+  animeEntriesFor,
+  animeEntry,
+  animeProof,
+  checkAnimeTmdb,
+  hasAnimeNumbering,
+  overlapsAnimeSeason,
+  refreshAnimeNumbering,
+} from './animeMap.ts'
 import { followSourceProfile } from './audio.ts'
 import { movieAvailableFrom } from './availability.ts'
 import { blockedReleases } from './blocklist.ts'
@@ -48,6 +65,7 @@ import {
   grabCandidate,
   pendingOf,
   pendingSourceAllowed,
+  resetAnimeCandidate,
   resetEpisodes,
   updateEpisodes,
 } from './grab.ts'
@@ -192,6 +210,30 @@ function decisionsFor(plan: SeasonPlan, episode: EpisodeRef) {
     )
 }
 
+function saveAnimeRejections(
+  follow: Follow,
+  rejected: Map<string, FollowDecision[]>,
+  fullSearch: boolean,
+) {
+  if (rejected.size) {
+    const decisions = Object.fromEntries(rejected)
+    getDb()
+      .insert(followAnimeRejections)
+      .values({ followId: follow.id, decisions })
+      .onConflictDoUpdate({
+        target: followAnimeRejections.followId,
+        set: { decisions },
+      })
+      .run()
+  }
+  else if (fullSearch) {
+    getDb()
+      .delete(followAnimeRejections)
+      .where(eq(followAnimeRejections.followId, follow.id))
+      .run()
+  }
+}
+
 function historyBySeason(
   follow: Follow,
   kind: 'found' | 'pending' | 'missing' | 'downloaded',
@@ -276,7 +318,9 @@ function savePlan(
     const row = rows.get(key)
     const candidate = pendingOf(
       item.candidate.release,
-      topicOfRelease(item.candidate.release, topics),
+      item.candidate.release.animeEpisode
+        ? undefined
+        : topicOfRelease(item.candidate.release, topics),
     )
 
     db.update(followEpisodes)
@@ -479,6 +523,11 @@ async function takeCandidate(
     return 'blocked' as const
   }
   const mode = followById(follow.id)?.mode ?? follow.mode
+  const numbering = classifyEpisodeNumbering(parseRelease(candidate.title))
+  if (numbering && (mode !== 'download' || !candidate.animeEpisode)) {
+    resetAnimeCandidate(follow, candidate, episodes)
+    return 'blocked' as const
+  }
 
   return mode === 'notify'
     ? pickCandidate(follow, candidate, episodes, options)
@@ -498,8 +547,25 @@ async function decideFollowImpl(
   now = new Date(),
   observe?: (season: number, plan: SeasonPlan, episodes: number) => void,
 ) {
+  const canonical: FoundRelease[] = []
+  const absolute: FoundRelease[] = []
+  for (const release of releases) {
+    const numbering = classifyEpisodeNumbering(release.parsed)
+    if (!numbering)
+      canonical.push(release)
+    else if (numbering === 'absolute' && release.match.confidence === 'high')
+      absolute.push(release)
+  }
+  const animeReady
+    = follow.kind === 'series'
+      && follow.mode === 'download'
+      && absolute.length
+      && hasAnimeNumbering(follow.titleId)
+      && (await refreshAnimeNumbering(follow.titleId)) === 'ready'
+  const animeEntries = animeReady ? animeEntriesFor(follow.titleId) : []
   const guard = voiceGuard(follow, [
-    ...new Set(releases.flatMap(release => release.parsed.seasons)),
+    ...new Set(canonical.flatMap(release => release.parsed.seasons)),
+    ...new Set(animeEntries.map(entry => entry.season)),
     follow.startSeason,
   ])
   let observedCurrent = true
@@ -512,7 +578,7 @@ async function decideFollowImpl(
     return
 
   if (follow.kind === 'series')
-    await recordTrackerEpisodes(follow.titleId, releases, now)
+    await recordTrackerEpisodes(follow.titleId, canonical, now)
 
   if (!currentRules())
     return
@@ -532,12 +598,81 @@ async function decideFollowImpl(
     return
 
   const identity = await getTitleIdentity(follow.titleId)
+  releases = canonical
+  const rejectedAnime = new Map<string, FollowDecision[]>()
+  if (animeEntries.length && identity && wanted.length) {
+    const aliases = syncTitleAliases(follow.titleId, identity).map(
+      alias => alias.value,
+    )
+    const needed = new Set(wanted.map(episodeKey))
+    const checks = new Map<
+      string,
+      Awaited<ReturnType<typeof checkAnimeTmdb>>
+    >()
+    for (const release of absolute) {
+      if (
+        matchTitle(release.parsed, {
+          aliases,
+          kind: 'series',
+          year: identity.year,
+          endYear: identity.endYear,
+          seasonYears: identity.seasonYears,
+        }).confidence !== 'high'
+      ) {
+        continue
+      }
+      const match = animeEntry(follow.titleId, release.parsed, aliases)
+      if (!('entry' in match) || !needed.has(episodeKey(match.entry)))
+        continue
+      const { entry } = match
+      if (overlapsAnimeSeason(entry, identity.episodeCounts, animeEntries)) {
+        const key = episodeKey(entry)
+        const items = rejectedAnime.get(key) ?? []
+        if (
+          items.length < DECISIONS_PER_EPISODE
+          && !items.some(item => item.id === release.id)
+        ) {
+          items.push({
+            id: release.id,
+            title: release.title,
+            infoHash: release.infoHash,
+            indexers: release.indexers.map(item => item.name),
+            size: release.size,
+            seeders: release.seeders,
+            quality: videoResolution(release.parsed)?.value,
+            verdict: 'rejected',
+            rejections: [{ code: 'anime_number_ambiguous', type: 'permanent' }],
+          })
+          rejectedAnime.set(key, items)
+        }
+        continue
+      }
+      const status
+        = checks.get(entry.revision) ?? (await checkAnimeTmdb(entry))
+      checks.set(entry.revision, status)
+      if (status !== 'verified')
+        continue
+      const { season, episode } = entry
+      releases.push({
+        ...release,
+        animeEpisode: animeProof(entry),
+        parsed: {
+          ...release.parsed,
+          seasons: [season],
+          episodes: { from: episode, to: episode, unit: 'episode' },
+        },
+      })
+    }
+  }
+
   const availability = await movieAvailability(follow, now)
   const rows = new Map(
     episodeRows(follow.id).map(row => [episodeKey(row), row]),
   )
   if (!currentRules())
     return
+  if (follow.kind === 'series')
+    saveAnimeRejections(follow, rejectedAnime, !!observe)
   const profile = followSourceProfile(follow)
   const ctx: DecideContext = {
     kind: follow.kind,
@@ -586,7 +721,9 @@ async function decideFollowImpl(
     )
 
     for (const release of inSeason) {
-      const topic = topicOfRelease(release, topics)
+      const topic = release.animeEpisode
+        ? undefined
+        : topicOfRelease(release, topics)
 
       if (topic)
         seenTopics.add(topic.id)
@@ -655,7 +792,9 @@ async function decideFollowImpl(
         follow,
         pendingOf(
           grab.candidate.release,
-          topicOfRelease(grab.candidate.release, topics),
+          grab.candidate.release.animeEpisode
+            ? undefined
+            : topicOfRelease(grab.candidate.release, topics),
         ),
         grab.episodes,
         {

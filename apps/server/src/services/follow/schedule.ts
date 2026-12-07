@@ -5,7 +5,7 @@ import {
 } from '../libraryMaintenance/admission.ts'
 import { logFor } from '../logs/index.ts'
 import { followErrorFacts, followFailureIdentity } from './logDiagnostics.ts'
-import { liveTorrents } from '../torrents/index.ts'
+import { liveTorrents, reconcileAnimeSelections } from '../torrents/index.ts'
 import { purgeBlocklist } from './blocklist.ts'
 import { feedPass } from './feed.ts'
 import { continueGrabs } from './grab.ts'
@@ -39,9 +39,9 @@ let purgedAt = 0
  * метаданных, кончилось окно или освободилось место, файл лёг в библиотеку
  * или заменён апгрейдом, серия выбрана в режиме «Только уведомлять» (и о них
  * уведомления), фильм больше нечем заменить,
- * лента индексаторов, целевой поиск. Без действующих слежений никуда не ходит.
- * Незаконченная подмена темы продолжается всегда: это не поиск, а раздача,
- * которую нельзя оставить забытой.
+ * лента индексаторов, целевой поиск. Поиск работает с действующими слежениями.
+ * Незаконченные операции с уже добавленной раздачей восстанавливаются также
+ * после удаления или паузы подписки.
  */
 export async function followAutomation(now = new Date()) {
   if (restoreHeld())
@@ -53,6 +53,7 @@ export async function followAutomation(now = new Date()) {
     await purgeTrackerEpisodes()
   }
 
+  await reconcileAnimeSelections()
   await continueRefreshes(now)
 
   const releases: Array<() => void> = []
@@ -70,7 +71,7 @@ export async function followAutomation(now = new Date()) {
     }
   })
   try {
-    // Без слежений автоматика никуда не ходит; после старта сервера — пауза
+    // Новые действия требуют активной подписки и ждут паузу после старта.
     if (!active.length || isQuietAfterStart(now))
       return
 

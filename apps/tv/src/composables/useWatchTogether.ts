@@ -1,4 +1,5 @@
 import { getErrorStatus } from '@torsher/api-client'
+import type { PlayerSnapshot } from '../lib/nativeVideo.ts'
 import type { RoomEntry, RoomSnapshot } from '../lib/watchTogether.ts'
 import { computed, onScopeDispose, ref, shallowRef } from 'vue'
 import { api } from '../api.ts'
@@ -18,12 +19,23 @@ interface RoomMedia {
   mediaTime: (time: number) => number
   clockReady: boolean
   seekOnly: boolean
+  webosMse?: boolean
+  native?: PlayerSnapshot | null
+  nativeSeekLimit?: number
 }
+
+const CLOCK_READY_MS = 15_000
+const PREPARATION_TOLERANCE_SEC = 0.28
+const NATIVE_FRAME_TOLERANCE_SEC = 1
+const WEBOS_CORRECTION_TOLERANCE_SEC = 0.75
+const WEBOS_DECODER_RESUME_MS = 350
 
 export function useWatchTogether(
   entry: RoomEntry,
   media: () => RoomMedia | undefined,
   onSeek: () => void,
+  onUnavailable: () => void,
+  onBackground?: () => void,
 ) {
   const binding = entry.binding
   const snapshot = shallowRef(entry.snapshot)
@@ -51,16 +63,23 @@ export function useWatchTogether(
   let lastPresence = 0
   let lostSince: number | undefined
   let clock: { rtt: number, offset: number } | undefined
-  const clockSamples: { rtt: number, offset: number }[] = []
   let clockRun = 0
-  let refreshing = false
+  let presenceRequest: Promise<void> | undefined
   let reportPending = false
+  let catchingUp = false
+  let hidden = false
+  let nativeHidden = false
+  let visibilityEpoch = 0
+  let attached: RoomMedia | undefined
+  let clockDeadline: number | undefined
+  let clockPausedAt: number | undefined
   let sampledAt = 0
   let lastCorrectionAt = -Infinity
   let rateUntil = 0
   let largeSamples = 0
   let seekingTo: number | undefined
   let seekStartedAt = 0
+  let seekRun = 0
   let seekLatencyMs = 300
   let projectedUntil = 0
   let observed: number | undefined
@@ -70,6 +89,7 @@ export function useWatchTogether(
   let playing = false
   let launching = false
   let launchRun = 0
+  let latestPlay = 0
   let buffering = false
   let correctionFailures = 0
 
@@ -79,6 +99,17 @@ export function useWatchTogether(
       || value.stateVersion < snapshot.value.stateVersion
     ) {
       return
+    }
+    const previous = snapshot.value
+    if (
+      previous.preparationGeneration !== value.preparationGeneration
+      && Math.abs(
+        value.anchorPositionSec
+        - roomPosition(previous, value.anchorServerTimeMs),
+      ) > PREPARATION_TOLERANCE_SEC
+    ) {
+      observed = undefined
+      sampledPosition = undefined
     }
     snapshot.value = value
     const self = value.members.find(
@@ -95,18 +126,25 @@ export function useWatchTogether(
   }
 
   function end() {
+    if (stopped)
+      return
     ended.value = true
     pause()
     stop()
   }
 
-  function pause() {
+  function setRate(element: HTMLVideoElement, rate: number) {
+    if (element.playbackRate !== rate)
+      element.playbackRate = rate
+  }
+
+  function pause(element = media()?.element) {
     launchRun++
     launching = false
-    const element = media()?.element
     if (element) {
-      element.playbackRate = 1
-      element.pause()
+      setRate(element, 1)
+      if (!element.paused)
+        element.pause()
     }
     playing = false
     buffering = false
@@ -135,6 +173,35 @@ export function useWatchTogether(
       watchTogetherEntry.value = undefined
       watchTogetherInvitation.value = undefined
     }
+  }
+
+  function sameMedia(a: RoomMedia | undefined, b: RoomMedia | undefined) {
+    return a?.element === b?.element && a?.generation === b?.generation
+  }
+
+  function mediaChanged(input = media()) {
+    if (sameMedia(attached, input))
+      return
+    pause(attached?.element ?? input?.element)
+    attached = input
+    seekRun++
+    prepareKey = undefined
+    prepared = false
+    seekingTo = undefined
+    projectedUntil = 0
+    observed = undefined
+    lastCorrectionAt = -Infinity
+    seekLatencyMs = 300
+    correctionFailures = 0
+    clockDeadline = undefined
+    clockPausedAt = undefined
+  }
+
+  function unavailable() {
+    if (stopped)
+      return
+    leave()
+    onUnavailable()
   }
 
   async function measureClock(probes: number) {
@@ -176,7 +243,6 @@ export function useWatchTogether(
     stream?.close()
     stream = undefined
     clock = undefined
-    clockSamples.length = 0
     prepared = false
     clearTimeout(retryTimer)
     if (performance.now() - lostSince >= 30_000) {
@@ -187,10 +253,24 @@ export function useWatchTogether(
     retryTimer = setTimeout(connect, 750 + Math.random() * 500)
   }
 
-  async function presence() {
-    if (stopped || refreshing)
+  function presence() {
+    if (stopped)
       return
-    refreshing = true
+    presenceRequest ??= readPresence().finally(() => {
+      presenceRequest = undefined
+    })
+    return presenceRequest
+  }
+
+  async function confirmActive() {
+    // The pending response may describe the room before the media failure.
+    if (presenceRequest)
+      await presenceRequest
+    await presence()
+    return !stopped
+  }
+
+  async function readPresence() {
     try {
       const state = await api.watchTogether.postWatchTogetherStatus({
         binding,
@@ -200,6 +280,15 @@ export function useWatchTogether(
         return
       pending.value = state.pending
       accept(state.snapshot)
+      if (
+        !stopped
+        && !disconnected.value
+        && snapshot.value.members.find(
+          member => member.memberId === binding.memberId,
+        )?.status === 'disconnected'
+      ) {
+        reconnect()
+      }
     }
     catch (error) {
       const status = getErrorStatus(error)
@@ -213,9 +302,6 @@ export function useWatchTogether(
       ) {
         reconnect()
       }
-    }
-    finally {
-      refreshing = false
     }
   }
 
@@ -320,15 +406,34 @@ export function useWatchTogether(
     }
   }
 
+  function isHidden(input = media()) {
+    return (
+      document.hidden
+      || (input?.native ? !input.native.foreground : nativeHidden)
+    )
+  }
+
   function report(
     status: 'ready' | 'buffering' | 'catchingUp',
     input: RoomMedia,
   ) {
-    if (reportPending || !clock || stopped)
+    if (status === 'catchingUp')
+      catchingUp = true
+    if (reportPending || stopped || disconnected.value)
       return false
-    const time = clock
+    const rtt = clock?.rtt
+    if (
+      status === 'ready'
+      && (rtt === undefined || hidden || isHidden(input) || catchingUp)
+    ) {
+      return false
+    }
+    const epoch = visibilityEpoch
+    const reportedSeek = seekRun
     const generation = snapshot.value.preparationGeneration
     reportPending = true
+    if (status === 'catchingUp')
+      catchingUp = false
     const connection = connectionId
     const base = {
       binding,
@@ -343,19 +448,27 @@ export function useWatchTogether(
           ? {
               ...base,
               status,
-              actualPositionSec: input.sourceTime(input.element.currentTime),
+              actualPositionSec: input.sourceTime(
+                input.native?.time ?? input.element.currentTime,
+              ),
               hasUsableBuffer:
                 input.element.readyState >= input.element.HAVE_FUTURE_DATA,
               canPlay: !needsGesture.value,
-              rttMs: time.rtt,
+              rttMs: rtt!,
             }
           : { ...base, status },
       )
       .then((result) => {
         if (
-          connection === connectionId
+          !stopped
+          && !disconnected.value
+          && !hidden
+          && !isHidden()
+          && epoch === visibilityEpoch
+          && reportedSeek === seekRun
+          && connection === connectionId
           && generation === snapshot.value.preparationGeneration
-          && media()?.generation === input.generation
+          && sameMedia(media(), input)
           && result.accepted
           && status === 'ready'
         ) {
@@ -365,12 +478,20 @@ export function useWatchTogether(
       .catch(() => {})
       .finally(() => {
         reportPending = false
+        flushCatchingUp()
       })
     return true
   }
 
+  function flushCatchingUp(input = media()) {
+    if (catchingUp && input)
+      report('catchingUp', input)
+  }
+
   function seek(input: RoomMedia, target: number) {
-    input.element.playbackRate = 1
+    setRate(input.element, 1)
+    seekRun++
+    observed = undefined
     onSeek()
     seekingTo = target
     seekStartedAt = performance.now()
@@ -378,33 +499,44 @@ export function useWatchTogether(
     input.element.currentTime = input.mediaTime(target)
   }
 
-  function launch(input: RoomMedia) {
-    if (launching || needsGesture.value)
+  function launch(input: RoomMedia, gesture = false) {
+    if (
+      hidden
+      || isHidden(input)
+      || stopped
+      || disconnected.value
+      || launching
+      || needsGesture.value
+    ) {
       return
+    }
     launching = true
     const run = ++launchRun
-    const currentControl = snapshot.value.controlVersion
-    const currentPreparation = snapshot.value.preparationGeneration
+    latestPlay = run
+    const epoch = visibilityEpoch
+    const control = snapshot.value.controlVersion
+    const preparation = snapshot.value.preparationGeneration
     const current = () =>
       run === launchRun
       && !stopped
       && !disconnected.value
-      && snapshot.value.controlVersion === currentControl
-      && snapshot.value.preparationGeneration === currentPreparation
-      && !document.hidden
-      && input.generation === media()?.generation
-      && input.element === media()?.element
-    const result = input.element.play()
-    void Promise.resolve(result)
+      && !hidden
+      && !isHidden()
+      && epoch === visibilityEpoch
+      && (gesture || snapshot.value.controlVersion === control)
+      && (gesture || snapshot.value.preparationGeneration === preparation)
+      && sameMedia(input, media())
+
+    // Call play in the viewer gesture when unlocking autoplay.
+    void Promise.resolve(input.element.play())
       .then(() => {
-        if (current()) {
+        if (current() && !gesture) {
           playing = true
         }
         else if (
-          snapshot.value.phase !== 'playing'
-          || document.hidden
-          || stopped
-          || disconnected.value
+          latestPlay === run
+          && sameMedia(input, media())
+          && !input.element.paused
         ) {
           input.element.pause()
         }
@@ -412,8 +544,8 @@ export function useWatchTogether(
       .catch((error: unknown) => {
         if (
           current()
-          && error instanceof Error
-          && error.name === 'NotAllowedError'
+          && (gesture
+            || (error instanceof Error && error.name === 'NotAllowedError'))
         ) {
           needsGesture.value = true
           prepared = false
@@ -428,23 +560,44 @@ export function useWatchTogether(
 
   function enablePlayback() {
     const input = media()
-    if (!input || !needsGesture.value || stopped)
+    if (
+      !input
+      || !needsGesture.value
+      || hidden
+      || isHidden(input)
+      || stopped
+      || disconnected.value
+      || launching
+    ) {
       return
+    }
     needsGesture.value = false
-    // Start the media element in the viewer gesture, then re-enter the clock.
-    void Promise.resolve(input.element.play())
-      .then(() => {
-        input.element.pause()
-      })
-      .catch(() => {
-        needsGesture.value = true
-      })
+    launch(input, true)
   }
 
   function tick() {
     if (stopped)
       return
     const now = performance.now()
+    const input = media()
+    mediaChanged(input)
+    visibilityChanged(input?.native)
+    if (
+      !input
+      || input.clockReady
+      || input.element.readyState < input.element.HAVE_METADATA
+    ) {
+      clockDeadline = undefined
+      clockPausedAt = undefined
+    }
+    else if (!hidden) {
+      clockDeadline ??= now + CLOCK_READY_MS
+      if (now >= clockDeadline) {
+        unavailable()
+        return
+      }
+    }
+
     if (stream && now - (opened ? lastPulseAt : attemptStartedAt) > 12_000) {
       reconnect()
       return
@@ -454,9 +607,18 @@ export function useWatchTogether(
       void presence()
     }
 
-    const input = media()
-    if (!input || !input.clockReady || !clock || disconnected.value)
+    flushCatchingUp(input)
+    if (
+      !input
+      || !input.clockReady
+      || !clock
+      || hidden
+      || disconnected.value
+      || catchingUp
+      || input.native === null
+    ) {
       return
+    }
 
     const current = snapshot.value
     const element = input.element
@@ -468,21 +630,26 @@ export function useWatchTogether(
       projectedUntil = 0
       pause()
     }
-    if (document.hidden) {
-      if (prepared || playing) {
-        pause()
-        prepared = false
-        report('catchingUp', input)
-      }
-      return
-    }
     if (element.readyState < element.HAVE_METADATA || element.seeking)
       return
 
     const serverTime = now + clock.offset
     const target = roomPosition(current, serverTime)
-    const actual = input.sourceTime(element.currentTime)
-    const error = target - actual
+    const mediaPosition = input.native?.time ?? element.currentTime
+    const actual = input.sourceTime(mediaPosition)
+    // sourceTime clamps preroll to zero. Readiness still requires the source frame.
+    const error
+      = mediaPosition < input.mediaTime(0)
+        ? input.mediaTime(target) - mediaPosition
+        : target - actual
+    if (
+      !prepared
+      && input.nativeSeekLimit !== undefined
+      && target - input.nativeSeekLimit > PREPARATION_TOLERANCE_SEC
+    ) {
+      unavailable()
+      return
+    }
     if (seekingTo !== undefined) {
       if (element.readyState < element.HAVE_FUTURE_DATA)
         return
@@ -490,7 +657,7 @@ export function useWatchTogether(
       seekingTo = undefined
     }
     if (!prepared) {
-      if (Math.abs(error) > 0.28) {
+      if (Math.abs(error) > PREPARATION_TOLERANCE_SEC) {
         if (now - lastCorrectionAt < 500)
           return
         // A paused late join needs time to load the target. Seek slightly ahead
@@ -510,8 +677,21 @@ export function useWatchTogether(
         seek(input, Math.min(current.durationSec, target + lead))
         return
       }
-      if (!needsGesture.value && element.readyState >= element.HAVE_FUTURE_DATA)
-        report('ready', input)
+      if (
+        !needsGesture.value
+        && element.readyState >= element.HAVE_FUTURE_DATA
+      ) {
+        const frameTime = input.native?.frameTime
+        if (
+          frameTime != null
+          && Math.abs(frameTime - mediaPosition) > NATIVE_FRAME_TOLERANCE_SEC
+        ) {
+          unavailable()
+        }
+        else {
+          report('ready', input)
+        }
+      }
       return
     }
     if (
@@ -522,7 +702,9 @@ export function useWatchTogether(
         pause()
       return
     }
-    if (element.paused && !element.ended) {
+    if (element.ended)
+      return
+    if (element.paused) {
       launch(input)
       return
     }
@@ -539,18 +721,30 @@ export function useWatchTogether(
     if (now - sampledAt < 500)
       return
     sampledAt = now
-    if (!element.paused && !element.ended) {
+    if (
+      !element.paused
+      && !element.ended
+      && (!input.native || (input.native.playing && input.native.foreground))
+    ) {
       if (sampledPosition !== undefined && actual > sampledPosition)
-        observed = actual
+        observed = Math.min(actual, current.durationSec)
       sampledPosition = actual
     }
+    else {
+      sampledPosition = undefined
+    }
 
-    const threshold = input.seekOnly ? 0.45 : 0.35
+    // On webOS, restarting the decoder can cost more than a small stable drift.
+    const threshold = input.webosMse
+      ? WEBOS_CORRECTION_TOLERANCE_SEC
+      : input.seekOnly
+        ? 0.45
+        : 0.35
     if (Math.abs(error) < threshold) {
       largeSamples = 0
       correctionFailures = 0
       if (Math.abs(error) <= 0.2 || now >= rateUntil) {
-        element.playbackRate = 1
+        setRate(element, 1)
         rateUntil = 0
       }
       return
@@ -559,7 +753,7 @@ export function useWatchTogether(
       return
     if (!input.seekOnly && Math.abs(error) <= 0.75 && !rateUntil) {
       rateUntil = now + 8000
-      element.playbackRate = error > 0 ? 1.05 : 0.95
+      setRate(element, error > 0 ? 1.05 : 0.95)
       return
     }
     if (!input.seekOnly && Math.abs(error) <= 0.75 && now < rateUntil)
@@ -568,7 +762,10 @@ export function useWatchTogether(
       lastCorrectionAt = now
       largeSamples = 0
       rateUntil = 0
-      seek(input, target)
+      const lead = input.webosMse
+        ? Math.min(1, (seekLatencyMs + WEBOS_DECODER_RESUME_MS) / 1000)
+        : 0
+      seek(input, Math.min(current.durationSec, target + lead))
       if (++correctionFailures >= 2) {
         correctionFailures = 0
         prepared = false
@@ -578,26 +775,48 @@ export function useWatchTogether(
     }
   }
 
-  function visibilityChanged() {
+  function visibilityChanged(native = media()?.native) {
     if (stopped)
       return
-    if (document.hidden) {
-      const input = media()
-      if (input)
-        report('catchingUp', input)
-      prepared = false
+    if (native)
+      nativeHidden = !native.foreground
+    const nextHidden = document.hidden || nativeHidden
+    if (hidden === nextHidden)
+      return
+
+    hidden = nextHidden
+    if (hidden)
+      onBackground?.()
+    visibilityEpoch++
+    clockRun++
+    clock = undefined
+    prepared = false
+    if (hidden) {
+      if (clockDeadline !== undefined)
+        clockPausedAt = performance.now()
       pause()
+      catchingUp = true
+      flushCatchingUp()
     }
-    else if (!disconnected.value) {
-      clockSamples.length = 0
-      clock = undefined
-      void measureClock(5)
+    else {
+      const now = performance.now()
+      if (clockDeadline !== undefined && clockPausedAt !== undefined)
+        clockDeadline += now - clockPausedAt
+      clockPausedAt = undefined
+      if (stream && now - (opened ? lastPulseAt : attemptStartedAt) > 12_000) {
+        reconnect()
+        return
+      }
+      void presence()
+      if (!disconnected.value)
+        void measureClock(5)
     }
   }
 
   function start() {
     lastPulseAt = performance.now()
     connect()
+    visibilityChanged()
     tickTimer = setInterval(tick, 100)
   }
 
@@ -612,12 +831,24 @@ export function useWatchTogether(
     ended,
     start,
     visibilityChanged,
+    isHidden,
+    mediaChanged,
+    unavailable,
     leave,
     command,
     presence,
+    confirmActive,
     enablePlayback,
     observedPosition: () => observed,
-    canCheckpoint: () =>
-      observed !== undefined && seekingTo === undefined && prepared,
+    canCheckpoint: () => {
+      const input = media()
+      return (
+        observed !== undefined
+        && seekingTo === undefined
+        && !!input?.clockReady
+        && !input.element.seeking
+        && sameMedia(input, attached)
+      )
+    },
   }
 }

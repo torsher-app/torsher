@@ -12,6 +12,7 @@ import { getDb } from '../../db/index.ts'
 import { mediaFiles, torrents } from '../../db/schema.ts'
 import { enqueueLibraryChanges } from '../libraryNotify/queue.ts'
 import { logFor } from '../logs/index.ts'
+import { withTorrentStorageMutation } from '../storage/moving.ts'
 import { getTorrent, setRetention } from '../torrents/index.ts'
 import { managedFolders, torrentLibraryFiles } from './files.ts'
 import { removeFile } from './link.ts'
@@ -180,5 +181,8 @@ export function setTorrentTitle(
   ...args: Parameters<typeof setTorrentTitleImpl>
 ) {
   return withMaintenanceLease({ torrentId: args[0].id, titleId: args[1] }, () =>
-    setTorrentTitleImpl(...args))
+    withTorrentStorageMutation(args[0].id, async () => {
+      const current = getTorrent(args[0].id)
+      return current ? setTorrentTitleImpl(current, args[1]) : args[0]
+    }))
 }

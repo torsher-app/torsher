@@ -124,6 +124,104 @@ export const openFollowPick = z
   })
   .meta({ id: 'openFollowPick' })
 
+const tmdbFollowEpisodeOrderId = z.string().regex(/^[a-f\d]{24}$/i)
+const followEpisodeOrderId = z.union([
+  z.literal('custom'),
+  tmdbFollowEpisodeOrderId,
+])
+const followEpisodeOrderRevision = z
+  .string()
+  .regex(/^[a-f\d]{64}$/)
+  .nullable()
+const orderSeasonNumber = z.int().min(1).max(999)
+const orderEpisodeNumber = z.int().min(1).max(9999)
+
+export const followEpisodeOrder = z
+  .object({
+    savedOrderId: followEpisodeOrderId.nullable(),
+    releaseGroup: z.string().nullable(),
+    revision: followEpisodeOrderRevision,
+    confirmation: z
+      .object({
+        releaseTitle: z.string(),
+        absolute: z.int().positive(),
+        season: z.int().positive(),
+        episode: z.int().positive(),
+      })
+      .nullable(),
+    orders: z
+      .array(z.object({ id: tmdbFollowEpisodeOrderId, name: z.string() }))
+      .nullable(),
+  })
+  .meta({ id: 'followEpisodeOrder' })
+
+export const followEpisodeOrderCatalogQuery = z.object({
+  season: z.coerce.number().pipe(orderSeasonNumber).optional(),
+})
+
+export const followEpisodeOrderCatalog = z
+  .object({
+    seasons: z.array(z.object({ number: orderSeasonNumber, name: z.string() })),
+    episodes: z.array(
+      z.object({
+        number: orderEpisodeNumber,
+        name: z.string(),
+        airDate: z.string().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'followEpisodeOrderCatalog' })
+
+export const previewFollowEpisodeOrder = z
+  .object({
+    groupId: followEpisodeOrderId,
+    releaseTitle: z.string().trim().min(1).max(500),
+    season: orderSeasonNumber.optional(),
+    episode: orderEpisodeNumber.optional(),
+  })
+  .meta({ id: 'previewFollowEpisodeOrder' })
+
+export const updateFollowEpisodeOrder = previewFollowEpisodeOrder
+  .extend({
+    season: orderSeasonNumber,
+    episode: orderEpisodeNumber,
+    tmdbEpisodeId: z.int().positive(),
+    revision: followEpisodeOrderRevision,
+  })
+  .meta({ id: 'updateFollowEpisodeOrder' })
+
+export const followEpisodeOrderReleases = z
+  .object({
+    status: z.enum(['ready', 'no_indexers', 'unavailable']),
+    items: z.array(
+      z.object({
+        title: z.string(),
+        indexer: z.string(),
+        publishedAt: z.string().nullable(),
+        detailsUrl: z.string().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'followEpisodeOrderReleases' })
+
+export const followEpisodeOrderSaved = z
+  .object({
+    groupId: followEpisodeOrderId,
+    absolute: z.int().positive(),
+    season: z.int().positive(),
+    episode: z.int().positive(),
+  })
+  .meta({ id: 'followEpisodeOrderSaved' })
+
+export const followEpisodeOrderExample = followEpisodeOrderSaved
+  .extend({
+    releaseGroup: z.string(),
+    tmdbEpisodeId: z.int().positive(),
+    name: z.string(),
+    airDate: z.string().nullable(),
+  })
+  .meta({ id: 'followEpisodeOrderExample' })
+
 export const updateFollow = z
   .object({
     ...rules,
@@ -302,6 +400,14 @@ export const followDetails = followSummary
     nextSearchAt: z.string().nullable(),
     // «Искать сейчас» нажали, поиск ещё не прошёл
     searchRequested: z.boolean(),
+    // Сквозная нумерация (только для сериалов)
+    episodeOrder: z
+      .object({
+        mode: z.enum(['tmdb', 'custom']),
+        releaseGroup: z.string(),
+      })
+      .nullable()
+      .optional(),
   })
   .meta({ id: 'followDetails' })
 

@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import type { SubtitleSettings } from '@torsher/api-client'
 import { getErrorStatus } from '@torsher/api-client'
+import { CircleAlertIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '~/services/api'
 import SubtitleProviderCard from './SubtitleProviderCard.vue'
 
 const { t } = useI18n()
 const base = 'panel.settings.playback.subtitles'
 const settings = shallowRef<SubtitleSettings>()
+const fetched = ref(false)
 const failed = ref(false)
+const loading = useHeldLoading(() => !fetched.value && !failed.value)
 
 async function load() {
   failed.value = false
   try {
     settings.value = await withErrorMode('silent', () =>
       api.settings.getSubtitleSettings())
+    fetched.value = true
   }
   catch (error) {
-    failed.value = getErrorStatus(error) !== 404
+    if (getErrorStatus(error) === 404)
+      fetched.value = true
+    else failed.value = true
   }
 }
 
@@ -27,7 +35,7 @@ onMounted(load)
 
 <template>
   <section
-    v-if="settings || failed"
+    v-if="loading || settings || failed"
     class="grid gap-3"
     aria-labelledby="subtitle-providers-title"
   >
@@ -39,7 +47,11 @@ onMounted(load)
         {{ t(`${base}.description`) }}
       </p>
     </header>
-    <template v-if="settings">
+    <div v-if="loading" class="grid gap-3" aria-busy="true">
+      <Skeleton class="h-64 rounded-xl" />
+      <Skeleton class="h-44 rounded-xl" />
+    </div>
+    <template v-else-if="settings">
       <SubtitleProviderCard
         kind="opensubtitles"
         :settings="settings"
@@ -51,17 +63,16 @@ onMounted(load)
         @saved="settings = $event"
       />
     </template>
-    <div
-      v-else
-      class="flex items-center justify-between gap-3 rounded-xl border p-4"
-      role="alert"
-    >
-      <p class="text-sm text-destructive">
-        {{ t("panel.settings.playback.loadError") }}
-      </p>
-      <Button variant="outline" @click="load">
-        {{ t("panel.common.retry") }}
-      </Button>
-    </div>
+    <Alert v-else variant="destructive">
+      <CircleAlertIcon />
+      <AlertDescription
+        class="flex flex-wrap items-center justify-between gap-3"
+      >
+        <span>{{ t("panel.settings.playback.loadError") }}</span>
+        <Button variant="outline" size="sm" @click="load">
+          {{ t("panel.common.retry") }}
+        </Button>
+      </AlertDescription>
+    </Alert>
   </section>
 </template>

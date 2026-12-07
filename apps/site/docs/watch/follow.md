@@ -40,7 +40,7 @@ The waiting status identifies the episode, the release quality and audio found s
 - **<Ui k="follow.panel.quality" />.** The top quality to wait for: <Ui k="follow.panel.qualities.best" /> (then 720p and SD), <Ui k="follow.panel.qualities.uhd" /> (then 1080p and 720p) or <Ui k="follow.panel.qualities.compact" /> (then SD). If a show never comes out in the top quality, Torsher stops waiting for it.
 - **<Ui k="follow.panel.stop" />.** Unsubscribes only your profile: other profiles that follow the title keep following it. When the last profile stops, nothing new is searched or downloaded. Downloaded episodes stay in the library.
 
-Whether a Russian audio track is required is set in the panel. See [Following](/docs/panel/follow).
+Whether a Russian audio track is required is set in the panel. For anime and other series with running episode numbers across seasons, set up [absolute episode numbering](/docs/panel/follow#absolute-episode-numbers) in the panel. To bring over existing monitored titles from Sonarr or Radarr, see [Import from Sonarr or Radarr](/docs/panel/follow#import-from-sonarr-or-radarr). See [Following](/docs/panel/follow).
 
 The owner can also configure optional [automatic cleanup of watched downloads](/docs/panel/follow#library-maintenance) in the panel. It is off by default, waits for the selected profiles to finish watching and can protect the latest episodes. A new follow on the TV inherits an enabled default rule. The owner can exclude it in the panel.
 

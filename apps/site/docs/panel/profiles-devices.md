@@ -1,23 +1,23 @@
 ---
 title: Profiles and devices
-description: "Profiles of the household and the devices connected to the server: name, color, language, PIN, age limit, poster ratings, connecting a device with a code, watch history, and importing ratings and lists."
+description: "Household profiles, connected devices, invited guest accounts and media requests, watch history, Simkl sync and importing watched marks, ratings and lists."
 ---
 
 # Profiles and devices
 
-<Ui k="panel.nav.people" /> has two lists: the household's profiles and the TVs, browsers and other devices connected to the server. A profile keeps its own watch history, lists, ratings and showcase language. Profiles are chosen on the TV, see [Profiles and PIN](/docs/watch/profiles).
+<Ui k="panel.nav.people" /> manages household profiles, connected TVs and browsers, invited guest accounts and guest media requests. A profile keeps its own watch history, lists, ratings and showcase language. Profiles are chosen on the TV, see [Profiles and PIN](/docs/watch/profiles).
 
 ::: tip What you'll learn
-How to set up profiles, connect and disconnect devices, see what a profile watched, and bring ratings and lists over from other services.
+How to set up profiles, invite guests and review their media requests, connect and disconnect devices, see what a profile watched, and bring ratings, lists and watch history over from other services.
 :::
 
 ## Guests and requests
 
 Use <Ui k="panel.nav.people" /> → <Ui k="guest.invite" />. Enter the showcase address the guest can reach, select the libraries to share, and choose an age limit. Enable <Ui k="guest.canRequest" /> if you want the guest to be able to request a movie or a completed season. Copy the invitation and give it directly to the guest. It can be used once and expires after 48 hours.
 
-A guest signs in to the showcase with their own username and password. Their progress stays with their guest profile across browser and TV. The household profile chooser continues to list household profiles. The control panel and its administrative API require the owner's session. Use the guest entry in <Ui k="panel.nav.people" /> to change library access, revoke an individual device, disable the account or generate a password reset link. A reset link works once and expires after one hour. Revoking the account or a device ends playback started with that access.
+A guest signs in to the showcase with their own username and password (using <Ui k="guest.signIn" /> in a browser or <Ui k="guest.guestTvSetup" /> on a TV). Their progress stays with their guest profile across browser and TV. The household profile chooser continues to list household profiles. The control panel and its administrative API require the owner's session. Use the guest entry in <Ui k="panel.nav.people" /> to change library access, revoke an individual device, revoke an unused invitation with <Ui k="guest.revokeInvitation" />, disable the account or generate a password reset link. A reset link works once and expires after one hour. Revoking the account or a device ends playback started with that access.
 
-The guest opens a missing title in the showcase and can request a movie or one completed season. From <Ui k="guest.requests" /> in <Ui k="panel.nav.people" /> you can decline the request or choose a source. Starting the selected download approves the request. When compatible work is already in the queue, select <Ui k="guest.attachDownload" /> to use it. It becomes available when its files can actually be played from a library shared with the guest. A new request can be fulfilled by a file that already arrives from another download or a manual import.
+The guest opens a missing title in the showcase and selects <Ui k="guest.requestMovie" /> or <Ui k="guest.requestSeason" /> for a completed season. In the showcase side menu, guests have <Ui k="guest.myRequests" /> (where they see request status and can select <Ui k="guest.cancelRequest" /> while a request is pending review) and <Ui k="panel.people.devices.group" />. New requests appear in the panel bell and in notification channels with the <Ui k="panel.notifications.groups.downloads" /> group enabled. From <Ui k="guest.requests" /> in <Ui k="panel.nav.people" /> you can select <Ui k="guest.decline" /> or <Ui k="guest.chooseSource" /> to pick a release in the showcase. Starting the selected download approves the request. When compatible work is already in the queue, select <Ui k="guest.attachDownload" /> to use it. It becomes available when its files can actually be played from a library shared with the guest. A new request can be fulfilled by a file that already arrives from another download or a manual import.
 
 Each account can make up to five movie requests and two season requests in a rolling seven-day window. A full request quota leaves existing library playback available. The server checks disk space before starting a download. If placement needs a copy instead of a hard link, the request shows that manual import is needed. The owner can use the existing download or add the file to a shared library manually. The request does not start a recurring rule in [Following](/docs/panel/follow).
 
@@ -63,7 +63,7 @@ This position history is separate from the personal viewing diary in <Ui k="nav.
 
 ## Import personal history and lists {#import-ratings-lists-and-watched-titles}
 
-Bring a profile's ratings, lists and viewing history from supported Letterboxd or Trakt files, or move a profile from another Torsher server. IMDb files supply ratings and Watchlist, not a dated viewing diary.
+Bring a profile's ratings, lists and viewing history from supported Letterboxd or Trakt files, or move a profile from another Torsher server. IMDb files supply ratings and Watchlist, not a dated viewing diary. To fill a profile's Watch later list automatically from public MDBList lists, see [External lists](/docs/panel/settings#external-lists).
 
 1. In the profile's card, select <Ui k="panel.imports.start" />.
 2. Drop the files, up to 20 MB together:
@@ -124,10 +124,10 @@ Torsher imports watched marks for matched movies and episodes. Playback position
 
 Register a public Device client using [Simkl AUTH V2](https://api.simkl.org/authentication), then set its ID as `SIMKL_CLIENT_ID` in your server environment. The setting is empty by default. Open <Ui k="panel.simklSync.title" /> in the profile's card and choose <Ui k="panel.simklSync.connect" />. Open Simkl, enter the activation code, and check the account before enabling a direction.
 
-- <Ui k="panel.simklSync.pull" /> imports supported watched movies and episodes into your Torsher diary. Use <Ui k="panel.simklSync.sync" /> to check for new watches immediately.
-- <Ui k="panel.simklSync.push" /> sends future completions from the Torsher player. Simkl receives the movie or episode ID and completion time. Manual marks, existing diary entries, notes, ratings and unfinished playback are outside this sync.
+- <Ui k="panel.simklSync.pull" /> imports supported watched movies and episodes into your Torsher diary. Use <Ui k="panel.simklSync.sync" /> to check for new watches immediately, or <Ui k="panel.simklSync.rescan" /> to run a full pull again.
+- <Ui k="panel.simklSync.push" /> sends future completions from the Torsher player. Simkl receives the movie or episode ID and completion time. Manual marks, existing diary entries, notes, ratings and unfinished playback are outside this sync. Enabling <Ui k="panel.simklSync.push" /> for the first time asks you to reauthorize with write permission before saving.
 
-Simkl keeps one canonical watched entry per movie or episode. Repeat watches stay in the Torsher diary. Additions made before a disconnect stay on both sides. A restored Torsher backup needs a new connection before sync can resume. Keep system files and data-volume snapshots private because they may contain live credentials.
+Select <Ui k="panel.common.save" /> after changing sync directions. If an upload fails temporarily, use <Ui k="panel.simklSync.retry" />; use <Ui k="panel.simklSync.disconnect" /> to unlink the profile. Simkl keeps one canonical watched entry per movie or episode. Repeat watches stay in the Torsher diary. Additions made before a disconnect stay on both sides. A restored Torsher backup needs a new connection before sync can resume. Keep system files and data-volume snapshots private because they may contain live credentials.
 
 ## Devices
 

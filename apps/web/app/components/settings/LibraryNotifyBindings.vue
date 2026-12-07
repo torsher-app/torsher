@@ -97,7 +97,7 @@ function updateLocation(binding: LibraryNotifyBinding, location: unknown) {
   <div class="grid gap-3">
     <div
       v-for="(binding, index) in bindings"
-      :key="index"
+      :key="bindingKey(binding)"
       class="grid min-w-0 gap-3 rounded-lg border p-3"
     >
       <div class="flex items-end gap-2">
@@ -116,7 +116,7 @@ function updateLocation(binding: LibraryNotifyBinding, location: unknown) {
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
               <SelectItem
                 v-for="choice in choices"
                 :key="bindingKey(choice)"
@@ -162,7 +162,7 @@ function updateLocation(binding: LibraryNotifyBinding, location: unknown) {
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
               <SelectItem
                 v-for="library in matchingLibraries(binding.branch)"
                 :key="library.id"
@@ -189,7 +189,7 @@ function updateLocation(binding: LibraryNotifyBinding, location: unknown) {
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
               <SelectItem
                 v-for="location in libraryOf(binding)?.locations"
                 :key="location"

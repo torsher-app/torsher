@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CircleAlertIcon, TriangleAlertIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
@@ -55,6 +56,7 @@ function requestToggle(enabled: boolean) {
     :description="t('panel.maintenance.executionDescription')"
   >
     <Alert v-if="error" variant="destructive">
+      <CircleAlertIcon />
       <AlertDescription>
         {{ t(`panel.maintenance.${error}`) }}
         <details v-if="detail">
@@ -109,6 +111,7 @@ function requestToggle(enabled: boolean) {
               {{ t("panel.maintenance.confirmExecution") }}
             </AlertDialogDescription>
           </AlertDialogHeader><Alert v-if="error" variant="destructive">
+            <CircleAlertIcon />
             <AlertDescription>
               {{ t(`panel.maintenance.${error}`) }}
             </AlertDescription>
@@ -128,6 +131,7 @@ function requestToggle(enabled: boolean) {
         </AlertDialogContent>
       </AlertDialog>
       <Alert v-if="status.restoreHold" variant="warning">
+        <TriangleAlertIcon />
         <AlertDescription>
           <p>{{ t("panel.maintenance.restoreHold") }}</p>
           <p v-if="status.lostCleanupHistory" class="mt-2">
@@ -147,6 +151,7 @@ function requestToggle(enabled: boolean) {
         </AlertDescription>
       </Alert>
       <Alert v-else-if="status.lostCleanupHistory" variant="warning">
+        <TriangleAlertIcon />
         <AlertDescription>
           {{ t("panel.maintenance.lostHistory") }}
         </AlertDescription>

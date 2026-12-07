@@ -13,7 +13,7 @@ Yes. Torsher is open source under the AGPL-3.0 license. There are no paid featur
 
 ## Does Torsher come with movies or sources?
 
-No. Torsher includes, hosts and indexes no content. You connect the Torznab indexers you are allowed to use, for example through Prowlarr or Jackett, and you are responsible for them. See [Indexers](/docs/setup/indexers) and [Legal and attribution](/docs/legal).
+No. Torsher includes, hosts and indexes no content. You connect the sources you are allowed to use — any Torznab indexer (for example through Prowlarr or Jackett), optionally Newznab with your own SABnzbd, or external HTTP add-ons — and you are responsible for them. See [Indexers](/docs/setup/indexers), [Sources](/docs/panel/sources) and [Legal and attribution](/docs/legal).
 
 ## Do I need a TMDB account?
 
@@ -21,7 +21,7 @@ No. The image comes with an app key for the catalog. Your own key is optional, f
 
 ## Can I use it with Jellyfin, Plex or Kodi?
 
-Yes, side by side. Torsher lays out the files you keep by title, with the TMDB ID in folder names, so Jellyfin, Plex and Kodi can read the library folder too. And Torsher can add the folders you already have, read-only. See [Storage and library](/docs/setup/storage).
+Yes, side by side. Torsher lays out the files you keep by title, with the TMDB ID in folder names, so Jellyfin, Plex and Kodi can read the library folder too, and Torsher can notify Plex and Jellyfin automatically when library files change. You can also add folders you already have read-only, [import watched marks from Jellyfin](/docs/panel/profiles-devices#import-watched-marks-from-jellyfin), or connect [Jellyfin-compatible players](/docs/tv/jellyfin-compatible) for local-library direct play. See [Storage and library](/docs/setup/storage).
 
 For a comparison with Jellyfin, Stremio and other setups, see [Torsher and alternatives](/docs/alternatives).
 
@@ -43,11 +43,11 @@ No. Torsher streams a torrent while it downloads: playback starts once there is 
 
 ## Can the whole household use it?
 
-Yes. There is one owner account for the control panel, and everyone watches in their own profile with their own history, lists and ratings. A profile can have a PIN. See [Profiles and PIN](/docs/watch/profiles).
+Yes. There is one owner account for the control panel, and everyone in the household watches in their own profile with their own history, lists, ratings and optional PIN. For friends or family outside the household, you can also create [invited guest accounts](/docs/panel/profiles-devices#guests-and-requests) with library access and owner-approved media requests. See [Profiles and PIN](/docs/watch/profiles) and [Profiles and devices](/docs/panel/profiles-devices).
 
 ## Does Torsher collect data about me?
 
-No. It has no telemetry and needs no cloud account. The server talks only to TMDB, your indexers, torrent peers, the proxies and notification channels you set up, GitHub to check for new versions (you can turn this off) and, if you turn on IMDb ratings, the official IMDb dataset.
+No. It has no telemetry and needs no cloud account. The server talks only to TMDB, your indexers, torrent peers, GitHub to check for new versions (you can turn this off), and the optional integrations you connect yourself: proxies, notification channels, subtitle providers, HTTP add-ons, SABnzbd, Simkl, MDBList, Sonarr/Radarr, Plex/Jellyfin, Home Assistant webhooks, and the official IMDb ratings dataset if you turn it on.
 
 ## Can I watch outside my home network?
 

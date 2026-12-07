@@ -33,6 +33,7 @@ import { formatDateTime, formatRelative } from '~/lib/format'
 import { logsRouteForId } from '~/lib/logs'
 import { toneText } from '~/lib/indexerStatus'
 import { keepOpenOnListClick } from '~/lib/sheet'
+import FollowEpisodeOrderDialog from './FollowEpisodeOrderDialog.vue'
 import FollowEpisodes from './FollowEpisodes.vue'
 import FollowRulesForm from './FollowRulesForm.vue'
 
@@ -125,6 +126,12 @@ watch(locale, () => {
   if (id)
     void store.loadDetails(id, () => props.follow?.id === id).catch(() => {})
 })
+
+function onEpisodeOrderChanged() {
+  const id = props.follow?.id
+  if (id)
+    void store.loadDetails(id, () => props.follow?.id === id).catch(() => {})
+}
 
 function relative(iso: string) {
   return formatRelative(iso, locale.value, now.value.getTime())
@@ -290,6 +297,56 @@ function onInteractOutside(event: Event) {
             </dd>
           </dl>
 
+          <div v-if="shown.kind === 'series'" class="grid gap-2">
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-[13.5px]"
+            >
+              <div class="grid min-w-0 gap-0.5">
+                <span class="font-medium">{{
+                  t("panel.follow.episodeOrder.title")
+                }}</span>
+                <Skeleton v-if="detailsLoading && !details" class="h-4 w-28" />
+                <span
+                  v-else-if="details || detailsState !== 'loading'"
+                  class="truncate text-[12.5px] text-muted-foreground"
+                >
+                  {{
+                    details?.episodeOrder
+                      ? t(
+                        details.episodeOrder.mode === "custom"
+                          ? "panel.follow.episodeOrder.statusCustom"
+                          : "panel.follow.episodeOrder.statusTmdb",
+                        { group: details.episodeOrder.releaseGroup },
+                      )
+                      : t("panel.follow.episodeOrder.statusOff")
+                  }}
+                </span>
+              </div>
+              <Skeleton
+                v-if="detailsLoading && !details"
+                class="h-8 w-24 rounded-md"
+              />
+              <FollowEpisodeOrderDialog
+                v-else-if="details || detailsState !== 'loading'"
+                :key="shown.id"
+                :follow-id="shown.id"
+                :mode="(details ?? shown).mode"
+                :configured="!!details?.episodeOrder"
+                @changed="onEpisodeOrderChanged"
+              />
+            </div>
+            <Alert
+              v-if="
+                details?.episodeOrder && (details ?? shown).mode === 'notify'
+              "
+              variant="warning"
+            >
+              <InfoIcon />
+              <AlertDescription>
+                {{ t("panel.follow.episodeOrder.notifyWarning") }}
+              </AlertDescription>
+            </Alert>
+          </div>
           <!-- Подробности грузятся отдельно: правила видны сразу из строки списка -->
           <FollowRulesForm :follow="details ?? shown" />
           <Button

@@ -26,7 +26,7 @@ The menu on the left is always there, folded to icons. Press left from the conte
 - **<Ui k="nav.mine" />**: your lists and ratings. See [Mine](/docs/watch/mine).
 - **<Ui k="nav.library" />**: files on the server. See [Library and home videos](/docs/watch/library).
 
-Near the bottom are your avatar and name (OK switches the profile, see [Profiles and PIN](/docs/watch/profiles)), <Ui k="nav.settings" /> and <Ui k="common.about" />.
+Near the bottom are your avatar and name (OK switches the profile, see [Profiles and PIN](/docs/watch/profiles)), <Ui k="watchTogether.join" /> on supported players, <Ui k="nav.settings" /> and <Ui k="common.about" />. For invited guest accounts, the bottom of the menu shows <Ui k="guest.myRequests" /> and <Ui k="panel.people.devices.group" /> instead of profile switching and device settings.
 
 <Ui k="nav.settings" /> holds settings of this device, the same for every profile. Today it's <Ui k="settings.screensaver" />: movie stills and a clock when the TV is idle, so OLED screens don't burn in. Pick <Ui k="settings.screensaverOff" /> or 2 to 30 minutes, 5 by default. Any key wakes the TV without doing anything else.
 
@@ -35,13 +35,15 @@ Near the bottom are your avatar and name (OK switches the profile, see [Profiles
 A room has one host and up to three other viewers. Everyone uses a different profile on the same Torsher server. If a viewer needs an account, ask the owner for a [guest invitation](/docs/panel/profiles-devices#guests-and-requests) first.
 
 1. Open a movie or a single episode from the library. In the player, choose <Ui k="watchTogether.create" />.
-2. Share the six-digit <Ui k="watchTogether.code" /> or use <Ui k="watchTogether.copy" />. The invitation expires after 10 minutes. If the other viewer can't reach the address you used, enter an address of the same showcase they can reach in <Ui k="watchTogether.address" />. Use the full `https://` or `http://` address.
-3. The other viewer opens the link or chooses <Ui k="watchTogether.join" /> in the side menu and enters the code. Confirm the request in <Ui k="watchTogether.watch" />. Each viewer needs access to the same library file.
+2. Share the six-digit <Ui k="watchTogether.code" /> (or, in the browser showcase, use <Ui k="watchTogether.copy" />). The invitation expires after 10 minutes. In the browser showcase, if the other viewer can't reach the address you used, enter an address of the same showcase they can reach in <Ui k="watchTogether.address" /> using the full `https://` or `http://` address.
+3. The other viewer opens the link or chooses <Ui k="watchTogether.join" /> in the side menu and enters the code. In <Ui k="watchTogether.watch" />, the host selects <Ui k="watchTogether.admit" /> or <Ui k="watchTogether.decline" />, and can also use <Ui k="watchTogether.renew" /> for a new code or <Ui k="watchTogether.remove" /> for a participant. Participants can leave at any time with <Ui k="watchTogether.leave" />. Each viewer needs access to the same library file.
 4. The host starts, pauses and seeks. Everyone selects their own audio and subtitles. Torsher saves each profile's playback progress separately.
 
 The room can wait up to 15 seconds for a buffering participant. A temporarily disconnected host can reconnect within 30 seconds and start playback again. <Ui k="watchTogether.end" />, a server restart or a replacement of the library file ends the room. Open the title again to continue alone.
 
-Watch Together runs in the browser showcase with direct play or hls.js. A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
+Watch Together supports direct play and hls.js in the browser showcase. On Android TV, update both the server and the [Android TV app](/docs/tv/android-tv) to use direct play or Media3 HLS. Experimental LG webOS support requires hls.js with Media Source Extensions. A room on LG webOS uses H.264 video and AAC audio, so the server may need to transcode some files.
+
+A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
 
 ## Home
 
@@ -55,7 +57,7 @@ The top of the screen shows the focused title: its backdrop, ratings, year, genr
 
 A row holds up to 20 titles. When <Ui k="home.rows.continue" />, <Ui k="home.rows.watchlist" /> or a collection has more, the last card is <Ui k="home.all" /> with the total: OK opens the whole list in [Mine](/docs/watch/mine).
 
-Then come catalog rows such as <Ui k="home.rows.trending" />, <Ui k="home.rows.popularMovies" /> and <Ui k="home.rows.onTheAir" />. They come from TMDB through your server; see [TMDB key](/docs/setup/tmdb) if they are empty.
+Then come catalog rows such as <Ui k="home.rows.trending" />, <Ui k="home.rows.popularMovies" /> and <Ui k="home.rows.onTheAir" /> (from TMDB through your server; see [TMDB key](/docs/setup/tmdb) if they are empty), followed by any catalog rows enabled from connected [HTTP add-ons](/docs/panel/sources#connect-an-http-add-on).
 
 Posters carry small badges: your rating at the top right, ratings of services at the bottom left (each profile picks them in the panel), a mark for watched titles, a bell for [followed](/docs/watch/follow) titles and the download state at the bottom right.
 
@@ -78,11 +80,11 @@ OK on a poster opens the title page. The first screen has the logo, ratings, yea
 The buttons:
 
 - **<Ui k="title.watch" />** opens the [Sources](/docs/watch/sources) screen to pick a release. If you've started the title, the button reads **<Ui k="title.resume" />** and plays right away, with what's next in the second line. If the episode is in your library, it plays from the server disk.
-- **<Ui k="download.movie" />**, or download the selected season: files go to your library. See [Download and keep](/docs/watch/download-keep).
+- **<Ui k="download.movie" />**, or download the selected season: files go to your library. See [Download and keep](/docs/watch/download-keep). When [Usenet with SABnzbd](/docs/setup/indexers#usenet-with-sabnzbd) is configured, household profiles also get a <Ui k="usenet.title" /> button on movies (and a <Ui k="usenet.title" /> action in [episode actions](#episode-actions)) to send a Newznab release to SABnzbd.
 - **<Ui k="follow.follow" />**: new episodes download on their own. See [Follow](/docs/watch/follow).
 - Icon buttons: <Ui k="title.sources" /> (when <Ui k="title.watch" /> plays right away), <Ui k="actions.watchlist" />, <Ui k="actions.rate" /> and <Ui k="actions.more" />, which opens the actions menu.
 
-Until the server has an indexer, the showcase works as a media library. Titles from your library play as usual. Other titles have no <Ui k="title.watch" />, download or <Ui k="follow.follow" /> buttons: you can add them to <Ui k="actions.watchlist" /> and rate them. See [Indexers](/docs/setup/indexers).
+Until the server has an indexer or an HTTP add-on with streams enabled, the showcase works as a media library. Titles from your library play as usual. Other titles have no <Ui k="title.watch" />, download or <Ui k="follow.follow" /> buttons: you can add them to <Ui k="actions.watchlist" /> and rate them (or, for invited guests with request permission, request them from the owner). See [Indexers](/docs/setup/indexers) and [Sources](/docs/panel/sources).
 
 Press down for the rest of the page:
 

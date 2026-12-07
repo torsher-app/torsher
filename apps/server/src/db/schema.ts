@@ -464,6 +464,25 @@ export interface TorrentFileEntry {
   padding: boolean
 }
 
+/** Соответствие одной серии по подтверждённой владельцем схеме абсолютной нумерации. */
+export interface AnimeEpisodeProof {
+  titleId: string
+  absolute: number
+  season: number
+  episode: number
+  tmdbEpisodeId: number
+  revision: string
+}
+
+/** Привязка строго к этому infohash, даже если исходное слежение удалено. */
+export interface AnimeTorrentBinding extends AnimeEpisodeProof {
+  followId: string
+  listingTitle: string
+  fileIndex: number | null
+  /** Запрос мог изменить состояние движка без подтверждения в SQLite. */
+  selectionPending?: true
+}
+
 export const torrents = sqliteTable('torrents', {
   id: text('id')
     .primaryKey()
@@ -512,6 +531,9 @@ export const torrents = sqliteTable('torrents', {
   // распознавали
   matchStatus: text('match_status', { enum: torrentMatchStatuses }),
   matchSuggestion: text('match_suggestion'),
+  animeBinding: text('anime_binding', {
+    mode: 'json',
+  }).$type<AnimeTorrentBinding>(),
   retention: text('retention', { enum: torrentRetentions })
     .notNull()
     .default('cache'),
@@ -2188,6 +2210,7 @@ export const followSeasons = sqliteTable(
  * и passkey трекера.
  */
 export interface FollowPendingCandidate {
+  animeEpisode?: AnimeEpisodeProof
   rulesFingerprint?: string
   id: string
   title: string
@@ -2232,6 +2255,16 @@ export interface FollowDecision {
     params?: Record<string, string | number>
   }[]
 }
+
+/** Отказы до решателя, которые не запускают окно ожидания серии. */
+export const followAnimeRejections = sqliteTable('follow_anime_rejections', {
+  followId: text('follow_id')
+    .primaryKey()
+    .references(() => follows.id, { onDelete: 'cascade' }),
+  decisions: text('decisions', { mode: 'json' })
+    .$type<Record<string, FollowDecision[]>>()
+    .notNull(),
+})
 
 /**
  * Прежняя закачка серии, которую заменяет апгрейд: к ней серия вернётся, если

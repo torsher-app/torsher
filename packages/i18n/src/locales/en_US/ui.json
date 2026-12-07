@@ -60,7 +60,8 @@
     "manualImport": "Manual import required",
     "requestLimit": "Request limit reached",
     "newRequest": "New media request",
-    "requestDownload": "Request download"
+    "requestDownload": "Request download",
+    "actions": "Actions for {name}"
   },
   "addons": {
     "title": "HTTP add-ons",
@@ -4007,6 +4008,40 @@
         "unsure": "These releases look like this title, but Torsher isn't sure. Confirm or dismiss them: a confirmed name is remembered for this title.",
         "unsureLink": "Open in Activity"
       },
+      "episodeOrder": {
+        "title": "Absolute numbering",
+        "description": "Pick a sample release with an absolute number so Torsher can remember the release group and match episodes to TMDB.",
+        "statusOff": "Off",
+        "statusTmdb": "TMDB · {group}",
+        "statusCustom": "Custom · {group}",
+        "configure": "Configure",
+        "edit": "Edit",
+        "notifyWarning": "Absolute numbering only works in Download automatically mode.",
+        "modeTmdb": "TMDB order",
+        "order": "TMDB episode order",
+        "custom": "Custom numbering",
+        "customHint": "Choose the TMDB episode for this release. The next releases from this group must use consecutive numbers.",
+        "findReleases": "Find on indexers",
+        "foundReleases": "Found releases",
+        "foundPlaceholder": "Choose a release",
+        "releaseTitle": "Release title",
+        "releasePlaceholder": "e.g. [SubGroup] Title - 025 [1080p]",
+        "check": "Check",
+        "episode": "TMDB episode",
+        "releaseGroup": "Release group: {group}",
+        "customFrom": "Applies from episode {number} onward",
+        "disable": "Disable",
+        "disabled": "Absolute numbering disabled",
+        "empty": "TMDB has no Absolute order for this series — use custom numbering.",
+        "mismatch": "The release does not match the episode in the selected order",
+        "errors": {
+          "titleMismatch": "Release title does not match this series",
+          "noGroup": "Release title has no release group, such as [Group]",
+          "invalidNumbering": "Needs a single-episode release with an absolute number, without SxxEyy or ranges",
+          "outOfOrder": "This number is missing from the selected TMDB order"
+        },
+        "loadError": "Couldn't load episode numbering options"
+      },
       "rules": {
         "title": "Rules",
         "mode": "New episode",
@@ -4058,6 +4093,7 @@
       },
       "rejections": {
         "title_unsure": "not sure it's this title",
+        "anime_number_ambiguous": "This number may belong to another season. Choose a release with a season and episode number, such as S02E03, or match the file manually.",
         "screen_copy": "screen recording",
         "no_russian": "no Russian audio track",
         "no_original": "no original audio track",
@@ -4709,6 +4745,8 @@
     "postProcessing": "Post-processing",
     "importing": "Importing to the library",
     "checkFailed": "Could not verify the connection",
+    "loadError": "Couldn't load SABnzbd settings",
+    "actionFailed": "Couldn't update the Usenet job",
     "pathUnreadable": "The folder is not readable",
     "reconcile": "Reconcile job",
     "release": "Allow another attempt",

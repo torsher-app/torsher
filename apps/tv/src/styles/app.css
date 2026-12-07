@@ -137,6 +137,16 @@ button {
   color: var(--color-text);
 }
 
+.action[aria-disabled='true']:not(:focus),
+.chip[aria-disabled='true']:not(:focus) {
+  opacity: 0.45;
+}
+
+.action[aria-disabled='true']:focus,
+.chip[aria-disabled='true']:focus {
+  opacity: 0.7;
+}
+
 /*
  * Кнопка и чип с подписью (`ActionButton.vue`): ширина по тексту, но не больше
  * `--action-max-width`. Название и вторая строка — свои строки, каждая

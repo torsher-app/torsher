@@ -13,7 +13,7 @@ How to read a release row, narrow the list down to your audio and quality, searc
 
 ## Before you start
 
-At least one indexer is connected. See [Indexers](/docs/setup/indexers). Without one, the showcase shows only titles from your library as watchable and doesn't open this screen.
+At least one Torznab indexer or an HTTP add-on with streams enabled is connected. See [Indexers](/docs/setup/indexers) and [Connect an HTTP add-on](/docs/panel/sources#connect-an-http-add-on). If only Newznab and SABnzbd are connected, choose <Ui k="usenet.title" /> on a title or episode and wait for it to import into the library instead. Without any connected source, the showcase shows only titles from your library as watchable and doesn't open this screen.
 
 ## Open Sources
 

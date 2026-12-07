@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useFocus } from '../../focus/index.ts'
 import { copyText } from '../../lib/clipboard.ts'
 import { PLAYBACK_SPEEDS } from '../../lib/player.ts'
+import { platform } from '../../platform/index.ts'
 import FocusSection from '../FocusSection.vue'
 import PanelRow from './PanelRow.vue'
 import PlayerPanel from './PlayerPanel.vue'
@@ -35,6 +36,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   speed: [value: number]
   update: [patch: Partial<PlayerSettings>]
+  close: []
 }>()
 
 const { t, locale } = useI18n()
@@ -90,7 +92,7 @@ const rows = computed(() =>
         props.settings.autoNext ? 'player.settings.on' : 'player.settings.off',
       ),
     },
-    ...(props.link
+    ...(props.link && platform !== 'tv'
       ? [
           {
             id: 'link' as const,
@@ -213,7 +215,7 @@ defineExpose({ back })
 </script>
 
 <template>
-  <PlayerPanel :title="title">
+  <PlayerPanel :title="title" @close="emit('close')">
     <FocusSection :key="view" name="player-settings" autofocus manual-scroll>
       <template v-if="view === 'list'">
         <PanelRow

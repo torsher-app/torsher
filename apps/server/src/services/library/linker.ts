@@ -42,15 +42,28 @@ import {
   resolve,
   sep,
 } from 'node:path'
-import { matchFiles, parseRelease } from '@torsher/release-parser'
+import {
+  classifyEpisodeNumbering,
+  fileEpisodeNumbering,
+  matchFiles,
+  parseRelease,
+} from '@torsher/release-parser'
 import { and, eq, isNotNull, or } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
 import { mediaFiles, profiles, torrents } from '../../db/schema.ts'
 import { isEngineReady } from '../engine/index.ts'
+import {
+  animeEpisodeAlreadyPlaced,
+  linkedAnimeVideo,
+  releaseStaleAnimeDownload,
+} from '../follow/animeBinding.ts'
+import { checkAnimeMapping, checkAnimeTmdb } from '../follow/animeMap.ts'
 import { enqueueLibraryChanges } from '../libraryNotify/queue.ts'
 import { logFor } from '../logs/index.ts'
+import { withDownloadAdmission } from '../newznab/admission.ts'
 import { findSidecars } from '../media/subtitles.ts'
 import { sameDirectory } from '../storage/folders.ts'
+import { withTorrentStorageMutation } from '../storage/moving.ts'
 import { torrentDir } from '../storage/paths.ts'
 import { getTitleIdentity } from '../tmdb/index.ts'
 import {
@@ -88,19 +101,40 @@ export interface PlannedVideo {
  * Сэмплы, допы и видео без номера серии остаются в загрузках.
  */
 export function planVideos(
-  torrent: Pick<Torrent, 'name' | 'files'>,
+  torrent: Pick<Torrent, 'name' | 'files'>
+    & Partial<Pick<Torrent, 'animeBinding' | 'id' | 'matchStatus' | 'titleId'>>,
   kind: 'movie' | 'series',
   options: { seasonCount?: number[], allowSingleEpisode?: boolean } = {},
 ): PlannedVideo[] {
+  if (torrent.animeBinding) {
+    const bound = kind === 'series' && linkedAnimeVideo(torrent)
+    return bound
+      ? [
+          {
+            fileIndex: bound.fileIndex,
+            episode: { season: bound.season, episode: bound.episode },
+          },
+        ]
+      : []
+  }
+
+  const parsed = parseRelease(torrent.name)
+  if (classifyEpisodeNumbering(parsed))
+    return []
+
   const entries = (torrent.files ?? [])
     .map((file, index) => ({ ...file, index }))
     .filter(file => !file.padding)
-  const parsed = parseRelease(torrent.name)
-  const matches = matchFiles(
-    entries.map(({ path, size }) => ({ path, size })),
-    parsed,
+  const files = entries.map(({ path, size }) => ({ path, size }))
+  const withContext = matchFiles(files, parsed)
+  const unresolved = withContext.map(
+    file => file.kind === 'video' && fileEpisodeNumbering(file.path),
   )
-  const videos = entries.filter((_, i) => matches[i]?.kind === 'video')
+  const matches = unresolved.some(Boolean) ? matchFiles(files) : withContext
+  const mainVideos = entries.filter((_, i) => matches[i]?.kind === 'video')
+  const videos = entries.filter(
+    (_, i) => matches[i]?.kind === 'video' && !unresolved[i],
+  )
 
   if (kind === 'movie') {
     const largest = videos.reduce<(typeof videos)[number] | undefined>(
@@ -121,7 +155,7 @@ export function planVideos(
   return entries.flatMap((file, i) => {
     const match = matches[i]
 
-    if (match?.kind !== 'video')
+    if (match?.kind !== 'video' || unresolved[i])
       return []
 
     if (match.episode === undefined) {
@@ -129,7 +163,7 @@ export function planVideos(
       const range = parsed.episodes
       if (
         !options.allowSingleEpisode
-        || videos.length !== 1
+        || mainVideos.length !== 1
         || match.absolute !== undefined
         || parsed.seasons.length !== 1
         || season === undefined
@@ -145,7 +179,7 @@ export function planVideos(
         const label = parseRelease(part)
         if (
           label.seasons.some(value => value !== season)
-          || label.absolute
+          || classifyEpisodeNumbering(label)
           || (label.episodes
             && (label.episodes.from !== range.from
               || label.episodes.to !== range.to))
@@ -398,10 +432,11 @@ async function placeVideo(
   title: LayoutTitle,
   planned: PlannedVideo,
   guestRunIds: string[],
+  isCurrent: () => boolean = () => true,
 ) {
   const source = await sourcePathOf(torrent, planned.fileIndex)
 
-  if (!source)
+  if (!source || !isCurrent())
     return
 
   const file = torrent.files![planned.fileIndex]!
@@ -439,7 +474,7 @@ async function placeVideo(
     return
   }
 
-  if (!target)
+  if (!target || !isCurrent())
     return
 
   let absolute: string
@@ -473,6 +508,14 @@ async function placeVideo(
   }
 
   const placed = await stat(absolute)
+  if (!isCurrent()) {
+    if (!target.adopt) {
+      const current = await exists(absolute)
+      if (current?.dev === placed.dev && current.ino === placed.ino)
+        await unlink(absolute)
+    }
+    return
+  }
   const row = registerVideo(
     {
       folderId: folder.id,
@@ -517,6 +560,7 @@ async function placeVideo(
     'Library file added',
   )
   queueProbe(row.id)
+  return true
 }
 
 /** Субтитры и дорожки рядом с видео (`<база>.…`), само видео остаётся */
@@ -582,8 +626,13 @@ async function replaceVersions(torrent: Torrent, state: EngineTorrentState) {
   for (const { row, fileIndex } of versions) {
     const folder = folders.get(row.folderId)
 
-    if (!folder || !isComplete(torrent, state, fileIndex))
+    if (
+      !folder
+      || !isComplete(torrent, state, fileIndex)
+      || fileEpisodeNumbering(torrent.files?.[fileIndex]?.path ?? '')
+    ) {
       continue
+    }
 
     const source = await sourcePathOf(torrent, fileIndex)
 
@@ -925,6 +974,48 @@ async function linkOther(
 }
 
 /** Раскладывает раздачу; `false` — каталог недоступен, пройти её ещё раз */
+async function placeAnimeVideo(
+  folder: LibraryFolder,
+  torrent: Torrent,
+  state: EngineTorrentState,
+  title: LayoutTitle,
+  item: PlannedVideo,
+) {
+  const binding = linkedAnimeVideo(torrent)
+  if (!binding)
+    return false
+
+  return withDownloadAdmission(binding.titleId, () =>
+    withTorrentStorageMutation(torrent.id, async () => {
+      const current = () => {
+        const latest = getTorrent(torrent.id)
+        const entry = latest && linkedAnimeVideo(latest)
+        return (
+          !!entry
+          && !!latest
+          && latest.infoHash === torrent.infoHash
+          && latest.retention === 'keep'
+          && !!latest.selectedFiles?.includes(entry.fileIndex)
+          && entry.revision === binding.revision
+          && entry.fileIndex === item.fileIndex
+          && !animeEpisodeAlreadyPlaced(binding)
+          && !hasSuppressed(binding.titleId, [binding])
+          && isComplete(latest, state, entry.fileIndex)
+        )
+      }
+      if (!current())
+        return false
+      return !!(await placeVideo(
+        folder,
+        getTorrent(torrent.id)!,
+        title,
+        item,
+        [],
+        current,
+      ))
+    }))
+}
+
 async function linkTorrentImpl(
   folder: LibraryFolder,
   torrent: Torrent,
@@ -932,8 +1023,34 @@ async function linkTorrentImpl(
   language: string | null,
 ) {
   const placements = guestDownloadPlacement(torrent.id)
+  if (torrent.animeBinding?.selectionPending)
+    return false
+  if (torrent.animeBinding?.fileIndex != null) {
+    const automatic
+      = torrent.titleId === torrent.animeBinding.titleId
+        && torrent.matchStatus !== 'user'
+        && torrent.matchStatus !== 'ignored'
+    const mapping = automatic
+      ? await checkAnimeMapping(torrent.animeBinding)
+      : 'mismatch'
+    if (mapping === 'unavailable')
+      return false
+    const binding
+      = mapping === 'verified' ? linkedAnimeVideo(torrent) : undefined
+    const status = binding ? await checkAnimeTmdb(binding) : 'mismatch'
+    if (status === 'unavailable')
+      return false
+    if (status === 'mismatch') {
+      await withDownloadAdmission(torrent.animeBinding.titleId, () =>
+        releaseStaleAnimeDownload(torrent))
+      if (torrent.matchStatus !== 'ignored')
+        return false
+    }
+  }
   if (!torrent.titleId) {
     for (const run of placements) holdGuestPlacement(run.id)
+    if (torrent.animeBinding && torrent.matchStatus !== 'ignored')
+      return false
     return placements.length > 0 || linkOther(folder, torrent, state)
   }
 
@@ -979,7 +1096,10 @@ async function linkTorrentImpl(
           && isComplete(torrent, state, item.fileIndex),
     )
 
-  if (ready(planned).length || (kind === 'series' && !planned.length)) {
+  if (
+    ready(planned).length
+    || (kind === 'series' && !planned.length && !torrent.animeBinding)
+  ) {
     let identity: TitleIdentity | undefined
 
     try {
@@ -995,7 +1115,7 @@ async function linkTorrentImpl(
     }
 
     if (!identity)
-      return true
+      return !torrent.animeBinding
 
     if (kind === 'series') {
       const seasons = Object.keys(identity.episodeCounts ?? {})
@@ -1008,6 +1128,11 @@ async function linkTorrentImpl(
     const title = layoutTitleOf(identity, language)
 
     for (const item of ready(planned)) {
+      if (torrent.animeBinding) {
+        if (!(await placeAnimeVideo(folder, torrent, state, title, item)))
+          return false
+        continue
+      }
       await placeVideo(
         folder,
         torrent,
@@ -1020,8 +1145,13 @@ async function linkTorrentImpl(
     }
   }
 
-  if (!placements.length)
+  if (
+    !placements.length
+    && !torrent.animeBinding
+    && !classifyEpisodeNumbering(parseRelease(torrent.name))
+  ) {
     await replaceVersions(torrent, state)
+  }
   await placeSidecars(torrent, state, !placements.length)
   await recordSourceInventory(torrent, state)
   recordSeeding(torrent, state)
@@ -1048,6 +1178,9 @@ function signatureOf(torrent: Torrent, state: EngineTorrentState) {
     torrent.titleId,
     torrent.matchStatus,
     torrent.selectedFiles?.join(','),
+    torrent.animeBinding?.revision,
+    torrent.animeBinding?.fileIndex,
+    torrent.animeBinding && linkedAnimeVideo(torrent)?.fileIndex,
   ].join(':')
 }
 
@@ -1055,8 +1188,10 @@ function signatureOf(torrent: Torrent, state: EngineTorrentState) {
  * Пройти все раздачи заново: после переноса папок хардлинки могли стать
  * копиями, и раздача должна вернуться в кэш, хотя скачанное не менялось
  */
-export function forgetLibraryPasses() {
-  passed.clear()
+export function forgetLibraryPasses(torrentId?: string) {
+  if (torrentId)
+    passed.delete(torrentId)
+  else passed.clear()
 }
 
 async function runSync() {

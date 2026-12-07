@@ -5,6 +5,7 @@ import type {
   ExternalListInput,
   ExternalListPreviewResponse,
 } from '~/lib/externalLists'
+import { CircleAlertIcon } from '@lucide/vue'
 import { useForm } from 'vee-validate'
 import { useI18n } from 'vue-i18n'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -27,6 +28,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import LoadingButton from '~/components/LoadingButton.vue'
+import { dialogSheetClass } from '~/lib/dialog'
 import {
   externalListsKey as base,
   externalListErrorKey,
@@ -34,6 +36,7 @@ import {
   externalListMedia,
   externalListRequestError,
 } from '~/lib/externalLists'
+import { cn } from '~/lib/utils'
 import { api } from '~/services/api'
 import ExternalListPreview from './ExternalListPreview.vue'
 
@@ -46,6 +49,11 @@ const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 const dialogId = useId()
+const formId = `${dialogId}-form`
+const contentClass = cn(
+  dialogSheetClass,
+  'grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-2xl',
+)
 const { defineField, handleSubmit, resetForm, isSubmitting }
   = useForm<ExternalListInput>()
 const [source, sourceAttrs] = defineField('source')
@@ -176,23 +184,26 @@ async function confirm() {
 </script>
 
 <template>
-  <Dialog v-model:open="open">
+  <Dialog :open="open" @update:open="!$event && !confirming && (open = false)">
     <DialogContent
-      class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl"
-      :show-close-button="false"
+      :class="contentClass"
+      :show-close-button="!confirming"
       @escape-key-down="confirming && $event.preventDefault()"
       @interact-outside="confirming && $event.preventDefault()"
     >
       <DialogHeader>
         <DialogTitle>
-          {{
-            t(`${base}.${list ? "edit" : "connect"}`)
-          }}
+          {{ t(`${base}.${list ? "edit" : "connect"}`) }}
         </DialogTitle>
         <DialogDescription>{{ t(`${base}.description`) }}</DialogDescription>
       </DialogHeader>
 
-      <form class="grid gap-4" novalidate @submit="startPreview">
+      <form
+        :id="formId"
+        class="-m-1 grid min-h-0 content-start gap-4 overflow-y-auto p-1"
+        novalidate
+        @submit="startPreview"
+      >
         <div class="grid gap-2">
           <Label :for="`${dialogId}-source`">{{ t(`${base}.source`) }}</Label>
           <Input
@@ -210,10 +221,10 @@ async function confirm() {
               t(`${base}.profile`)
             }}</Label>
             <Select v-model="profileId" :disabled="confirming">
-              <SelectTrigger :id="`${dialogId}-profile`" class="w-full">
+              <SelectTrigger :id="`${dialogId}-profile`" class="w-full min-w-0">
                 <SelectValue :placeholder="t(`${base}.profile`)" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
                 <SelectItem
                   v-for="profile in profiles"
                   :key="profile.id"
@@ -227,10 +238,10 @@ async function confirm() {
           <div class="grid min-w-0 gap-2">
             <Label :for="`${dialogId}-media`">{{ t(`${base}.media`) }}</Label>
             <Select v-model="media" :disabled="confirming">
-              <SelectTrigger :id="`${dialogId}-media`" class="w-full">
+              <SelectTrigger :id="`${dialogId}-media`" class="w-full min-w-0">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
                 <SelectItem
                   v-for="kind in externalListMedia"
                   :key="kind"
@@ -254,10 +265,13 @@ async function confirm() {
               t(`${base}.interval`)
             }}</Label>
             <Select v-model="interval" :disabled="confirming">
-              <SelectTrigger :id="`${dialogId}-interval`" class="w-full">
+              <SelectTrigger
+                :id="`${dialogId}-interval`"
+                class="w-full min-w-0"
+              >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent class="max-w-[var(--reka-select-trigger-width)]">
                 <SelectItem
                   v-for="hours in externalListIntervals"
                   :key="hours"
@@ -269,7 +283,8 @@ async function confirm() {
             </Select>
           </div>
         </div>
-        <Alert v-if="problem" variant="destructive" role="alert">
+        <Alert v-if="problem" variant="destructive">
+          <CircleAlertIcon />
           <AlertDescription>{{ t(problem) }}</AlertDescription>
         </Alert>
         <p
@@ -284,33 +299,34 @@ async function confirm() {
           :preview="preview.preview"
           :profile-name="selectedProfile?.name ?? ''"
         />
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            :disabled="confirming"
-            @click="open = false"
-          >
-            {{ t("panel.common.cancel") }}
-          </Button>
-          <LoadingButton
-            v-if="preview?.status === 'ready'"
-            type="button"
-            :loading="confirming"
-            @click="confirm"
-          >
-            {{ t(`${base}.enable`) }}
-          </LoadingButton>
-          <LoadingButton
-            v-else
-            type="submit"
-            :loading="isSubmitting || preview?.status === 'pending'"
-            :disabled="!formReady"
-          >
-            {{ t(`${base}.preview`) }}
-          </LoadingButton>
-        </DialogFooter>
       </form>
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          :disabled="confirming"
+          @click="open = false"
+        >
+          {{ t("panel.common.cancel") }}
+        </Button>
+        <LoadingButton
+          v-if="preview?.status === 'ready'"
+          type="button"
+          :loading="confirming"
+          @click="confirm"
+        >
+          {{ t(`${base}.enable`) }}
+        </LoadingButton>
+        <LoadingButton
+          v-else
+          type="submit"
+          :form="formId"
+          :loading="isSubmitting || preview?.status === 'pending'"
+          :disabled="!formReady"
+        >
+          {{ t(`${base}.preview`) }}
+        </LoadingButton>
+      </DialogFooter>
     </DialogContent>
   </Dialog>
 </template>

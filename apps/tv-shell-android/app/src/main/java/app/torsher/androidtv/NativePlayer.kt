@@ -3,6 +3,7 @@ package app.torsher.androidtv
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.SurfaceView
 import android.view.View
@@ -18,7 +19,11 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -40,7 +45,9 @@ class NativePlayer(
 
     // Метаданные отдаются один раз на поток, как loadedmetadata у <video>
     private var metadataSent = false
-    private var seeking = false
+    private var pendingSeek: PendingSeek? = null
+    private var queuedSeek: PlayerCommand.Seek? = null
+    private var media = MediaLoad(null)
     private var sourceId: String? = null
     private var foreground = true
 
@@ -54,41 +61,57 @@ class NativePlayer(
 
     fun handle(command: PlayerCommand) {
         when (command) {
-            is PlayerCommand.Load -> load(command.url, command.sourceId)
+            is PlayerCommand.Load -> load(command)
             PlayerCommand.Play -> play()
             PlayerCommand.Pause -> pause()
-            is PlayerCommand.Seek -> seek(command.time)
+            is PlayerCommand.Seek -> seek(command)
             is PlayerCommand.Rate -> rate(command.rate)
             is PlayerCommand.Audio -> selectAudio(command.index)
             PlayerCommand.Stop -> release()
         }
     }
 
-    private fun load(url: String, sourceId: String?) {
-        val exo = player ?: create()
+    private fun load(command: PlayerCommand.Load) {
+        val wasActive = player != null
+        disposePlayer()
         metadataSent = false
-        seeking = false
+        pendingSeek = null
+        queuedSeek = null
         state.reset()
-        this.sourceId = sourceId
+        sourceId = command.sourceId
+        val clock = if (command.hls) NativeHlsClock() else null
+        val current = MediaLoad(clock)
+        media = current
+        val exo = ExoPlayer.Builder(context).build()
+        player = exo
+        exo.setVideoSurfaceView(surface)
+        exo.setVideoFrameMetadataListener { timestampUs, _, _, _ ->
+            current.frame.set(NativeFrame(timestampUs / 1000, clock?.offsetSeconds()))
+        }
+        exo.addListener(Listener())
+        if (!wasActive) onActiveChanged(true)
+        ticker.post(tick)
         state.events += "emptied"
-        exo.setMediaItem(MediaItem.fromUri(url))
-        exo.playWhenReady = false
+        val item = MediaItem.fromUri(command.url)
+        if (clock == null) {
+            exo.setMediaItem(item)
+        } else {
+            val source = HlsMediaSource.Factory(DefaultDataSource.Factory(context))
+                .setExtractorFactory(clock)
+                .createMediaSource(item)
+            exo.setMediaSource(source)
+        }
         exo.prepare()
         publish()
     }
 
-    private fun create(): ExoPlayer {
-        val exo = ExoPlayer.Builder(context).build()
-        exo.setVideoSurfaceView(surface)
-        exo.addListener(Listener())
-        player = exo
-        onActiveChanged(true)
-        ticker.post(tick)
-        return exo
-    }
-
     private fun play() {
         val exo = player ?: return
+        if (!foreground) {
+            state.events += "pause"
+            publish()
+            return
+        }
         if (exo.playbackState == Player.STATE_ENDED) exo.seekTo(0)
         if (!exo.playWhenReady) {
             exo.playWhenReady = true
@@ -108,13 +131,33 @@ class NativePlayer(
         }
     }
 
-    private fun seek(time: Double) {
+    private fun seek(command: PlayerCommand.Seek) {
         val exo = player ?: return
-        seeking = true
-        exo.seekTo((time * 1000).toLong())
-        state.time = time
+        if (pendingSeek != null) {
+            // Сначала получить кадр текущей перемотки, затем применить последнюю запрошенную цель.
+            queuedSeek = command
+            return
+        }
+        val request = PendingSeek(
+            id = command.seekId,
+            requestedMs = (command.time * 1000).toLong(),
+            previousPositionMs = exo.currentPosition,
+            previousFrame = media.frame.get(),
+            startedAtMs = SystemClock.elapsedRealtime(),
+        )
+        pendingSeek = request
+        state.seeking = true
+        state.seekId = request.id
+        state.ended = false
         state.events += "seeking"
         publish()
+        exo.seekTo(request.requestedMs)
+        exo.createMessage { _, _ ->
+            if (player === exo && pendingSeek === request) {
+                request.processed = true
+                publish()
+            }
+        }.setLooper(Looper.getMainLooper()).send()
     }
 
     private fun rate(rate: Float) {
@@ -137,14 +180,22 @@ class NativePlayer(
 
     /** Освободить декодер: витрина ушла с плеера или его закрыли */
     fun release() {
-        val exo = player ?: return
-        player = null
-        ticker.removeCallbacks(tick)
-        exo.release()
+        if (player == null) return
+        disposePlayer()
+        pendingSeek = null
+        queuedSeek = null
+        media = MediaLoad(null)
         state.reset()
         sourceId = null
         surface.layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         onActiveChanged(false)
+    }
+
+    private fun disposePlayer() {
+        val exo = player ?: return
+        player = null
+        ticker.removeCallbacks(tick)
+        exo.release()
     }
 
     /**
@@ -179,12 +230,58 @@ class NativePlayer(
     private fun publish() {
         val exo = player
         if (exo != null) {
-            state.time = if (seeking) state.time else exo.currentPosition / 1000.0
+            refreshReadiness(exo)
+            if (!state.seeking) state.time = exo.currentPosition / 1000.0
+            state.frameTime = media.frame.get()?.positionMs?.div(1000.0)
             state.duration = exo.duration.takeIf { it != C.TIME_UNSET }?.div(1000.0)
             state.buffered = exo.bufferedPosition / 1000.0
         }
-        send(state.snapshot(sourceId, exo?.isPlaying == true && !seeking, foreground))
+        val next = queuedSeek
+        val now = SystemClock.elapsedRealtime()
+        if (next != null && pendingSeek?.mayYieldToNewTarget(now) != false) {
+            pendingSeek = null
+            queuedSeek = null
+            state.events.remove("seeked")
+            state.events.remove("canplay")
+            seek(next)
+            return
+        }
+        send(state.snapshot(sourceId, exo?.isPlaying == true && !state.seeking, foreground))
         state.events.clear()
+    }
+
+    private fun refreshReadiness(exo: ExoPlayer) {
+        val frame = media.frame.get()
+        val clock = media.clock
+        val hasVideo = exo.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+        val hasBuffer = state.error == null && exo.playbackState == Player.STATE_READY && (
+            exo.isPlaying
+                || exo.bufferedPosition - exo.currentPosition >= 500L
+                || (exo.duration != C.TIME_UNSET && exo.bufferedPosition >= exo.duration - 250L &&
+                    exo.bufferedPosition > exo.currentPosition)
+            )
+        val request = pendingSeek
+        if (request != null && request.processed) {
+            if (exo.playbackState == Player.STATE_ENDED ||
+                (hasBuffer && (!hasVideo || request.confirmedBy(frame, exo.currentPosition, exo.duration)) &&
+                    (clock == null || !hasVideo || frame?.tsOffset != null))
+            ) {
+                pendingSeek = null
+                state.seeking = false
+                state.events += "seeked"
+                if (clock != null) state.tsOffset = if (hasVideo) frame?.tsOffset else clock.offsetSeconds()
+            }
+        } else if (request == null && clock != null) {
+            state.tsOffset = frame?.tsOffset ?: clock.offsetSeconds()
+        }
+
+        val lastReady = state.readyState
+        state.readyState = when {
+            !metadataSent -> HAVE_NOTHING
+            !state.seeking && hasBuffer && (!hasVideo || frame != null) -> HAVE_ENOUGH_DATA
+            else -> HAVE_CURRENT_DATA
+        }
+        if (lastReady < HAVE_ENOUGH_DATA && state.readyState == HAVE_ENOUGH_DATA) state.events += "canplay"
     }
 
     private inner class Listener : Player.Listener {
@@ -192,21 +289,21 @@ class NativePlayer(
             val exo = player ?: return
             when (playbackState) {
                 Player.STATE_READY -> {
+                    if (exo.currentTracks.containsType(C.TRACK_TYPE_VIDEO) &&
+                        !exo.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && state.error == null
+                    ) {
+                        val code = PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+                        state.error = PlayerErrorState(mediaErrorCode(code), PlaybackException.getErrorCodeName(code))
+                        state.events += "error"
+                        exo.playWhenReady = false
+                    }
                     if (!metadataSent) {
                         metadataSent = true
-                        state.readyState = HAVE_METADATA
                         state.duration = exo.duration.takeIf { it != C.TIME_UNSET }?.div(1000.0)
                         state.events += listOf("durationchange", "loadedmetadata", "loadeddata")
                     }
-                    state.readyState = HAVE_ENOUGH_DATA
-                    state.events += "canplay"
-                    if (seeking) {
-                        seeking = false
-                        state.events += "seeked"
-                    }
                 }
                 Player.STATE_BUFFERING -> {
-                    if (metadataSent) state.readyState = HAVE_CURRENT_DATA
                     if (exo.playWhenReady) state.events += "waiting"
                 }
                 Player.STATE_ENDED -> {
@@ -245,7 +342,14 @@ class NativePlayer(
             fit(videoSize)
         }
 
+        override fun onRenderedFirstFrame() {
+            publish()
+        }
+
         override fun onPlayerError(error: PlaybackException) {
+            queuedSeek = null
+            pendingSeek = null
+            state.seeking = false
             state.error = PlayerErrorState(mediaErrorCode(error.errorCode), error.errorCodeName)
             state.events += "error"
             publish()
@@ -254,6 +358,34 @@ class NativePlayer(
 
     private companion object {
         const val TICK_MS = 250L
+    }
+}
+
+@OptIn(UnstableApi::class)
+private class MediaLoad(val clock: NativeHlsClock?) {
+    val frame = AtomicReference<NativeFrame?>()
+}
+
+internal data class NativeFrame(val positionMs: Long, val tsOffset: Double?)
+
+internal class PendingSeek(
+    val id: Int?,
+    val requestedMs: Long,
+    private val previousPositionMs: Long,
+    private val previousFrame: NativeFrame?,
+    private val startedAtMs: Long,
+) {
+    var processed = false
+
+    // Недоступный первый фрагмент не держит последнюю цель до своего таймаута.
+    fun mayYieldToNewTarget(nowMs: Long): Boolean = nowMs - startedAtMs >= 500L
+
+    // Завершение seek подтверждает возможность продолжить; комната отдельно сверяет PTS кадра.
+    fun confirmedBy(frame: NativeFrame?, reachedMs: Long, durationMs: Long): Boolean {
+        if (frame == null) return false
+        if (frame !== previousFrame) return true
+        val targetMs = if (durationMs == C.TIME_UNSET) requestedMs else requestedMs.coerceAtMost(durationMs - 1)
+        return reachedMs == previousPositionMs && abs(targetMs - reachedMs) <= 1
     }
 }
 

@@ -19,6 +19,7 @@ it('carries load, seek, audio and stop through the Android bridge and applies st
   vi.stubGlobal('HTMLElement', VideoElement)
   vi.stubGlobal('location', { href: 'http://stand.example/tv/' })
   vi.stubGlobal('document', {
+    createElement: () => ({}),
     documentElement: {
       classList: {
         add: (name: string) => classes.add(name),
@@ -145,4 +146,95 @@ it('carries load, seek, audio and stop through the Android bridge and applies st
   expect(classes.has('native-video')).toBe(false)
   expect(Object.hasOwn(el, 'currentTime')).toBe(false)
   expect(commands.at(-1)).toEqual({ type: 'player.stop' })
+})
+
+it('waits for the matching seek and discards snapshots after replacing the source', async () => {
+  vi.resetModules()
+  const commands: Record<string, unknown>[] = []
+  const bridge = {
+    postMessage: (value: string) => commands.push(JSON.parse(value)),
+    onmessage: null as ((event: MessageEvent<string>) => void) | null,
+  }
+  vi.stubGlobal('HTMLElement', VideoElement)
+  vi.stubGlobal('location', { href: 'http://stand.example/' })
+  vi.stubGlobal('document', {
+    createElement: () => ({}),
+    documentElement: { classList: { add: vi.fn(), remove: vi.fn() } },
+  })
+  vi.stubGlobal('window', {
+    TorsherShell: {
+      platform: 'android',
+      bridge: 'torsherBridge',
+      nativePlayer: true,
+      watchTogether: true,
+    },
+    torsherBridge: bridge,
+  })
+  const { connectAndroidShell } = await import('./android.ts')
+  const { INITIAL_SNAPSHOT } = await import('../lib/nativeVideo.ts')
+  const { attachNativeVideo, nativeClockOffset, setNativeVideoSource }
+    = await import('./nativeVideo.ts')
+  connectAndroidShell()
+
+  const el = new VideoElement() as unknown as HTMLVideoElement
+  const detach = attachNativeVideo(el)
+  const foregroundChanged = vi.fn()
+  el.addEventListener('nativevisibilitychange', foregroundChanged)
+  setNativeVideoSource(el, '/hls.m3u8', true)
+  const sourceId = commands.at(-1)?.sourceId as string
+  expect(commands.at(-1)).toMatchObject({
+    type: 'player.load',
+    hls: true,
+    sourceId,
+  })
+  const publish = (patch: Partial<PlayerSnapshot>) =>
+    bridge.onmessage?.({
+      data: JSON.stringify({
+        type: 'player.state',
+        ...INITIAL_SNAPSHOT,
+        sourceId,
+        ...patch,
+      }),
+    } as MessageEvent<string>)
+  publish({ time: 20, foreground: true, readyState: 4, tsOffset: -9.5 })
+  expect(nativeClockOffset(el)).toBe(-9.5)
+  expect(foregroundChanged).toHaveBeenCalledTimes(1)
+  el.currentTime = 31
+  el.currentTime = 48
+  const seekId = commands.at(-1)?.seekId as number
+  publish({
+    seekId: seekId - 1,
+    seeking: false,
+    readyState: 4,
+    time: 31,
+    foreground: false,
+    events: ['seeked'],
+  })
+  expect(el.seeking).toBe(true)
+  expect(el.readyState).toBe(2)
+  expect(el.buffered.length).toBe(0)
+  expect(foregroundChanged).toHaveBeenCalledTimes(2)
+  publish({
+    seekId,
+    seeking: false,
+    readyState: 4,
+    time: 47.99,
+    foreground: false,
+    tsOffset: -9.75,
+    events: ['seeked'],
+  })
+  expect(el.seeking).toBe(false)
+  expect(el.currentTime).toBe(47.99)
+  expect(nativeClockOffset(el)).toBe(-9.75)
+  el.playbackRate = 1.5
+  expect(commands.at(-1)).toMatchObject({ type: 'player.rate', rate: 1.5 })
+  setNativeVideoSource(el, '/direct.mp4', false)
+  expect(el.playbackRate).toBe(1)
+  el.playbackRate = 1
+  expect(commands.at(-1)?.type).toBe('player.load')
+  publish({ sourceId: undefined, time: 47.99, readyState: 4, tsOffset: -9.75 })
+  expect(el.readyState).toBe(0)
+  expect(el.currentTime).toBe(0)
+  expect(nativeClockOffset(el)).toBeUndefined()
+  detach()
 })

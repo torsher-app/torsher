@@ -73,7 +73,7 @@ const loading = useHeldLoading(() => phase.value === 'loading')
         </ol>
 
         <FocusSection name="connect-actions" autofocus>
-          <ButtonRow>
+          <ButtonRow class="connect__actions-row">
             <ActionButton
               v-if="phase === 'error'"
               v-focusable
@@ -86,16 +86,20 @@ const loading = useHeldLoading(() => phase.value === 'loading')
               :label="t('connect.owner')"
               @click="signInAsOwner"
             />
+          </ButtonRow>
+          <ButtonRow
+            v-if="guestEnabled || (isTv && canReturnToShell)"
+            class="connect__actions-row"
+          >
             <ActionButton
               v-if="guestEnabled"
               v-focusable
               :label="t(isTv ? 'guest.guestTvSetup' : 'guest.signIn')"
               @click="
-                router.push(
-                  isTv
-                    ? '/guest/pair'
-                    : { path: '/guest/login', query: route.query },
-                )
+                router.push({
+                  path: isTv ? '/guest/pair' : '/guest/login',
+                  query: route.query,
+                })
               "
             />
             <ActionButton
@@ -169,6 +173,10 @@ const loading = useHeldLoading(() => phase.value === 'loading')
 
 .connect__guide {
   width: calc(var(--u) * 860);
+}
+
+.connect__actions-row + .connect__actions-row {
+  margin-top: var(--space-3);
 }
 
 .connect__title {
