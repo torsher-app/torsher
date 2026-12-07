@@ -205,10 +205,10 @@ onMounted(() => {
         <Label for="guest-share-link">{{ t(linkLabel) }}</Label>
         <Input id="guest-share-link" :model-value="link" readonly />
       </div>
-      <Button variant="outline" size="sm" @click="copy">
+      <Button variant="outline" @click="copy">
         {{ t("guest.copyLink") }}
       </Button>
-      <Button variant="ghost" size="sm" @click="clearLink">
+      <Button variant="ghost" @click="clearLink">
         {{ t("panel.common.close") }}
       </Button>
     </div>
