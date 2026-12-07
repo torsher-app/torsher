@@ -35,7 +35,7 @@ Near the bottom are your avatar and name (OK switches the profile, see [Profiles
 A room has one host and up to three other viewers. Everyone uses a different profile on the same Torsher server. If a viewer needs an account, ask the owner for a [guest invitation](/docs/panel/profiles-devices#guests-and-requests) first.
 
 1. Open a movie or a single episode from the library. In the player, choose <Ui k="watchTogether.create" />.
-2. Share the six-digit <Ui k="watchTogether.code" /> or use <Ui k="watchTogether.copy" />. The invitation expires after 10 minutes. If the other viewer can't reach the address you used, enter an address of the same showcase they can reach in <Ui k="watchTogether.address" />. Use the full `https://` or `http://` address.
+2. Share the six-digit <Ui k="watchTogether.code" /> (or, in the browser showcase, use <Ui k="watchTogether.copy" />). The invitation expires after 10 minutes. In the browser showcase, if the other viewer can't reach the address you used, enter an address of the same showcase they can reach in <Ui k="watchTogether.address" /> using the full `https://` or `http://` address.
 3. The other viewer opens the link or chooses <Ui k="watchTogether.join" /> in the side menu and enters the code. In <Ui k="watchTogether.watch" />, the host selects <Ui k="watchTogether.admit" /> or <Ui k="watchTogether.decline" />, and can also use <Ui k="watchTogether.renew" /> for a new code or <Ui k="watchTogether.remove" /> for a participant. Participants can leave at any time with <Ui k="watchTogether.leave" />. Each viewer needs access to the same library file.
 4. The host starts, pauses and seeks. Everyone selects their own audio and subtitles. Torsher saves each profile's playback progress separately.
 
