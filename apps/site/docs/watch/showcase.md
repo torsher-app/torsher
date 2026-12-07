@@ -26,7 +26,7 @@ The menu on the left is always there, folded to icons. Press left from the conte
 - **<Ui k="nav.mine" />**: your lists and ratings. See [Mine](/docs/watch/mine).
 - **<Ui k="nav.library" />**: files on the server. See [Library and home videos](/docs/watch/library).
 
-Near the bottom are your avatar and name (OK switches the profile, see [Profiles and PIN](/docs/watch/profiles)), <Ui k="watchTogether.join" /> in the browser showcase, <Ui k="nav.settings" /> and <Ui k="common.about" />. For invited guest accounts, the bottom of the menu shows <Ui k="guest.myRequests" /> and <Ui k="panel.people.devices.group" /> instead of profile switching and device settings.
+Near the bottom are your avatar and name (OK switches the profile, see [Profiles and PIN](/docs/watch/profiles)), <Ui k="watchTogether.join" /> on supported players, <Ui k="nav.settings" /> and <Ui k="common.about" />. For invited guest accounts, the bottom of the menu shows <Ui k="guest.myRequests" /> and <Ui k="panel.people.devices.group" /> instead of profile switching and device settings.
 
 <Ui k="nav.settings" /> holds settings of this device, the same for every profile. Today it's <Ui k="settings.screensaver" />: movie stills and a clock when the TV is idle, so OLED screens don't burn in. Pick <Ui k="settings.screensaverOff" /> or 2 to 30 minutes, 5 by default. Any key wakes the TV without doing anything else.
 
@@ -41,7 +41,9 @@ A room has one host and up to three other viewers. Everyone uses a different pro
 
 The room can wait up to 15 seconds for a buffering participant. A temporarily disconnected host can reconnect within 30 seconds and start playback again. <Ui k="watchTogether.end" />, a server restart or a replacement of the library file ends the room. Open the title again to continue alone.
 
-Watch Together runs in the browser showcase with direct play or hls.js; the LG webOS and Android TV apps are not supported yet. A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
+Watch Together supports direct play and hls.js in the browser showcase. On Android TV, update both the server and the [Android TV app](/docs/tv/android-tv) to use direct play or Media3 HLS. LG webOS support is experimental with direct play and hls.js. If your TV can play a stream only through built-in browser HLS, choose a source that supports another playback mode.
+
+A room plays a library file, including an imported download. Torrent streaming and external players are outside the room. See [Watch Together over the network](/docs/install/remote-access#watch-together) for connection and transcoding requirements.
 
 ## Home
 

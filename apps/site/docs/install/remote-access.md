@@ -147,7 +147,7 @@ An application account and a network route serve different purposes. The owner s
 
 ## Watch Together
 
-Every viewer needs to open the browser showcase on the same server through the LAN, a private VPN or the HTTPS proxy. For a VPN, connect to it before opening the showcase address. For an HTTPS proxy, use a certificate trusted by the viewer's browser. A room code only identifies the room.
+Every viewer needs to open the same server from a [supported device](/docs/watch/showcase#watch-together) through the LAN, a private VPN or the HTTPS proxy. For a VPN, connect to it before opening the showcase address. For an HTTPS proxy, use a certificate trusted by the viewer's device. A room code only identifies the room.
 
 The proxy forwards short room commands and a Server-Sent Events stream. Keep the stream unbuffered and uncached. Its response is `text/event-stream` with `Cache-Control: no-store, no-transform`. Torsher sends a heartbeat every five seconds.
 
