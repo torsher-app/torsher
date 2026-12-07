@@ -3,6 +3,7 @@ package app.torsher.androidtv
 import android.view.KeyEvent
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +33,7 @@ class ShellBridgeTest {
         assertTrue(script.startsWith("window.TorsherShell = Object.freeze({"))
         assertTrue(script.contains(""""platform":"android""""))
         assertTrue(script.contains(""""bridge":"torsherBridge""""))
+        assertTrue(script.contains(""""watchTogether":true"""))
     }
 
     @Test
@@ -79,10 +81,46 @@ class ShellBridgeTest {
             parseShowcaseMessage("""{"type":"player.seek","time":42.5}"""),
         )
         assertEquals(
+            ShowcaseMessage.Player(PlayerCommand.Load("http://tv/index.m3u8", "13", hls = true)),
+            parseShowcaseMessage("""{"type":"player.load","url":"http://tv/index.m3u8","sourceId":"13","hls":true}"""),
+        )
+        assertEquals(
+            ShowcaseMessage.Player(PlayerCommand.Seek(42.5, 6)),
+            parseShowcaseMessage("""{"type":"player.seek","time":42.5,"seekId":6}"""),
+        )
+        assertEquals(
             ShowcaseMessage.Player(PlayerCommand.Audio(1)),
             parseShowcaseMessage("""{"type":"player.audio","index":1}"""),
         )
         assertNull(parseShowcaseMessage("""{"type":"player.seek","time":-1}"""))
         assertNull(parseShowcaseMessage("""{"type":"player.load"}"""))
+    }
+
+    @Test
+    fun snapshotExportsTheCompletedSeekAndTheClockOfItsFrame() {
+        val state = PlayerState().apply {
+            seekId = 9
+            tsOffset = -9.5
+        }
+
+        val result = JSONObject(state.snapshot("media"))
+        assertEquals("media", result.getString("sourceId"))
+        assertEquals(9, result.getInt("seekId"))
+        assertEquals(-9.5, result.getDouble("tsOffset"), 0.0)
+        assertFalse(result.getBoolean("seeking"))
+    }
+
+    @Test
+    fun seekNeedsAFreshFrameUnlessTheAlreadyRenderedPositionWasKept() {
+        val first = NativeFrame(2_000, -.08)
+        val next = PendingSeek(4, 68_100, 2_000, first, 100)
+        assertFalse(next.confirmedBy(first, 68_100, 100_000))
+        assertTrue(next.confirmedBy(NativeFrame(68_120, -.08), 68_100, 100_000))
+        assertTrue(next.confirmedBy(NativeFrame(68_000, -8.0), 66_200, 100_000))
+        assertFalse(next.mayYieldToNewTarget(599))
+        assertTrue(next.mayYieldToNewTarget(600))
+
+        val same = PendingSeek(5, 2_000, 2_000, first, 100)
+        assertTrue(same.confirmedBy(first, 2_000, 100_000))
     }
 }
