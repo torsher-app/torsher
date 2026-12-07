@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.11.0 (2026-12-07)
+
+### Features
+
+- **i18n:** add Simplified Chinese locale (#285) ([8a119c4](https://github.com/torsher-app/torsher/commit/8a119c47ad583a464979d87e4aad9137dac8fdcf))
+- **tv:** support watch together on Android TV and webOS (#288) ([91e911f](https://github.com/torsher-app/torsher/commit/91e911fce5b3ce289977f4eb8bbea879182459e2))
+- **follow:** support anime episode numbering (#286) ([0d00e25](https://github.com/torsher-app/torsher/commit/0d00e25fd49d93f02bd43e94b51b0d0cfd23e510))
+- **playback:** add Home Assistant playback webhooks (#284) ([24c156c](https://github.com/torsher-app/torsher/commit/24c156ca7a0ad45d755bb414c6600939afa83a93))
+- **mine:** add shared watchlist matching (#282) ([7f2a2b4](https://github.com/torsher-app/torsher/commit/7f2a2b4af5dc81675fdb84103f156f8cdc6226f7))
+- **watch-together:** add synchronized library playback (#280) ([7fbe115](https://github.com/torsher-app/torsher/commit/7fbe115c8e807a8b46e991426de41eb56e3c605b))
+- **guest-access:** add invited accounts and media requests (#279) ([55d2068](https://github.com/torsher-app/torsher/commit/55d2068743b91ca5d15567b780c4b116078e48ae))
+- **storage:** notify Plex and Jellyfin of library changes (#276) ([1cf11a4](https://github.com/torsher-app/torsher/commit/1cf11a4ea66c45e70ddcd093fb89d1c316faa69d))
+- **mine:** sync public MDBList lists into watch later (#275) ([8da19a9](https://github.com/torsher-app/torsher/commit/8da19a92b80f1ec1c45e3a754b0c29559455bbb8))
+- **profiles:** sync watch history with Simkl and import from Jellyfin (#274) ([c0ea7d6](https://github.com/torsher-app/torsher/commit/c0ea7d6844a230bcd8ede32f1b23dd3a4e2d88a9))
+- **follow:** import monitored titles from Sonarr and Radarr (#273) ([5361201](https://github.com/torsher-app/torsher/commit/5361201c46daacbf90859cf10ef18631a0701d2c))
+
+### Bug Fixes
+
+- **ui:** resolve showcase focus/layout, panel dialogs, and i18n issues (#289) ([7a6ee53](https://github.com/torsher-app/torsher/commit/7a6ee530e55960908b8f0fcf7cc9a45570ada2f5))
+- **tv:** clarify the watch together menu entry (#283) ([5752a6b](https://github.com/torsher-app/torsher/commit/5752a6ba9bd955825f9d0145960416e6e5e10f3c))
+- **engine:** prioritize peer connections for active downloads (#278) ([56e8b03](https://github.com/torsher-app/torsher/commit/56e8b034e26f1142ce6ae481b809ebd1ce1a4884))
+- **library:** inherit titles for updated season packs (#277) ([84953c3](https://github.com/torsher-app/torsher/commit/84953c394c8af1cf354a942208d8d5006cf872e6))
+
+### Other
+
+- **backups:** stabilize restore checks in CI (#281) ([0d84565](https://github.com/torsher-app/torsher/commit/0d845651f407b2097eb57521f973a20aa85635be))
+
 ## 1.10.0 (2026-11-27)
 
 ### Features
