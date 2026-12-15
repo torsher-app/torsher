@@ -2,6 +2,7 @@
 import type { Torrent } from '@torsher/api-client'
 import {
   ArrowDownToLineIcon,
+  ChevronRightIcon,
   CircleXIcon,
   CopyIcon,
   FileIcon,
@@ -9,8 +10,11 @@ import {
   LibraryIcon,
   ListEndIcon,
   MonitorPlayIcon,
+  PauseIcon,
   PinIcon,
   PinOffIcon,
+  PlayIcon,
+  RotateCwIcon,
   ScrollTextIcon,
   TriangleAlertIcon,
   XIcon,
@@ -83,6 +87,13 @@ const release = computed(() =>
   shown.value ? releaseMetaOf(shown.value) : null,
 )
 const isBusy = computed(() => !!shown.value && actions.isBusy(shown.value.id))
+const canPause = computed(
+  () => shown.value?.status === 'ready' && shown.value.state !== 'idle',
+)
+const isPaused = computed(() => shown.value?.state === 'paused')
+const canRetry = computed(
+  () => shown.value?.status === 'failed' && shown.value.source === 'magnet',
+)
 // Порядок закачки есть, только когда недокачанных выбранных файлов больше одного
 const pendingFiles = computed(
   () =>
@@ -92,6 +103,12 @@ const pendingFiles = computed(
 )
 const hasLibraryFiles = computed(
   () => !!shown.value?.files.some(file => file.inLibrary),
+)
+const secondaryActionCount = computed(
+  () =>
+    Number(canPause.value)
+    + Number(shown.value?.status === 'ready')
+    + Number(hasLibraryFiles.value),
 )
 const isRemoveOpen = ref(false)
 const isMatchOpen = ref(false)
@@ -232,6 +249,40 @@ const canDownload = computed(
       || shown.value.state === 'idle'
       || shown.value.state === 'partial'),
 )
+
+const allFilesSelected = computed(() => {
+  const files = shown.value?.files ?? []
+  return (
+    files.length > 0 && files.every(file => selection.value.has(file.index))
+  )
+})
+
+const draftSelectionSummary = computed(() => {
+  const files = shown.value?.files ?? []
+  if (files.length <= 1 || selection.value.size === 0)
+    return ''
+
+  const selectedFiles = files.filter(file => selection.value.has(file.index))
+  if (selectedFiles.length === 0)
+    return ''
+
+  const totalBytes = selectedFiles.reduce((sum, file) => sum + file.size, 0)
+  return `${t('panel.torrents.progressOf', {
+    done: selectedFiles.length,
+    total: files.length,
+  })} · ${status.bytes(totalBytes)}`
+})
+
+function selectAllFiles() {
+  if (!shown.value)
+    return
+  selection.value = new Set(shown.value.files.map(file => file.index))
+}
+
+function clearAllFiles() {
+  selection.value = new Set()
+  draftPriorities.value = new Map()
+}
 
 function toggleFile(index: number, checked: boolean | 'indeterminate') {
   const next = new Set(selection.value)
@@ -395,7 +446,7 @@ function onInteractOutside(event: Event) {
             <dt class="self-start text-muted-foreground">
               {{ t("panel.torrents.card.title") }}
             </dt>
-            <dd class="grid justify-items-start gap-1">
+            <dd class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
               <span v-if="shown.titleId">
                 {{
                   title
@@ -417,7 +468,7 @@ function onInteractOutside(event: Event) {
                   v-if="!shown.titleId && shown.matchStatus === 'unsure'"
                   variant="link"
                   size="sm"
-                  class="h-auto p-0"
+                  class="h-auto p-0 text-xs underline underline-offset-3"
                   :loading="isBusy"
                   @click="actions.confirmMatch(shown)"
                 >
@@ -426,7 +477,7 @@ function onInteractOutside(event: Event) {
                 <Button
                   variant="link"
                   size="sm"
-                  class="h-auto p-0"
+                  class="h-auto p-0 text-xs text-muted-foreground underline underline-offset-3 hover:text-foreground"
                   @click="isMatchOpen = true"
                 >
                   {{
@@ -438,23 +489,6 @@ function onInteractOutside(event: Event) {
                   }}
                 </Button>
               </span>
-            </dd>
-            <dt class="text-muted-foreground">
-              {{ t("panel.torrents.card.infoHash") }}
-            </dt>
-            <dd class="flex min-w-0 items-center gap-1">
-              <code class="min-w-0 flex-1 break-all text-xs">{{
-                shown.infoHash
-              }}</code>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                class="shrink-0 text-muted-foreground"
-                :aria-label="t('panel.torrents.card.copyHash')"
-                @click="copyInfoHash"
-              >
-                <CopyIcon />
-              </Button>
             </dd>
             <dt class="text-muted-foreground">
               {{ t("panel.torrents.card.size") }}
@@ -482,12 +516,14 @@ function onInteractOutside(event: Event) {
                     : t("panel.torrents.card.wantedNone")
               }}
             </dd>
-            <dt class="text-muted-foreground">
-              {{ t("panel.torrents.card.onDisk") }}
-            </dt>
-            <dd class="tabular-nums">
-              {{ status.bytes(shown.sizeOnDisk) }}
-            </dd>
+            <template v-if="shown.progress.wanted > 0">
+              <dt class="text-muted-foreground">
+                {{ t("panel.torrents.card.onDisk") }}
+              </dt>
+              <dd class="tabular-nums">
+                {{ status.bytes(shown.sizeOnDisk) }}
+              </dd>
+            </template>
             <template v-if="shown.state !== 'idle'">
               <dt class="text-muted-foreground">
                 {{ t("panel.torrents.card.speed") }}
@@ -591,29 +627,64 @@ function onInteractOutside(event: Event) {
                 </div>
               </dd>
             </template>
-            <dt class="text-muted-foreground">
-              {{ t("panel.torrents.card.added") }}
-            </dt>
-            <dd :title="formatDateTime(shown.addedAt, locale)">
-              {{ formatRelative(shown.addedAt, locale, now) }}
-            </dd>
-            <dt class="text-muted-foreground">
-              {{ t("panel.torrents.card.watched") }}
-            </dt>
-            <dd
-              :title="
-                shown.lastAccessAt
-                  ? formatDateTime(shown.lastAccessAt, locale)
-                  : undefined
-              "
-            >
-              {{
-                shown.lastAccessAt
-                  ? formatRelative(shown.lastAccessAt, locale, now)
-                  : t("panel.torrents.card.never")
-              }}
-            </dd>
           </dl>
+
+          <details :key="shown.id" class="group/details">
+            <summary
+              class="w-fit cursor-pointer list-none rounded-sm text-xs font-medium text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+            >
+              <span class="flex items-center gap-1">
+                <ChevronRightIcon
+                  class="size-3.5 transition-transform group-open/details:rotate-90"
+                  aria-hidden="true"
+                />
+                {{ t("panel.torrents.card.details") }}
+              </span>
+            </summary>
+            <dl
+              class="mt-2 grid grid-cols-[112px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/40 px-3 py-2.5 text-[13px]"
+            >
+              <dt class="text-muted-foreground">
+                {{ t("panel.torrents.card.infoHash") }}
+              </dt>
+              <dd class="flex min-w-0 items-center gap-1">
+                <code class="min-w-0 flex-1 break-all text-xs">{{
+                  shown.infoHash
+                }}</code>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  class="shrink-0 text-muted-foreground"
+                  :aria-label="t('panel.torrents.card.copyHash')"
+                  @click="copyInfoHash"
+                >
+                  <CopyIcon />
+                </Button>
+              </dd>
+              <dt class="text-muted-foreground">
+                {{ t("panel.torrents.card.added") }}
+              </dt>
+              <dd :title="formatDateTime(shown.addedAt, locale)">
+                {{ formatRelative(shown.addedAt, locale, now) }}
+              </dd>
+              <dt class="text-muted-foreground">
+                {{ t("panel.torrents.card.watched") }}
+              </dt>
+              <dd
+                :title="
+                  shown.lastAccessAt
+                    ? formatDateTime(shown.lastAccessAt, locale)
+                    : undefined
+                "
+              >
+                {{
+                  shown.lastAccessAt
+                    ? formatRelative(shown.lastAccessAt, locale, now)
+                    : t("panel.torrents.card.never")
+                }}
+              </dd>
+            </dl>
+          </details>
 
           <DownloadSeedRule
             v-if="shown.status === 'ready' && shown.retention === 'keep'"
@@ -621,13 +692,50 @@ function onInteractOutside(event: Event) {
           />
 
           <section v-if="shown.status === 'ready'" class="grid gap-2">
-            <div>
-              <h3 class="text-xs font-medium text-muted-foreground">
-                {{ t("panel.torrents.card.files") }}
-              </h3>
+            <div class="grid gap-1">
+              <div
+                class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+              >
+                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h3 class="text-xs font-medium text-muted-foreground">
+                    {{ t("panel.torrents.card.files") }}
+                  </h3>
+                  <span
+                    v-if="draftSelectionSummary"
+                    class="text-xs text-muted-foreground tabular-nums"
+                  >
+                    {{ draftSelectionSummary }}
+                  </span>
+                </div>
+                <div
+                  v-if="shown.files.length > 1"
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1"
+                >
+                  <Button
+                    v-if="!allFilesSelected"
+                    variant="link"
+                    size="sm"
+                    class="h-auto p-0 text-xs"
+                    :disabled="isBusy"
+                    @click="selectAllFiles"
+                  >
+                    {{ t("files.selectAll") }}
+                  </Button>
+                  <Button
+                    v-if="selection.size > 0"
+                    variant="link"
+                    size="sm"
+                    class="h-auto p-0 text-xs"
+                    :disabled="isBusy"
+                    @click="clearAllFiles"
+                  >
+                    {{ t("files.clearAll") }}
+                  </Button>
+                </div>
+              </div>
               <p
                 v-if="!shown.fullDownload"
-                class="mt-0.5 text-[12.5px] text-muted-foreground"
+                class="text-[12.5px] text-muted-foreground"
               >
                 {{ t("panel.torrents.card.filesHint") }}
               </p>
@@ -656,7 +764,7 @@ function onInteractOutside(event: Event) {
                 />
                 <label
                   :for="`download-file-${file.index}`"
-                  class="min-w-0 truncate"
+                  class="min-w-0 cursor-pointer truncate"
                   :class="{ 'text-muted-foreground': !file.isVideo }"
                   :title="file.path"
                 >
@@ -725,8 +833,13 @@ function onInteractOutside(event: Event) {
 
         <footer class="flex shrink-0 flex-col border-t">
           <div
-            v-if="shown.status === 'ready' || hasLibraryFiles"
-            class="grid grid-cols-1 gap-2 p-3 min-[400px]:grid-cols-[minmax(0,1fr)_auto]"
+            v-if="shown.status === 'ready' || canRetry || hasLibraryFiles"
+            class="grid gap-2 p-3"
+            :class="
+              secondaryActionCount <= 1
+                ? 'grid-cols-1 min-[400px]:grid-cols-[minmax(0,1fr)_auto]'
+                : 'grid-cols-1'
+            "
           >
             <LoadingButton
               v-if="shown.status === 'ready'"
@@ -738,40 +851,76 @@ function onInteractOutside(event: Event) {
               <ArrowDownToLineIcon aria-hidden="true" />
               {{ t("panel.torrents.download") }}
             </LoadingButton>
-            <Button
-              v-if="shown.status === 'ready'"
-              variant="outline"
+            <LoadingButton
+              v-if="canRetry"
               size="sm"
-              :disabled="isBusy"
-              @click="actions.toggleKeep(shown)"
+              :loading="isBusy"
+              @click="actions.retry(shown)"
             >
-              <component
-                :is="shown.retention === 'keep' ? PinOffIcon : PinIcon"
-                aria-hidden="true"
-              />
-              {{
-                t(
-                  shown.retention === "keep"
-                    ? "panel.torrents.unkeep"
-                    : "panel.torrents.keep",
-                )
-              }}
-            </Button>
-            <Button
-              v-if="hasLibraryFiles"
-              variant="outline"
-              size="sm"
-              :disabled="isBusy"
-              class="min-[400px]:col-span-2 min-[400px]:justify-self-start"
-              @click="isRemoveOpen = true"
+              <RotateCwIcon aria-hidden="true" />
+              {{ t("panel.torrents.retry") }}
+            </LoadingButton>
+            <div
+              v-if="secondaryActionCount > 0"
+              :class="
+                secondaryActionCount > 1 ? 'flex flex-wrap gap-2' : 'contents'
+              "
             >
-              <LibraryIcon aria-hidden="true" />
-              {{ t("panel.torrents.removeLibrary") }}
-            </Button>
+              <Button
+                v-if="canPause"
+                variant="outline"
+                size="sm"
+                :class="{ 'flex-1': secondaryActionCount > 1 }"
+                :disabled="isBusy"
+                @click="actions.togglePause(shown)"
+              >
+                <component
+                  :is="isPaused ? PlayIcon : PauseIcon"
+                  aria-hidden="true"
+                />
+                {{
+                  t(isPaused ? "panel.torrents.resume" : "panel.torrents.pause")
+                }}
+              </Button>
+              <Button
+                v-if="shown.status === 'ready'"
+                variant="outline"
+                size="sm"
+                :class="{ 'flex-1': secondaryActionCount > 1 }"
+                :disabled="isBusy"
+                @click="actions.toggleKeep(shown)"
+              >
+                <component
+                  :is="shown.retention === 'keep' ? PinOffIcon : PinIcon"
+                  aria-hidden="true"
+                />
+                {{
+                  t(
+                    shown.retention === "keep"
+                      ? "panel.torrents.unkeep"
+                      : "panel.torrents.keep",
+                  )
+                }}
+              </Button>
+              <Button
+                v-if="hasLibraryFiles"
+                variant="outline"
+                size="sm"
+                :class="{ 'flex-1': secondaryActionCount > 1 }"
+                :disabled="isBusy"
+                @click="isRemoveOpen = true"
+              >
+                <LibraryIcon aria-hidden="true" />
+                {{ t("panel.torrents.removeLibrary") }}
+              </Button>
+            </div>
           </div>
           <div
-            class="flex items-center justify-between gap-2 p-3"
-            :class="{ 'border-t': shown.status === 'ready' || hasLibraryFiles }"
+            class="flex items-center justify-between gap-2 px-3 py-2.5"
+            :class="{
+              'border-t':
+                shown.status === 'ready' || canRetry || hasLibraryFiles,
+            }"
           >
             <Button as-child variant="outline" size="sm">
               <NuxtLink :to="logsRouteForId(shown.infoHash)">
