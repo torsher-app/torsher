@@ -111,12 +111,20 @@ function frameAtOrAfter(time: number, rate: number) {
   return Math.ceil(time * rate - 1e-7)
 }
 
+/** Matches FFmpeg vf_fps `round=near` (`AV_ROUND_NEAR_INF`: half away from zero). */
+export function frameAtNearest(time: number, rate: number) {
+  const scaled = time * rate
+  return (
+    (scaled < 0 ? -Math.floor(-scaled + 0.5) : Math.floor(scaled + 0.5)) || 0
+  )
+}
+
 export function encodeSegmentStarts(
   videoEnd: number,
   videoStart: number,
   rate: number,
 ) {
-  const firstFrame = frameAtOrAfter(videoStart, rate)
+  const firstFrame = frameAtNearest(videoStart, rate)
   return [
     0,
     ...segmentStarts(videoEnd, null)
@@ -824,9 +832,9 @@ export class HlsTranscode {
   private verifyFirstFrame(run: Run, time: number, url: string) {
     const timeline = this.input.encodeTimeline!
     const rate = this.plan!.frameRate
-    const frame = Math.ceil((time - 0.0000005) * rate)
+    const frame = frameAtNearest(time, rate)
     if (run.from === 0) {
-      run.verified = frame === frameAtOrAfter(timeline.videoStart, rate)
+      run.verified = frame === frameAtNearest(timeline.videoStart, rate)
       if (!run.verified)
         run.failure = 'Decoded video start differs from the segment plan'
     }
@@ -883,7 +891,7 @@ export class HlsTranscode {
       : []
     const first
       = timeline && from === 0
-        ? frameAtOrAfter(timeline.videoStart, plan.frameRate)
+        ? frameAtNearest(timeline.videoStart, plan.frameRate)
         : frame
     const tolerance = plan ? ENCODE_CUT_TOLERANCE : 0
     const firstTime

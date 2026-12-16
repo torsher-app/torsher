@@ -241,8 +241,9 @@ export function encodeFilterGraph(
   }
 
   if (timeline) {
-    // Round source timestamps up so a held frame is never replaced early.
-    chain.push(`fps=${plan.frameRate}:round=up`)
+    // Round source timestamps to nearest frame (AV_ROUND_NEAR_INF) so millisecond-quantized
+    // containers like MKV do not drop or duplicate frames; colliding frames still keep the latest.
+    chain.push(`fps=${plan.frameRate}:round=near`)
     if (timeline.trim !== undefined)
       chain.push(`trim=start_pts=${timeline.trim}`)
   }
@@ -286,8 +287,9 @@ export function encodeFilterGraph(
 
   const source = `[0:${videoStream}]`
   // Report a decoded timestamp before fps can fill a gap or trim drops preroll.
+  // trim=end_frame=1 sends EOF upstream to split after frame 0 so [first] stops retaining frames in RAM/VRAM.
   const prefix = timeline
-    ? `${source}split[video][first];[first]select='eq(n,0)',settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file='pipe\\:1':direct=1,nullsink;`
+    ? `${source}split[video][first];[first]trim=end_frame=1,settb=AVTB,metadata=add:key=torsher_first_video:value=1,metadata=print:key=torsher_first_video:file='pipe\\:1':direct=1,nullsink;`
     : ''
   const video = timeline ? '[video]' : source
   // Перевод в SDR уже кончается тем же форматом, что нужен кодировщику
