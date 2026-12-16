@@ -15,6 +15,8 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   buildPlaylist,
+  encodeSegmentStarts,
+  frameAtNearest,
   hasDenseCues,
   HlsTranscode,
   secondsAhead,
@@ -75,6 +77,24 @@ describe('segmentStarts', () => {
     expect(lengths.reduce((sum, length) => sum + length, 0)).toBeCloseTo(
       26.021,
     )
+  })
+})
+
+describe('frameAtNearest and encodeSegmentStarts', () => {
+  it('rounds half away from zero like FFmpeg AV_ROUND_NEAR_INF without -0', () => {
+    expect(frameAtNearest(-0.5, 1)).toBe(-1)
+    expect(Object.is(frameAtNearest(-0.49, 1), 0)).toBe(true)
+    expect(Object.is(frameAtNearest(0, 24), 0)).toBe(true)
+    expect(frameAtNearest(0.01, 24)).toBe(0)
+    expect(frameAtNearest(0.5, 1)).toBe(1)
+    expect(frameAtNearest(0.042, 24)).toBe(1)
+  })
+
+  it('uses nearest frame for firstFrame while keeping segment cuts at or after target', () => {
+    // 2.001 * 24 = 48.024 -> firstFrame = 48, so cut 2.0 (48) is skipped.
+    expect(encodeSegmentStarts(12, 2.001, 24)).toEqual([0, 8])
+    // 1.97 * 24 = 47.28 -> firstFrame = 47, so cut 2.0 (48) is kept.
+    expect(encodeSegmentStarts(12, 1.97, 24)).toEqual([0, 2, 8])
   })
 })
 

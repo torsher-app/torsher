@@ -2,7 +2,7 @@ import type { Torrent } from '../../db/schema.ts'
 import type { DeviceProfile } from './decide.ts'
 import type { SessionLog } from './sessions.ts'
 import { Buffer } from 'node:buffer'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
   mkdtemp,
   readFile,
@@ -21,6 +21,7 @@ import { libraryProbeKey } from '../library/playedSource.ts'
 import * as accel from './accel.ts'
 import * as cueCache from './cueCache.ts'
 import { clearCueCache, loadLibraryCues } from './cueCache.ts'
+import { encodeFilterGraph, planEncode } from './encode.ts'
 import { buildPlaylist, TS_OFFSET_SECONDS } from './hls.ts'
 import { readMatroskaCues } from './matroska.ts'
 import * as probe from './probe.ts'
@@ -509,6 +510,206 @@ describe.runIf(hasFfmpeg())('source and HLS timing on FFmpeg', () => {
             recovery.mockRestore()
             await stopSession(seek.id)
           }
+        }
+      }
+      finally {
+        await Promise.all([stopSession(linear.id), stopSession(cold.id)])
+      }
+    },
+    30_000,
+  )
+
+  it.each(['24', '24000/1001'])(
+    'preserves all frames and aligns 1-frame MKV delay at %s fps without drops or duplicates',
+    async (rate) => {
+      const local = join(dir, `mkv-near-${rate.replace('/', '_')}.mkv`)
+      execFileSync('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        `testsrc2=s=64x48:r=${rate}:d=15`,
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=d=15.1',
+        '-map',
+        '0:v',
+        '-map',
+        '1:a',
+        '-vf',
+        'settb=1/1000,setpts=PTS+0.020/TB',
+        '-fps_mode',
+        'passthrough',
+        '-enc_time_base:v',
+        '1/1000',
+        '-c:v',
+        'mpeg4',
+        '-c:a',
+        'aac',
+        '-b:a',
+        '48k',
+        local,
+      ])
+
+      const probed = parseProbe(
+        JSON.parse(
+          execFileSync(
+            'ffprobe',
+            [
+              '-v',
+              'error',
+              '-show_format',
+              '-show_streams',
+              '-of',
+              'json',
+              local,
+            ],
+            { encoding: 'utf8' },
+          ),
+        ),
+        local,
+      )
+      const plan = planEncode(
+        probed.video!,
+        {
+          encoder: 'software',
+          device: null,
+          lowPower: false,
+          decode: [],
+          maxHeight: 720,
+          toneMapping: null,
+          toneMappingMaxHeight: 720,
+        },
+        null,
+        null,
+      )
+      const filterResult = spawnSync(
+        'ffmpeg',
+        [
+          '-hide_banner',
+          '-v',
+          'verbose',
+          '-i',
+          local,
+          '-filter_complex',
+          encodeFilterGraph(plan, probed.video!.index, {}),
+          '-map',
+          '[v]',
+          '-copyts',
+          '-start_at_zero',
+          '-f',
+          'null',
+          '-',
+        ],
+        { encoding: 'utf8' },
+      )
+      expect(filterResult.status).toBe(0)
+      const normalizedStart = 0.02 - (probed.startTime ?? 0)
+      expect(normalizedStart * plan.frameRate).toBeGreaterThan(1)
+      expect(normalizedStart * plan.frameRate).toBeLessThan(1.4)
+      const firstFrameMatch = /^frame:0\s+pts:(\d+)\b/m.exec(
+        filterResult.stdout,
+      )
+      expect(firstFrameMatch).not.toBeNull()
+      expect(
+        Math.abs(
+          Number(firstFrameMatch![1]) - Math.round(normalizedStart * 1_000_000),
+        ),
+      ).toBeLessThanOrEqual(1000)
+      expect(filterResult.stdout).toContain('torsher_first_video=1')
+      const fpsStats = [
+        ...filterResult.stderr.matchAll(
+          /\[Parsed_fps_\d+ @ [^\]]+\] (\d+) frames in, (\d+) frames out; (\d+) frames dropped, (\d+) frames duplicated\./g,
+        ),
+      ]
+        .map(match => ({
+          in: Number(match[1]),
+          out: Number(match[2]),
+          dropped: Number(match[3]),
+          duplicated: Number(match[4]),
+        }))
+        .filter(stat => stat.in > 0)
+      expect(fpsStats).toHaveLength(1)
+      expect(fpsStats[0]!.in).toBeGreaterThanOrEqual(350)
+      expect(fpsStats[0]).toMatchObject({
+        out: fpsStats[0]!.in,
+        dropped: 0,
+        duplicated: 0,
+      })
+
+      const source = await stat(local)
+      const options = {
+        subject: 'owner',
+        library: { id: local, path: local, size: source.size },
+        fileIndex: 0,
+        fileName: local,
+        preference: {},
+        device,
+        log,
+      }
+      const linearLog: SessionLog = {
+        ...log,
+        debug: vi.fn(),
+        child: () => linearLog,
+      }
+      const linear = createSession({ ...options, log: linearLog })
+      const cold = createSession(options)
+      try {
+        await Promise.all([linear.ready, cold.ready])
+        expect(linear.decision).toMatchObject({ mode: 'hls', video: 'encode' })
+        const starts = linear.hls!.starts
+        expect(starts.length).toBeGreaterThan(2)
+        expect(cold.hls!.starts).toEqual(starts)
+
+        const linearVideoPts: number[] = []
+        for (let i = 0; i < starts.length; i++) {
+          const handle = await linear.hls!.segment(i)
+          await handle.close()
+          const segPackets = packets(join(linear.hls!.dir, `${i}.ts`))
+          linearVideoPts.push(
+            Math.min(
+              ...segPackets
+                .filter(packet => packet.stream_index === 0)
+                .map(packet => Number(packet.pts_time)),
+            ),
+          )
+        }
+        const runsLogged = vi
+          .mocked(linearLog.debug)
+          .mock
+          .calls
+          .filter(args =>
+            /ffmpeg run \d+ from segment/.test(String(args.at(-1))),
+          )
+        expect(runsLogged).toHaveLength(1)
+        const loggedCommand
+          = (runsLogged[0]![0] as { details?: string } | undefined)?.details
+            ?? ''
+        expect(loggedCommand).toContain('trim=end_frame=1')
+        expect(loggedCommand).toContain('round=near')
+        expect(loggedCommand).toContain('-segment_frames')
+        expect(
+          Math.abs(linearVideoPts[0]! - TS_OFFSET_SECONDS - 1 / plan.frameRate),
+        ).toBeLessThan(0.005)
+        for (let i = 1; i < starts.length; i++) {
+          expect(linearVideoPts[i]! - TS_OFFSET_SECONDS).toBeCloseTo(
+            starts[i]!,
+            3,
+          )
+        }
+
+        for (let i = starts.length - 1; i >= 0; i--) {
+          const handle = await cold.hls!.segment(i)
+          await handle.close()
+          const segPackets = packets(join(cold.hls!.dir, `${i}.ts`))
+          const coldPts = Math.min(
+            ...segPackets
+              .filter(packet => packet.stream_index === 0)
+              .map(packet => Number(packet.pts_time)),
+          )
+          expect(coldPts).toBeCloseTo(linearVideoPts[i]!, 3)
         }
       }
       finally {
