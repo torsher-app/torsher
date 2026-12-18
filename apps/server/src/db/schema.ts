@@ -2129,6 +2129,8 @@ export interface TopicRefresh {
   candidate: FollowPendingCandidate
   stage: 'prepare' | 'committing' | 'relinked' | 'added'
   /** Старую раздачу забыли в движке: запасному пути вернуть её обратно */
+  createdLinks?: string[]
+  pathIdentities?: { path: string, dev: number, ino: number }[]
   forgotten?: boolean
   /** Выбор файлов новой раздачи: перенесённые и новые нужные */
   selection?: number[]
@@ -2915,3 +2917,98 @@ export const guestRequestRuns = sqliteTable(
     index('guest_request_runs_torrent_idx').on(table.torrentId),
   ],
 )
+
+export const torrentUpdateStatuses = [
+  'resolving',
+  'ready',
+  'unchanged',
+  'blocked',
+  'waiting',
+  'preparing',
+  'committing',
+  'relinked',
+  'activated',
+  'done',
+  'cancelled',
+] as const
+export const torrentUpdateReasons = [
+  'metadata_unavailable',
+  'different_release',
+  'existing_version_conflict',
+  'unmapped_dependencies',
+  'shared_paths',
+  'snapshot_changed',
+  'busy',
+  'maintenance_held',
+  'engine_unavailable',
+  'no_space',
+  'hardlinks_unavailable',
+  'retry_required',
+] as const
+export interface TorrentUpdateManifest {
+  old: {
+    id: string
+    infoHash: string
+    name: string
+    files: TorrentFileEntry[]
+    downloadDir: string | null
+    inEngine: boolean
+  }
+  next: {
+    id: string
+    infoHash: string
+    name: string
+    files: TorrentFileEntry[]
+  }
+  retention: Torrent['retention']
+  selectedFiles: number[]
+  firstFiles: number[]
+  lowFiles: number[]
+  pauseReason: Torrent['pauseReason']
+  seedRule: Torrent['seedRule']
+  targetMap: [number, number][]
+  byteMap: [number, number][]
+  cleanup: { root: string, paths: string[] }
+  redownload: number[]
+  fingerprint: string
+  pathIdentities?: { path: string, dev: number, ino: number }[]
+  createdLinks?: string[]
+  linksCreated?: boolean
+  oldForgotten?: boolean
+}
+// Deliberately no FK to torrents: the journal survives deletion of the old row.
+export const torrentUpdates = sqliteTable(
+  'torrent_updates',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => randomUUID()),
+    oldTorrentId: text('old_torrent_id').notNull(),
+    nextTorrentId: text('next_torrent_id').notNull(),
+    oldInfoHash: text('old_info_hash').notNull(),
+    nextInfoHash: text('next_info_hash').notNull(),
+    titleId: text('title_id'),
+    status: text('status', { enum: torrentUpdateStatuses }).notNull(),
+    reason: text('reason', { enum: torrentUpdateReasons }),
+    snapshot: text('snapshot'),
+    manifest: text('manifest', { mode: 'json' }).$type<TorrentUpdateManifest>(),
+    summary: text('summary', { mode: 'json' }).$type<{
+      added: string[]
+      removed: string[]
+      changed: string[]
+      carried: number
+      downloadBytes: number
+    }>(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  table => [
+    index('torrent_updates_old_idx').on(table.oldTorrentId),
+    index('torrent_updates_next_idx').on(table.nextTorrentId),
+  ],
+)
+export type TorrentUpdate = typeof torrentUpdates.$inferSelect

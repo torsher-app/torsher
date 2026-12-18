@@ -425,6 +425,51 @@ describe('copy and sanitize', () => {
   })
 })
 
+it.each([false, true])(
+  'drops source torrent update journals with copied files=%s',
+  async (withFiles) => {
+    const source = dataAt(join(root, 'source'))
+    const stand = dataAt(join(root, 'stand'))
+    mkdirSync(source.dataDir, { recursive: true })
+    const db = createSourceDb(source.databasePath)
+    db.exec(
+      'CREATE TABLE torrent_updates (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)',
+    )
+    db.exec('CREATE TABLE tracked_topics (id TEXT PRIMARY KEY, refresh TEXT)')
+    const manifest = JSON.stringify({
+      stage: 'committing',
+      paths: ['/original/private/downloads/video.mkv'],
+    })
+    db.prepare('INSERT INTO torrent_updates VALUES (?, ?)').run(
+      'update',
+      manifest,
+    )
+    db.prepare('INSERT INTO tracked_topics VALUES (?, ?)').run(
+      'topic',
+      manifest,
+    )
+    db.close()
+
+    await copyData(source, stand, withFiles)
+    sanitizeDb(stand.databasePath, source, stand, 'stand')
+
+    const copied = new Database(stand.databasePath, { readonly: true })
+    expect(copied.prepare('SELECT * FROM torrent_updates').all()).toEqual([])
+    expect(copied.prepare('SELECT * FROM tracked_topics').all()).toEqual([
+      { id: 'topic', refresh: null },
+    ])
+    copied.close()
+    const original = new Database(source.databasePath, { readonly: true })
+    expect(
+      original.prepare('SELECT manifest FROM torrent_updates').pluck().get(),
+    ).toBe(manifest)
+    expect(
+      original.prepare('SELECT refresh FROM tracked_topics').pluck().get(),
+    ).toBe(manifest)
+    original.close()
+  },
+)
+
 it('drops source maintenance ownership and engine fences even with copied files', async () => {
   const source = dataAt(join(root, 'source'))
   const stand = dataAt(join(root, 'stand'))

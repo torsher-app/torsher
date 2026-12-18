@@ -1,4 +1,5 @@
 import type { SQL } from 'drizzle-orm'
+import { fileMatchesTarget } from './known.ts'
 import type { EpisodeSkips } from '../diagnostics/episodes.ts'
 import { episodeSkips, skippedEpisode } from '../diagnostics/episodes.ts'
 import type { DiagnosticContext } from '../diagnostics/index.ts'
@@ -124,12 +125,34 @@ export function episodeFileIn(
 
   if (!torrent || torrent.status !== 'ready')
     return null
+  if (torrent.titleId !== ref.titleId) {
+    // Old raw playback saved a title context without binding the torrent.
+    // Only that profile's persisted history can restore this legacy relation.
+    if (
+      torrent.titleId !== null
+      || !getDb()
+        .select({ torrentId: titleProgress.torrentId })
+        .from(titleProgress)
+        .where(
+          and(
+            eq(titleProgress.profileId, ref.profileId),
+            eq(titleProgress.titleId, ref.titleId),
+            eq(titleProgress.torrentId, torrentId),
+          ),
+        )
+        .get()
+    ) {
+      return null
+    }
+  }
 
-  const file = titleFiles(torrent, { ...ref, kind: 'series' }).find(
-    item => item.season === ref.season && item.episode === ref.episode,
+  const file = titleFiles(torrent, { ...ref, kind: 'series' }).filter(item =>
+    fileMatchesTarget(item, ref.season, ref.episode),
   )
 
-  return file ? { torrentId, fileIndex: file.fileIndex } : null
+  return file.length === 1
+    ? { torrentId, fileIndex: file[0]!.fileIndex }
+    : null
 }
 
 /** Прогресс серий тайтла по ключу «сезон:серия» */

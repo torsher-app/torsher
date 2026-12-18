@@ -1710,3 +1710,21 @@ export function saveWatchState(
   }
   return saved
 }
+
+/** Recovery activation preserves intent verbatim; cache never goes through downloadFiles. */
+export function restoreTorrentStorage(torrent: Torrent) {
+  return withMaintenanceLease({ torrentId: torrent.id }, () =>
+    withEngineMutation(torrent.id, async () => {
+      if (torrent.retention === 'cache' && !torrent.inEngine)
+        return torrent
+      return addToEngine(
+        torrent,
+        torrent.selectedFiles ?? [],
+        torrent.downloadDir,
+        undefined,
+        !!torrent.pauseReason,
+        'unknown',
+        { firstFiles: torrent.firstFiles, lowFiles: torrent.lowFiles },
+      )
+    }))
+}

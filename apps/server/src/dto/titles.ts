@@ -288,6 +288,7 @@ export const titleFile = z
     size: z.number(),
     season: z.number().nullable(),
     episode: z.number().nullable(),
+    episodeTo: z.number().nullable().optional(),
     position: z.number(),
     duration: z.number().nullable(),
     watched: z.boolean(),
@@ -579,3 +580,42 @@ export const playbackTitle = z
   .meta({ id: 'playbackTitle' })
 
 export type Continuation = z.infer<typeof continuation>
+
+// A read-only projection: never includes tracker credentials or torrent metadata.
+export const titleTorrentsQuery = z
+  .object({
+    season: z
+      .string()
+      .regex(/^\d{1,3}$/)
+      .optional(),
+    episode: z
+      .string()
+      .regex(/^[1-9]\d{0,3}$/)
+      .optional(),
+  })
+  .refine(
+    value => (value.season !== undefined) === (value.episode !== undefined),
+  )
+
+export const knownTitleTorrents = z
+  .object({
+    items: z.array(
+      z.object({
+        torrentId: z.string(),
+        name: z.string(),
+        status: z.enum(['ready', 'resolving']),
+        retention: z.enum(['cache', 'keep']),
+        needsReload: z.boolean(),
+        quality: z.string().nullable(),
+        voice: voiceRef.nullable(),
+        size: z.number(),
+        fileCount: z.number().int(),
+        seasons: z.array(z.number().int()),
+        downloading: z.boolean(),
+        downloadProgress: z.number().nullable(),
+        files: z.array(titleFile),
+        targetFileIndex: z.number().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'titleTorrents' })

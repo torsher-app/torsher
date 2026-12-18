@@ -68,7 +68,9 @@ const NONE: TitleDownload = {
 }
 
 /** Основная озвучка — первая со студией, иначе с типом перевода */
-function releaseOf(torrent: Torrent | undefined): DownloadRelease | null {
+export function releaseOf(
+  torrent: Torrent | undefined,
+): DownloadRelease | null {
   if (!torrent)
     return null
 

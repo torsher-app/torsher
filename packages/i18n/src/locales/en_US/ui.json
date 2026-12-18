@@ -201,6 +201,7 @@
       "libraryMovies": "Movies",
       "librarySeries": "Series",
       "libraryUnmatched": "Needs a title",
+      "libraryDownloading": "Downloading now",
       "libraryHomeVideo": "Home videos",
       "libraryUntitled": "No description"
     },
@@ -428,7 +429,14 @@
     "titleScope": "Whole title",
     "showAll": "All torrents",
     "showEpisode": "Only this episode",
-    "allForEpisode": "All torrents · target: S{season}E{episode}"
+    "allForEpisode": "All torrents · target: S{season}E{episode}",
+    "knownTitle": "Added torrents",
+    "knownError": "Could not load added torrents",
+    "knownResolving": "Getting the file list…",
+    "knownReload": "Data will download during playback",
+    "knownKept": "Pinned on this server",
+    "knownCache": "Playback cache",
+    "knownFiles": "Choose a file"
   },
   "files": {
     "title": "Files",
@@ -2546,7 +2554,12 @@
         "added": "Torrent added",
         "addedResolving": "Waiting for the file list from peers — it will show up by itself",
         "addedFiles": "{n} file | {n} files",
-        "exists": "This torrent is already in the list"
+        "exists": "This torrent is already in the list",
+        "mode": "After adding",
+        "downloadMode": "Download",
+        "downloadHint": "Choose files to download and keep.",
+        "watchMode": "Add for playback",
+        "watchHint": "Files download as you watch. A full download will not start."
       },
       "validation": {
         "magnet": "Paste a magnet link: it starts with magnet:?xt=urn:btih:",
@@ -2674,7 +2687,8 @@
         "infoHash": "Info hash",
         "copyHash": "Copy info hash",
         "hashCopied": "Info hash copied",
-        "hashCopyFailed": "Couldn't copy the info hash"
+        "hashCopyFailed": "Couldn't copy the info hash",
+        "downloadAction": "Download"
       },
       "toasts": {
         "kept": "Torrent kept",
@@ -2741,6 +2755,49 @@
         "shortUnsure": "check the title",
         "ignoredToast": "The torrent stays without a title",
         "ignored": "No title: not a movie or a series"
+      },
+      "update": {
+        "title": "Update torrent",
+        "description": "Choose a new .torrent or magnet link, then review the changes before replacing this torrent.",
+        "prepare": "Check update",
+        "error": "The update request failed",
+        "errorHint": "Check the connection and retry. A confirmed operation continues on the server.",
+        "transfer": "Files proposed for reuse: {carried}. Estimated download: {size}.",
+        "added": "Added: {n}",
+        "removed": "Removed: {n}",
+        "changed": "Changed: {n}",
+        "noAutoDownload": "New files become available for playback. Download them in full separately.",
+        "status": {
+          "resolving": "Getting the file list…",
+          "ready": "Review the changes",
+          "unchanged": "This is the same torrent",
+          "blocked": "Update unavailable",
+          "waiting": "Waiting for playback or file operations to finish…",
+          "preparing": "Checking and transferring data…",
+          "committing": "Applying the update…",
+          "relinked": "Files transferred…",
+          "activated": "New torrent activated…",
+          "done": "Torrent updated",
+          "cancelled": "Update cancelled"
+        },
+        "loading": "Checking for pending updates…",
+        "reasons": {
+          "metadata_unavailable": "The file list could not be loaded. Submit it again or choose another source.",
+          "different_release": "These files belong to a different release. Choose a matching torrent.",
+          "existing_version_conflict": "The new version is already added separately. The previous torrent is preserved.",
+          "unmapped_dependencies": "Some files in use could not be matched safely. The previous torrent is preserved.",
+          "shared_paths": "Another torrent uses these files. The previous torrent is preserved.",
+          "snapshot_changed": "The file list changed. Check this update again before confirming.",
+          "busy": "Waiting for playback or file operations to finish.",
+          "engine_unavailable": "The engine is unavailable. The update continues when it recovers.",
+          "no_space": "There is not enough space. Free some space; the server will retry.",
+          "hardlinks_unavailable": "This storage cannot reuse the files safely. The previous torrent is preserved.",
+          "retry_required": "The server will retry automatically.",
+          "maintenance_held": "Confirm the library check after restore in {settings} → {storage}."
+        },
+        "action": "Update",
+        "cancelOperation": "Cancel update",
+        "continues": "The update continues after you close this window."
       }
     },
     "logs": {
@@ -4788,6 +4845,7 @@
     "other": "Download another release",
     "cancel": "Cancel download",
     "cancelHint": "What is downloaded stays in the cache until it fills up",
+    "watchHint": "Start watching while downloading",
     "cancelled": "Download cancelled. What is downloaded stays in the cache",
     "noPeers": "no peers yet",
     "sourcesTitle": "Release to download",

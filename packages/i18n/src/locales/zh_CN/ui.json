@@ -201,6 +201,7 @@
       "libraryMovies": "电影",
       "librarySeries": "剧集",
       "libraryUnmatched": "待匹配作品",
+      "libraryDownloading": "正在下载",
       "libraryHomeVideo": "家庭视频",
       "libraryUntitled": "无简介"
     },
@@ -428,7 +429,14 @@
     "titleScope": "整个作品",
     "showAll": "全部种子",
     "showEpisode": "仅本集",
-    "allForEpisode": "全部种子 · 目标：S{season}E{episode}"
+    "allForEpisode": "全部种子 · 目标：S{season}E{episode}",
+    "knownTitle": "已添加的种子",
+    "knownError": "无法加载已添加的种子",
+    "knownResolving": "正在获取文件列表…",
+    "knownReload": "数据将在播放时下载",
+    "knownKept": "已固定在此服务器",
+    "knownCache": "播放缓存",
+    "knownFiles": "选择文件"
   },
   "files": {
     "title": "文件",
@@ -2546,7 +2554,12 @@
         "added": "种子已添加",
         "addedResolving": "正在等待节点发来文件列表——稍后会自动显示",
         "addedFiles": "{n} 个文件",
-        "exists": "该种子已在列表中"
+        "exists": "该种子已在列表中",
+        "mode": "添加后",
+        "downloadMode": "下载",
+        "downloadHint": "选择要下载并保留的文件。",
+        "watchMode": "添加到播放",
+        "watchHint": "文件将在观看时按需下载，不会开始完整下载。"
       },
       "validation": {
         "magnet": "请粘贴磁力链接：以 magnet:?xt=urn:btih: 开头",
@@ -2674,7 +2687,8 @@
         "infoHash": "信息哈希",
         "copyHash": "复制信息哈希",
         "hashCopied": "信息哈希已复制",
-        "hashCopyFailed": "无法复制信息哈希"
+        "hashCopyFailed": "无法复制信息哈希",
+        "downloadAction": "下载"
       },
       "toasts": {
         "kept": "种子已保留",
@@ -2741,6 +2755,49 @@
         "shortUnsure": "请确认作品",
         "ignoredToast": "该种子将保持无作品状态",
         "ignored": "无作品：不是电影或剧集"
+      },
+      "update": {
+        "title": "更新种子",
+        "description": "选择新的 .torrent 或磁力链接，并在替换此种子前检查变更。",
+        "prepare": "检查更新",
+        "error": "更新请求失败",
+        "errorHint": "请检查连接后重试。已确认的操作会在服务器上继续进行。",
+        "transfer": "建议复用的文件：{carried}。预计下载：{size}。",
+        "added": "新增：{n}",
+        "removed": "移除：{n}",
+        "changed": "变更：{n}",
+        "noAutoDownload": "新文件现已可供播放，如需完整下载请单独操作。",
+        "status": {
+          "resolving": "正在获取文件列表…",
+          "ready": "检查变更",
+          "unchanged": "这是同一个种子",
+          "blocked": "无法更新",
+          "waiting": "正在等待播放或文件操作完成…",
+          "preparing": "正在检查并迁移数据…",
+          "committing": "正在应用更新…",
+          "relinked": "文件已迁移…",
+          "activated": "新种子已启用…",
+          "done": "种子已更新",
+          "cancelled": "更新已取消"
+        },
+        "loading": "正在检查待处理的更新…",
+        "reasons": {
+          "metadata_unavailable": "无法获取文件列表。请重新提交或选择其他来源。",
+          "different_release": "这些文件属于不同的发布版本。请选择匹配的种子。",
+          "existing_version_conflict": "新版本已单独添加。已保留旧种子。",
+          "unmapped_dependencies": "无法安全匹配所有正在使用的文件。已保留旧种子。",
+          "shared_paths": "其他种子正在使用这些文件。已保留旧种子。",
+          "snapshot_changed": "文件列表已变更。确认前请重新检查此更新。",
+          "busy": "正在等待播放或文件操作完成。",
+          "engine_unavailable": "引擎不可用。恢复后将继续更新。",
+          "no_space": "存储空间不足。请释放空间后服务器将自动重试。",
+          "hardlinks_unavailable": "当前存储不支持安全复用文件。已保留旧种子。",
+          "retry_required": "服务器将自动重试。",
+          "maintenance_held": "恢复后需在“{settings} → {storage}”确认媒体库检查。"
+        },
+        "action": "更新",
+        "cancelOperation": "取消更新",
+        "continues": "关闭此窗口后更新仍会继续。"
       }
     },
     "logs": {
@@ -4788,6 +4845,7 @@
     "other": "下载其他资源",
     "cancel": "取消下载",
     "cancelHint": "已下载的内容会留在缓存中，直到缓存占满",
+    "watchHint": "边下载边观看",
     "cancelled": "下载已取消。已下载的内容会留在缓存中",
     "noPeers": "暂无节点",
     "sourcesTitle": "要下载的资源",

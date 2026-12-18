@@ -42,6 +42,8 @@ export const personalHomeRowIds = [
   'librarySeries',
   // Скачанные раздачи без тайтла: «Указать тайтл» с витрины
   'libraryUnmatched',
+  // Активные загрузки в разделе «Библиотека»
+  'libraryDownloading',
   // Файлы без тайтла: домашнее видео и «Без описания»
   'libraryHomeVideo',
   'libraryUntitled',

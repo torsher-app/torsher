@@ -1154,3 +1154,68 @@ it('preserves durable viewing bindings when adding legacy proof after 0053', () 
     sqlite.close()
   }
 })
+
+describe('manual torrent update journal migration', () => {
+  it('preserves existing torrent intent and keeps recovery journal after old row deletion and a repeated migration', () => {
+    const idx = journal.entries.findIndex(entry =>
+      readFileSync(join(MIGRATIONS_DIR, `${entry.tag}.sql`), 'utf8').includes(
+        'CREATE TABLE `torrent_updates`',
+      ),
+    )
+    expect(idx).toBeGreaterThan(0)
+    const sqlite = new Database(':memory:')
+    const db = drizzle(sqlite)
+    try {
+      migrate(db, { migrationsFolder: migrationsBefore(idx) })
+      sqlite
+        .prepare(
+          'INSERT INTO torrents (id,info_hash,name,source,status,added_at,title_id,retention,selected_files,first_files,low_files,pause_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+        )
+        .run(
+          'manual-old',
+          'a'.repeat(40),
+          'Quiet.Harbor.S01',
+          'file',
+          'ready',
+          1,
+          'tmdb:tv:999900',
+          'cache',
+          '[1]',
+          '[1]',
+          null,
+          'user',
+        )
+      const before = sqlite
+        .prepare('SELECT * FROM torrents WHERE id=?')
+        .get('manual-old')
+      migrate(db, { migrationsFolder: MIGRATIONS_DIR })
+      expect(
+        sqlite.prepare('SELECT * FROM torrents WHERE id=?').get('manual-old'),
+      ).toEqual(before)
+      sqlite
+        .prepare(
+          'INSERT INTO torrent_updates (id,old_torrent_id,next_torrent_id,old_info_hash,next_info_hash,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)',
+        )
+        .run(
+          'operation',
+          'manual-old',
+          'next',
+          'a'.repeat(40),
+          'b'.repeat(40),
+          'committing',
+          1,
+          1,
+        )
+      sqlite.prepare('DELETE FROM torrents WHERE id=?').run('manual-old')
+      migrate(db, { migrationsFolder: MIGRATIONS_DIR })
+      expect(
+        sqlite
+          .prepare('SELECT status,old_torrent_id FROM torrent_updates')
+          .get(),
+      ).toEqual({ status: 'committing', old_torrent_id: 'manual-old' })
+    }
+    finally {
+      sqlite.close()
+    }
+  })
+})

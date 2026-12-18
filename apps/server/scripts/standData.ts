@@ -262,10 +262,14 @@ export function sanitizeDb(
         'simkl_outbox',
         'simkl_connections',
         'simkl_receipts',
+        'torrent_updates',
       ]) {
         if (hasTable(db, table))
           db.prepare(`DELETE FROM ${table}`).run()
       }
+
+      if (hasTable(db, 'tracked_topics'))
+        db.prepare('UPDATE tracked_topics SET refresh = NULL').run()
 
       if (hasTable(db, 'guest_accounts')) {
         db.prepare(

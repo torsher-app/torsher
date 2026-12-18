@@ -15,6 +15,7 @@ export interface TitleFile {
   size: number
   season?: number
   episode?: number
+  episodeTo?: number
   position: number
   duration: number | null
   watched: boolean
@@ -84,6 +85,7 @@ export function titleFiles(
           size: file.size,
           season,
           episode,
+          episodeTo: episode === undefined ? undefined : match?.episodeTo,
           position: known ? (row?.position ?? 0) : 0,
           duration: known ? (row?.duration ?? null) : null,
           watched: known && !!row && isProgressWatched(row),
