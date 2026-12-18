@@ -34,9 +34,19 @@ function profile(
   }
 }
 
+const demoLanguage
+  = typeof location !== 'undefined'
+    ? new URLSearchParams(location.search).get('lang')
+    : null
+
 // Те же профили, что в демо панели
 export const PROFILES: Profile[] = [
-  profile({ id: 'profile-alex', name: 'Alex', color: 'violet' }),
+  profile({
+    id: 'profile-alex',
+    name: 'Alex',
+    color: 'violet',
+    language: demoLanguage,
+  }),
   profile({
     id: 'profile-sam',
     name: 'Sam',
@@ -475,8 +485,20 @@ for (const [episode, days] of [
   })
 }
 
+seed('Orbit of Small Things', {
+  share: 0.42,
+  secondsAgo: 3 * HOUR,
+  torrent: true,
+})
+seed('Ember Cartography', {
+  share: 0.58,
+  secondsAgo: 10 * HOUR,
+  torrent: true,
+})
 // Sintel начат на 5:12 из 14:48
 seed('Sintel', { position: 312, secondsAgo: DAY, torrent: true })
+// Charge начат на 1:22 из 4:23
+seed('Charge', { position: 82, secondsAgo: 2 * DAY, torrent: true })
 seed('Signal from Halden Reach', {
   share: 0.33,
   secondsAgo: 9 * DAY,
@@ -494,6 +516,7 @@ seedSeasons('Kites over Mareth', [1], 130 * DAY)
 
 // Плеер демо играет Sintel целиком: 14:48, а не круглые 15 минут каталога
 progressAt(titleNamed('Sintel').id)!.duration = 888
+progressAt(titleNamed('Charge').id)!.duration = 263
 
 for (const [name, days] of [
   ['Hollowtide', 1],

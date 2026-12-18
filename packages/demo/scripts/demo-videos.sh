@@ -7,10 +7,11 @@
 # иначе тишину легко принять за поломку. Чёрные части идут с частотой 1 кадр/с
 # и почти ничего не весят: ролик — 3–4 МБ, а шкала плеера настоящая.
 #
-# Фильмы — открытые фильмы Blender Foundation под CC BY 3.0:
+# Фильмы — открытые фильмы Blender Foundation под CC BY 3.0 / 4.0:
 #   Sintel          https://durian.blender.org/sharing/
 #   Big Buck Bunny  https://peach.blender.org/about/
 #   Tears of Steel  https://mango.blender.org/sharing/
+#   Charge          https://studio.blender.org/films/charge/ (CC BY 4.0)
 # Sintel и Tears of Steel ffmpeg читает с download.blender.org кусками.
 # Big Buck Bunny там лежит только в zip, поэтому архив (около 420 МБ)
 # качается целиком во временный каталог и удаляется после сборки. Сервер
@@ -67,6 +68,11 @@ for film in ${@:-sintel bbb tos}; do
       build bbb 'Big Buck Bunny' "$TMP/big_buck_bunny_720p_h264.mov" 392 26 596
       ;;
     tos) build tos 'Tears of Steel' https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov 283 24 734 ;;
+    charge)
+      echo "Pass a local Charge (2022) source file via CHARGE_SRC=/path/to/charge.mp4 (studio.blender.org/films/charge)" >&2
+      test -n "${CHARGE_SRC:-}" || exit 1
+      RESUME=82 build charge Charge "$CHARGE_SRC" 82 25 263
+      ;;
     *) echo "Unknown film: $film" >&2; exit 1 ;;
   esac
 done
