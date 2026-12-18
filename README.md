@@ -1,165 +1,239 @@
 <p align="center">
-  <img src="./apps/site/public/logo.svg" alt="Torsher" width="120">
+  <img src="./apps/site/public/logo.svg" alt="Torsher" width="108">
 </p>
 
 <h1 align="center">Torsher</h1>
 <p align="center">
-Your home cinema in one container.
+  <strong>Your home cinema in one container.</strong>
 </p>
 
 <p align="center">
-  <strong>Browse a catalog on your TV, start playback while the file downloads, keep what you watched in your own library, and let new episodes arrive on their own.</strong>
+  Browse a catalog on your TV, start playback while the file downloads, keep what you want in your own library, and let new episodes arrive automatically.
   <br>
-  Self-hosted and open source, built for the TV first.
+  Self-hosted, open source, and built for the TV first.
 </p>
 
 <p align="center">
-  <img alt="GitHub release" src="https://img.shields.io/github/v/release/torsher-app/torsher">
-  <img alt="GitHub stars" src="https://img.shields.io/github/stars/torsher-app/torsher?style=flat">
-  <img alt="GitHub license" src="https://img.shields.io/github/license/torsher-app/torsher">
-  <img alt="Docker pulls" src="https://img.shields.io/docker/pulls/torsherapp/torsher">
+  <a href="https://github.com/torsher-app/torsher/releases">
+    <img alt="GitHub release" src="https://img.shields.io/github/v/release/torsher-app/torsher">
+  </a>
+  <a href="https://github.com/torsher-app/torsher/stargazers">
+    <img alt="GitHub stars" src="https://img.shields.io/github/stars/torsher-app/torsher?style=flat">
+  </a>
+  <a href="./LICENSE">
+    <img alt="License" src="https://img.shields.io/github/license/torsher-app/torsher">
+  </a>
 </p>
 
 <p align="center">
-  <a href="https://torsher.app/docs/install/docker-compose">Install</a> &nbsp;|&nbsp;
-  <a href="https://torsher.app/docs/">Documentation</a> &nbsp;|&nbsp;
+  <a href="https://torsher.app/docs/quick-start">Quick start</a> &nbsp;|&nbsp;
+  <a href="https://torsher.app/demo/tv/">Showcase demo</a> &nbsp;|&nbsp;
   <a href="https://torsher.app/demo/">Panel demo</a> &nbsp;|&nbsp;
-  <a href="https://github.com/torsher-app/torsher/releases">Releases</a> &nbsp;|&nbsp;
+  <a href="https://torsher.app/docs/alternatives">Compare</a> &nbsp;|&nbsp;
+  <a href="https://torsher.app/docs/">Docs</a> &nbsp;|&nbsp;
   <a href="https://github.com/torsher-app/torsher/discussions">Discussions</a> &nbsp;|&nbsp;
-  <a href="https://www.reddit.com/r/torsherapp/">Community</a> &nbsp;|&nbsp;
-  <a href="https://torsher.app">Website</a>
+  <a href="https://www.reddit.com/r/torsherapp/">r/torsherapp</a>
 </p>
 
 <br>
 
 <p align="center">
-  <img src="./apps/site/public/og-image.png" alt="Torsher showcase on a TV with the Continue watching row" width="800">
+  <img src="./apps/site/public/screenshots/tv-home.png" alt="Torsher TV showcase showing Glasswing, Continue watching, and New episodes" width="900">
 </p>
 
 <p align="center">
-  <sub>Runs on x86-64 and arm64 Linux · Watch in a browser, on LG webOS or Android TV</sub>
+  <sub>Runs on x86-64 and arm64 Linux · Watch on LG webOS, Android TV, any browser, or via Infuse / VidHub</sub>
   <br>
-  <sub>Titles and artwork in the picture are made up.</sub>
+  <sub>Titles and artwork in the screenshots are made up.</sub>
 </p>
 
 <br>
 
-## Support
+## One container instead of six apps
 
-Torsher is open source and built by one developer. Donations are its only funding: there are no paid features, no ads and no telemetry. Donations pay for development time and test hardware and have nothing to do with content or the sources you connect.
+A typical self-hosted media setup wires together half a dozen separate services, databases, and UIs before you can press play on the couch. Torsher consolidates the entire flow into **one Docker container with one database and one interface**, designed for the TV remote first and managed from a browser panel.
 
-See the [Donate](https://torsher.app/donate) page.
+The indexer stays external: connect **any Torznab indexer, for example Prowlarr or Jackett**, and optionally Newznab with your own SABnzbd or Stremio-compatible external HTTP add-ons.
 
-## About
+| Job | Separate stack | In Torsher |
+| --- | --- | --- |
+| Browse & play on TV | Jellyfin / Plex + clients | Native TV showcase & player (webOS, Android TV, browser) |
+| Stream before download finishes | TorrServer / external streamer | Built-in Go torrent engine with sequential streaming & self-cleaning cache |
+| Follow series & movies | Sonarr + Radarr | Built-in **Follow** rules by quality, voice-over studio & season consistency |
+| Manage torrent downloads | qBittorrent / Transmission | Integrated queue with private-source isolation & seeding protection |
+| Search & sync subtitles | Bazarr | Built-in OpenSubtitles.com & SubDL search, offset, and track styling |
+| Guest accounts & requests | Seerr | Household profiles, guest accounts, and owner-approved media requests |
 
-Torsher started when I bought a mini PC with an Intel N150 as a home server and set up the usual self-hosted media stack on it: Jellyfin, Sonarr, Radarr, Prowlarr and Seerr. It worked, but I got tired of keeping it together. Each app has its own interface, settings and database, they all have to be wired to each other, and the TV is only the last link in the chain.
+See [Torsher and alternatives](https://torsher.app/docs/alternatives) for a scenario-by-scenario comparison with Jellyfin, Stremio, multi-app stacks, and Lampa + TorrServer.
 
-So I built the one thing I wanted instead: a media center in one Docker container, on a mini PC, a NAS or a desktop. One process with one database and one interface does the jobs of a torrent client, a media server, series and movie managers, a subtitle fetcher and a request app, and the TV comes first. The indexer stays outside: Torsher connects to any Torznab indexer, for example Prowlarr or Jackett, and optionally to Newznab with your own SABnzbd or external HTTP add-ons.
+---
 
 ## Features
 
 ### Watch right away
 
-Pick a title and select **Watch**. Torsher finds releases in your indexers and starts playback while the file downloads.
+Pick a title on the TV and select **Watch**. Torsher queries your indexers, ranks releases by quality and voice-over studio, and starts playback while the file is still downloading.
 
-- Releases ranked by quality and voice-over, with dubbing and voice-over studios shown
-- Public torrents download a few minutes ahead of where you are and stop when you close the player, so nothing fills your disk by accident; private torrents download in full with isolated sessions and seeding-requirement protection
-- Audio and subtitle tracks switch in the player, with built-in subtitle search (OpenSubtitles.com, SubDL), timing offset and styling
-- Optional Newznab + SABnzbd downloads and Stremio-compatible external HTTP add-ons for catalogs, streams and subtitles
-- When a TV or a browser can't play a file, the server converts it on the fly, on the GPU if it has one
+<p align="center">
+  <img src="./apps/site/public/screenshots/tv-releases.png" alt="Release selection screen showing quality, audio, and synthetic DEMO releases" width="440">
+  &nbsp;
+  <img src="./apps/site/public/screenshots/tv-player.png" alt="Torsher TV player playing Charge with track and source OSD controls" width="440">
+</p>
+<p align="center">
+  <sub>Release picker with quality and audio filters (left) · Built-in player playing <a href="https://studio.blender.org/films/charge/">Charge</a> © Blender Foundation, CC BY 4.0 (right)</sub>
+</p>
 
-### Your library
+- **Instant streaming without disk bloat**: public torrents buffer just a few minutes ahead of your playback position and stop when you close the player; a self-cleaning cache keeps storage under your limit, while **Keep** hard-links files into your permanent library on the same volume with zero extra disk space and uninterrupted seeding
+- **Built for private trackers too**: private torrents download in full with isolated sessions and seeding-requirement protection
+- **Voice-over studio & track control**: releases show dubbing and voice-over studios; audio tracks and subtitles switch directly in the player with built-in OpenSubtitles.com and SubDL search, timing offset, and styling
+- **On-the-fly transcoding**: when a TV or browser cannot direct-play a codec or container, the server transcodes or remuxes on the fly with Intel/AMD VAAPI or NVIDIA NVENC hardware acceleration
+- **Flexible sources**: works with any Torznab indexer (such as Prowlarr or Jackett), optional Newznab + SABnzbd downloads, and Stremio-compatible external HTTP add-ons for catalogs, streams, and subtitles
 
-What you watch stays in a cache that cleans itself up. **Keep** moves the file into your library.
+### Follow series & movies automatically
 
-- Laid out by title so Jellyfin, Plex and Kodi can read it too, with automatic library change notifications for Plex and Jellyfin
-- On one volume a kept file is hard-linked: it keeps seeding and takes no extra space
-- Folders you already have are indexed in place and never written to
-- Home videos get their own section
-- Jellyfin-compatible local-library direct play for external players such as Infuse and VidHub
+Select **Follow** on any title in the TV showcase and let Torsher handle the rest:
 
-### Follow
+- Downloads new episodes automatically in your preferred quality and voice-over studio
+- Locks a season to the same voice-over studio and supports absolute episode numbering for anime
+- Tracks followed movies and grabs a release once it is out digitally
+- Imports monitored series and movies directly from **Sonarr** and **Radarr**
 
-**Follow** a series on the TV, and new episodes download automatically when matching releases become available.
+### Built for the living room — and the whole household
 
-- In your voice-over and the best quality released
-- The same voice-over for the whole season, plus absolute episode numbering for anime
-- A followed movie downloads once it is out digitally
-- Import monitored series and movies from Sonarr and Radarr
-- The control panel lists every follow with its episodes and the releases found for each
+Movies, series, cast, and ratings powered by TMDB, tuned to stay responsive even on 2020 LG webOS TV engines.
 
-### A showcase made for the TV
+- **Remote-first navigation**: full D-pad / OK / Back navigation on TVs, plus Magic Remote pointer and mouse/keyboard in any browser
+- **Profiles & shared viewing**: each household member gets their own progress, diary, lists, ratings, language, and optional PIN — plus **For Two** shared movie picks and **Watch Together** synced playback across browsers, Android TV, and LG webOS
+- **Guest accounts & requests**: invite friends or family with guest accounts and approve or decline their media requests from the panel
+- **Title-level resume**: playback progress belongs to the title, not the file — switch to a different release or quality and keep your exact timestamp
 
-Movies and series with posters, descriptions, cast and ratings from TMDB.
+### Try it alongside your existing setup
 
-- Arrows, OK and Back on the remote, or the Magic Remote pointer and a mouse in any browser
-- Profiles for the household, each with its own progress, diary, lists, ratings, language and optional PIN — plus **For Two** shared movie picks, **Watch Together** across browsers and TV apps, and invited guest accounts with owner-approved media requests
-- Import watched marks from Jellyfin, sync completed watches with Simkl, and auto-fill Watch later from public MDBList lists
-- Progress belongs to the title, not the file: switch the release and keep your place
-- Written for the browser engine of LG TVs from 2020
+You do not have to dismantle a working stack to test Torsher:
+
+- **Zero-risk trial**: mount your existing media folders **read-only** — Torsher indexes them in place and never writes to them
+- **Plays nicely with Jellyfin, Plex & Kodi**: kept files follow standard title layouts and trigger automatic library refresh notifications to Plex and Jellyfin
+- **External player support**: Jellyfin-compatible local-library direct play and shared progress for external clients such as **Infuse** and **VidHub**
+- **History & list sync**: one-way watched-mark import from Jellyfin, two-way watch sync with **Simkl**, automatic Watch Later sync from public **MDBList** lists, plus a dedicated section for home videos
 
 ### Control panel
 
-Everything is set up in the browser, on a phone or a computer: sources, storage, profiles and devices. Try it before installing: the [panel demo](https://torsher.app/demo/) runs in your browser on made-up data.
+Set up and monitor everything from any browser on a phone or computer — or try the live [Panel demo](https://torsher.app/demo/) and [Showcase demo](https://torsher.app/demo/tv/) right in your browser on made-up data.
 
-- A setup wizard that checks storage, the network and your indexer
-- DNS over HTTPS, per-host routes through your own SOCKS5 or HTTP proxy, VPN routing with Gluetun and Linux interface binding for torrent traffic
-- Daily database backups, restore and export to another server
-- Notifications about problems, finished downloads, guest requests and new episodes in Telegram, a webhook, ntfy, Gotify, email or apprise-api, plus Home Assistant playback webhooks
+<p align="center">
+  <img src="./apps/site/public/screenshots/panel-overview.png" alt="Torsher control panel Overview showing system load, downloads, storage, and attention items" width="860">
+</p>
+
+- **Guided setup wizard**: validates storage mounts, hard-link setup, network connectivity, and your indexer during first run
+- **Full network routing**: DNS over HTTPS, per-host routes through your own SOCKS5 or HTTP proxy, VPN routing with Gluetun, and Linux interface binding for torrent traffic
+- **Backups & migration**: automated daily database backups, restore, and full server export
+- **Notifications & smart home**: alerts for new episodes, finished downloads, guest requests, and issues via Telegram, webhook, ntfy, Gotify, email, or apprise-api, plus **Home Assistant** playback webhooks
+
+---
 
 ## Quick start
 
-You need a computer with Docker and the Compose plugin. Linux gets every feature; Docker Desktop on macOS and Windows transcodes on the CPU only.
-
-On Unraid, install Torsher from Community Applications instead: search for Torsher under **Apps**. The template and its details are in [torsher-app/unraid-templates](https://github.com/torsher-app/unraid-templates).
-
-1. Download the install file, `docker-compose.yml` from the [latest release](https://github.com/torsher-app/torsher/releases/latest), into an empty folder:
+1. Create a directory and download `docker-compose.yml` from the [latest release](https://github.com/torsher-app/torsher/releases/latest):
 
    ```bash
    mkdir torsher && cd torsher
    curl -fsSL https://github.com/torsher-app/torsher/releases/latest/download/docker-compose.yml -o docker-compose.yml
    ```
 
-2. Find your user and group IDs. If they are not both `1000`, put them into `PUID` and `PGID` in `docker-compose.yml`:
+2. Check your user and group IDs (`PUID` / `PGID` default to `1000` in `docker-compose.yml`):
 
    ```bash
    id -u && id -g
    ```
 
-3. Start Torsher together with Prowlarr, the indexer manager. If you already run a Torznab indexer, `docker compose up -d` starts Torsher alone:
+3. Start Torsher (add `--profile prowlarr` if you do not already run a Torznab indexer):
 
    ```bash
    docker compose --profile prowlarr up -d
    ```
 
-4. Open `http://<server-address>:8080/panel/` and create the owner account. The setup wizard asks for Prowlarr's API key: add the indexers you are allowed to use in Prowlarr at `http://<server-address>:9696` first.
+4. Open `http://<server-address>:8080/panel/` to create the owner account and finish the setup wizard. If using the bundled Prowlarr, add the indexers you are allowed to use at `http://<server-address>:9696` first.
+5. Open `http://<server-address>:8080/` in a browser or install the TV app on [LG webOS](https://torsher.app/docs/tv/lg-webos) or [Android TV](https://torsher.app/docs/tv/android-tv), then scan the QR code or enter the pairing code under **Profiles & devices → Connect a device**.
 
-5. Install the Torsher app on an [LG TV](https://torsher.app/docs/tv/lg-webos) or an [Android TV device](https://torsher.app/docs/tv/android-tv), or open `http://<server-address>:8080/` in a browser. Enter the code from the screen in the panel under **Profiles & devices → Connect a device**.
+> [!TIP]
+> Testing alongside an existing Jellyfin or Plex server? Mount your existing media folders as `:ro` in `docker-compose.yml` and give Torsher its own `./data` directory — your existing library stays untouched.
 
-The [Quick start](https://torsher.app/docs/quick-start) walks through each step, and [Docker Compose](https://torsher.app/docs/install/docker-compose) explains every line of the install file, several disks and updates.
+<details>
+<summary>Inspect the minimal docker-compose.yml configuration</summary>
+
+```yaml
+services:
+  torsher:
+    image: ghcr.io/torsher-app/torsher:latest
+    container_name: torsher
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: Etc/UTC
+    volumes:
+      # Single volume keeps database, downloads (/data/torrents), and library (/data/library)
+      # on one filesystem so Keep uses zero-copy hard links
+      - ./data:/data
+      # Optional: mount existing media folders read-only
+      # - /path/to/movies:/media/movies:ro
+    # Optional: Intel/AMD VAAPI hardware transcoding
+    # devices:
+    #   - /dev/dri:/dev/dri
+```
+
+See [Docker Compose](https://torsher.app/docs/install/docker-compose) for multiple disks, NVIDIA NVENC, reverse proxy `TRUST_PROXY`, and update instructions.
+
+</details>
+
+- **Unraid**: install directly from **Apps** (Community Applications) by searching for **Torsher**. Template details: [torsher-app/unraid-templates](https://github.com/torsher-app/unraid-templates).
+- **Docker Desktop (macOS / Windows)**: supported for evaluation and playback; hardware GPU passthrough is Linux-only, so Docker Desktop transcodes on the CPU.
+- **Step-by-step guide**: [Quick start](https://torsher.app/docs/quick-start).
+
+---
 
 ## Platforms
 
-| Platform | Status | |
+| Platform | Status | Notes |
 | --- | --- | --- |
-| Web browser | Available | The showcase on any computer, and the control panel on a phone or a computer |
-| LG webOS | Developer Mode | A thin TV app that plays most files directly on the TV. For now it installs through [Developer Mode](https://torsher.app/docs/tv/lg-webos) |
-| Android TV | APK | The same showcase with a native player. For now it installs from the [APK in the release](https://torsher.app/docs/tv/android-tv) |
-| Apple TV and phones | Planned | Through apps that already exist for these devices |
+| Web browser | Available | Full TV showcase and control panel on desktop, tablet, or phone |
+| LG webOS | Developer Mode | Lightweight native TV app with direct playback ([install guide](https://torsher.app/docs/tv/lg-webos)) |
+| Android TV | APK | Full TV showcase paired with a native player ([APK in releases](https://torsher.app/docs/tv/android-tv)) |
+| Apple TV & iOS | Direct play · Native planned | Local-library direct play & shared progress today via **Infuse** and **VidHub** ([setup](https://torsher.app/docs/tv/jellyfin-compatible)); native client planned |
 
-The server runs on x86-64 Linux, including NAS systems on x86, with arm64 Linux and Docker Desktop on a best-effort basis. See [Requirements](https://torsher.app/docs/install/requirements).
+The server runs on **x86-64** and **arm64** Linux (including mini PCs, NAS systems, and ARM boards). Hardware transcoding depends on host GPU drivers (`VAAPI` / `NVENC`); see [Requirements](https://torsher.app/docs/install/requirements).
+
+---
 
 ## Sources
 
-Torsher does not include, host or index any content, and comes with no sources enabled. You connect the sources yourself — for example any Torznab indexer such as Prowlarr or Jackett, optionally Newznab with your own SABnzbd, or external HTTP add-ons — and you are responsible for making sure you are allowed to use them.
+Torsher does not include, host, or index any content, and comes with no sources enabled. You connect the sources yourself — for example any Torznab indexer such as Prowlarr or Jackett, optionally Newznab with your own SABnzbd, or external HTTP add-ons — and you are responsible for making sure you are allowed to use them.
 
 The project runs no servers for your content and collects no telemetry. The only request a server makes on the project's behalf is a daily update check against this repository's releases on GitHub, without identifiers; it can be turned off in the panel.
 
 Movie and series information and images come from [The Movie Database (TMDB)](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
 
+---
+
+## Support
+
+Torsher is open source and built by one developer. Donations are its only funding: there are no paid features, no ads, and no telemetry. Donations pay for development time and test hardware and have nothing to do with content or the sources you connect.
+
+See the [Donate](https://torsher.app/donate) page.
+
+---
+
 ## Contributions
 
-Torsher does not accept external pull requests. Questions and ideas are welcome in [Discussions](https://github.com/torsher-app/torsher/discussions) or on [r/torsherapp](https://www.reddit.com/r/torsherapp/). To report a bug, please [open an issue](https://github.com/torsher-app/torsher/issues) with what you did, what you expected and the file from **Download logs** under **Logs** in the panel. Issues are also welcome for release titles Torsher reads wrong and for reports from your hardware: a NAS, an older LG TV or an ARM board.
+To keep the architecture cohesive across the server, torrent engine, web panel, and TV clients, Torsher does not accept external pull requests.
+
+Bug reports, real-world hardware reports (NAS, older LG TVs, ARM boards), and misparsed release title samples directly shape upcoming releases:
+- [Open an issue](https://github.com/torsher-app/torsher/issues) with reproduction steps, expected behavior, and the bundle from **Logs → Download logs** in the panel
+- Join [GitHub Discussions](https://github.com/torsher-app/torsher/discussions) or [r/torsherapp](https://www.reddit.com/r/torsherapp/) for questions and ideas
+
+---
 
 ## Build Locally
 
@@ -188,7 +262,7 @@ pnpm test
 
 ### Development
 
-`pnpm dev` starts the server, the panel and the showcase with hot reload:
+`pnpm dev` starts the server, the panel, and the showcase with hot reload:
 
 ```bash
 pnpm dev
@@ -204,7 +278,7 @@ To use a prebuilt binary instead, set `ENGINE_PATH` in `apps/server/.env`. Witho
 
 ### Build
 
-`pnpm build` builds the showcase and the panel, which the server then serves itself: the showcase at `/`, the panel at `/panel/` and the API at `/api`.
+`pnpm build` builds the showcase and the panel, which the server then serves itself: the showcase at `/`, the panel at `/panel/`, and the API at `/api`.
 
 ```bash
 pnpm build
@@ -223,6 +297,8 @@ docker buildx build --secret id=tmdb_app_key,env=TMDB_ACCESS_TOKEN -t torsher:de
 ```
 
 </details>
+
+---
 
 ## License
 
