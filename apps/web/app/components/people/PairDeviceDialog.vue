@@ -29,6 +29,10 @@ import { pairingErrorKind } from '~/composables/useDevices'
 import { dialogSheetClass } from '~/lib/dialog'
 import { normalizePairingCode } from '~/lib/profiles'
 
+const props = defineProps<{
+  initialCode?: string
+}>()
+
 const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
@@ -74,14 +78,29 @@ function onPaste(event: ClipboardEvent) {
   codeChars.value = (event.clipboardData?.getData('text') ?? '').split('')
 }
 
-watch(open, (isOpen) => {
-  if (isOpen) {
-    resetForm({
-      values: { code: '', name: t('panel.people.pair.nameDefault') },
-    })
-    serverError.value = null
-  }
-})
+watch(
+  [open, () => props.initialCode],
+  ([isOpen, nextCode], oldValue) => {
+    if (!isOpen)
+      return
+    const wasOpen = oldValue?.[0] ?? false
+    const normalized = normalizePairingCode(nextCode ?? '')
+    if (!wasOpen) {
+      resetForm({
+        values: {
+          code: normalized,
+          name: t('panel.people.pair.nameDefault'),
+        },
+      })
+      serverError.value = null
+    }
+    else if (normalized) {
+      code.value = normalized
+      serverError.value = null
+    }
+  },
+  { immediate: true },
+)
 
 const onSubmit = handleSubmit(async (values) => {
   serverError.value = null

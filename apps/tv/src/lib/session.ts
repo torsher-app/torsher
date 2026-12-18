@@ -67,6 +67,13 @@ export function gateTarget(
     return undefined
 
   if (status === 'unpaired') {
+    if (path === '/guest/devices' || path === '/guest/requests') {
+      return {
+        path: '/guest/login',
+        query: nextOf(path, route.fullPath, route.query),
+      }
+    }
+
     return path === CONNECT
       ? undefined
       : { path: CONNECT, query: nextOf(path, route.fullPath, route.query) }

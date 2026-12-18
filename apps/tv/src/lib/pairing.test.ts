@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatCode,
+  guestPairUrl,
   panelAddress,
+  panelPairUrl,
   POLL_BACKOFF_MS,
   POLL_MS,
   pollStep,
@@ -39,6 +41,58 @@ describe('panelAddress', () => {
         '/',
       ),
     ).toBe('localhost:5173/panel')
+  })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('panelPairUrl & guestPairUrl', () => {
+  it('строит ссылку на диалог подключения в панели с параметром pair', () => {
+    vi.stubGlobal('__DEMO__', false)
+    expect(
+      panelPairUrl(
+        'ABC123',
+        { href: 'http://192.168.1.10:8080/?platform=tv#/connect' },
+        './',
+      ),
+    ).toBe('http://192.168.1.10:8080/panel/people?pair=ABC123')
+    expect(
+      panelPairUrl(
+        'ABC123',
+        { href: 'https://media.example.com/torsher/#/' },
+        './',
+      ),
+    ).toBe('https://media.example.com/torsher/panel/people?pair=ABC123')
+  })
+
+  it('в demo-режиме дописывает pair внутрь hash-маршрута панели', () => {
+    vi.stubGlobal('__DEMO__', true)
+    expect(
+      panelPairUrl(
+        'ABC123',
+        { href: 'https://torsher.app/demo/tv/#/connect' },
+        './',
+      ),
+    ).toBe('https://torsher.app/demo/#/people?pair=ABC123')
+  })
+
+  it('строит ссылку для гостя без platform=tv и с кодом в hash', () => {
+    expect(
+      guestPairUrl(
+        'XYZ789',
+        { href: 'http://192.168.1.10:8080/?platform=tv#/guest/pair' },
+        './',
+      ),
+    ).toBe('http://192.168.1.10:8080/#/guest/devices?code=XYZ789')
+    expect(
+      guestPairUrl(
+        'XYZ789',
+        { href: 'https://media.example.com/torsher/index.html#/guest/pair' },
+        './',
+      ),
+    ).toBe('https://media.example.com/torsher/#/guest/devices?code=XYZ789')
   })
 })
 

@@ -59,6 +59,7 @@ import {
 import {
   claimGuestPairing,
   confirmGuestPairing,
+  confirmGuestPairingByOwner,
   startGuestPairing,
 } from '../services/guests/pairing.ts'
 import { getProfile } from '../services/profiles/index.ts'
@@ -97,6 +98,10 @@ const pairPoll = createRateLimiter({ limit: 120, windowMs: minute })
 const pairConfirmIp = createRateLimiter({ limit: 30, windowMs: 10 * minute })
 const pairConfirmGuest = createRateLimiter({
   limit: 10,
+  windowMs: 10 * minute,
+})
+const ownerPairConfirm = createRateLimiter({
+  limit: 30,
   windowMs: 10 * minute,
 })
 
@@ -477,6 +482,27 @@ export const guestRoutes: FastifyPluginAsyncZod = async (app) => {
       }
 
       confirmGuestPairing(request.body.code, guest)
+      return done
+    },
+  )
+
+  app.post(
+    '/:id/pairing/confirm',
+    {
+      onRequest: requireOwner,
+      schema: {
+        operationId: 'confirmGuestPairingByOwner',
+        tags,
+        params: guestIdParams,
+        body: guestPairingConfirm,
+        response: { 200: messageResponse, ...errors },
+      },
+    },
+    async (request, reply) => {
+      if (!allowAttempt(reply, ownerPairConfirm, request.userId))
+        return reply
+
+      confirmGuestPairingByOwner(request.params.id, request.body.code)
       return done
     },
   )

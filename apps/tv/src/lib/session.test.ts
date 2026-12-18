@@ -42,6 +42,16 @@ describe('gateTarget', () => {
       query: { next: '/play/t1/0?title=x' },
     })
     expect(gateTarget('unpaired', route('/connect'))).toBeUndefined()
+    expect(gateTarget('unpaired', route('/guest/devices?code=ABC123'))).toEqual(
+      {
+        path: '/guest/login',
+        query: { next: '/guest/devices?code=ABC123' },
+      },
+    )
+    expect(gateTarget('unpaired', route('/guest/requests'))).toEqual({
+      path: '/guest/login',
+      query: { next: '/guest/requests' },
+    })
   })
 
   it('без профиля уводит на выбор и передаёт next с экрана кода', () => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.ts'
@@ -8,14 +8,19 @@ import AppIcon from '../components/AppIcon.vue'
 import AppLoader from '../components/AppLoader.vue'
 import ButtonRow from '../components/ButtonRow.vue'
 import FocusSection from '../components/FocusSection.vue'
-import { formatCode } from '../lib/pairing.ts'
+import QrCode from '../components/QrCode.vue'
+import { formatCode, guestPairUrl } from '../lib/pairing.ts'
 import { safeNext } from '../lib/session.ts'
 import { enterGuest } from '../session.ts'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const code = ref('')
+const rawCode = ref('')
+const code = computed(() => (rawCode.value ? formatCode(rawCode.value) : ''))
+const qrUrl = computed(() =>
+  rawCode.value ? guestPairUrl(rawCode.value, window.location) : '',
+)
 const error = ref(false)
 const serverAddress = window.location.origin
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -24,13 +29,13 @@ let generation = 0
 async function start() {
   const active = ++generation
   clearTimeout(timer)
-  code.value = ''
+  rawCode.value = ''
   error.value = false
   try {
     const pairing = await api.guests.startGuestPairing()
     if (generation !== active)
       return
-    code.value = formatCode(pairing.code)
+    rawCode.value = pairing.code
     const poll = async () => {
       if (generation !== active)
         return
@@ -115,7 +120,14 @@ onBeforeUnmount(() => {
         <p v-if="error" class="guest-pair__error" role="alert">
           {{ t("guest.tvConnectFailed") }}
         </p>
-        <strong v-else-if="code" class="guest-pair__code">{{ code }}</strong>
+        <template v-else-if="code">
+          <QrCode
+            :value="qrUrl"
+            :label="t('guest.qrAlt')"
+            class="guest-pair__qr"
+          />
+          <strong class="guest-pair__code">{{ code }}</strong>
+        </template>
         <AppLoader v-else />
       </div>
     </div>
@@ -189,7 +201,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   width: calc(var(--u) * 720);
-  height: calc(var(--u) * 420);
+  height: calc(var(--u) * 600);
   margin-right: calc(var(--u) * 72);
   padding: var(--space-5);
   border-radius: var(--radius-l);
@@ -197,9 +209,16 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.guest-pair__qr {
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 320);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-m);
+}
+
 .guest-pair__code {
   margin: 0;
-  font-size: calc(var(--u) * 112);
+  font-size: calc(var(--u) * 84);
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.08em;

@@ -20,6 +20,36 @@ export function panelAddress(location: Pick<Location, 'href'>, base?: string) {
   return `${url.host}${url.pathname.replace(/\/$/, '')}`
 }
 
+/** Ссылка для QR-кода на экран подключения устройства в панели */
+export function panelPairUrl(
+  code: string,
+  location: Pick<Location, 'href'>,
+  base?: string,
+) {
+  const url = panelUrl('people', location.href, base)
+  if (url.hash.startsWith('#/')) {
+    const separator = url.hash.includes('?') ? '&' : '?'
+    url.hash = `${url.hash}${separator}pair=${encodeURIComponent(code)}`
+  }
+  else {
+    url.searchParams.set('pair', code)
+  }
+
+  return url.href
+}
+
+/** Ссылка для QR-кода на экран подключения гостевого ТВ */
+export function guestPairUrl(
+  code: string,
+  location: Pick<Location, 'href'>,
+  base = import.meta.env.BASE_URL,
+) {
+  const url = new URL(base, location.href)
+  url.hash = `#/guest/devices?code=${encodeURIComponent(code)}`
+
+  return url.href
+}
+
 export type PollStep
   = { kind: 'wait', ms: number } | { kind: 'restart' } | { kind: 'approved' }
 
