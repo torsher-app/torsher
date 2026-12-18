@@ -16,7 +16,7 @@ defineProps<{
 <template>
   <!-- Одна настройка — одна карточка: подсказка или текущее значение слева в футере, действие справа -->
   <Card class="gap-0 py-0">
-    <div class="grid gap-3 p-5">
+    <div class="grid min-w-0 gap-3 p-5">
       <div class="grid gap-1">
         <!-- Бейдж у заголовка — свойство настройки («После перезапуска»), а не её значение -->
         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">

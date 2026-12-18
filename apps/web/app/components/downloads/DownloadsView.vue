@@ -86,7 +86,7 @@ onBeforeUnmount(stopPolling)
       <Button
         variant="outline"
         size="sm"
-        class="hidden md:inline-flex"
+        class="hidden lg:inline-flex short-landscape:inline-flex"
         as-child
       >
         <NuxtLink to="/downloads/cleanup">
@@ -105,7 +105,7 @@ onBeforeUnmount(stopPolling)
         @click="isRestartOpen = true"
       >
         <RotateCwIcon aria-hidden="true" />
-        <span class="hidden md:inline">{{
+        <span class="hidden lg:inline short-landscape:inline">{{
           t("panel.torrents.restartEngine")
         }}</span>
       </Button>
@@ -120,7 +120,7 @@ onBeforeUnmount(stopPolling)
     </template>
   </PageBar>
 
-  <div class="shrink-0 border-b px-3 py-2 md:hidden">
+  <div class="shrink-0 border-b px-3 py-2 lg:hidden short-landscape:hidden">
     <Button variant="outline" size="sm" as-child>
       <NuxtLink to="/downloads/cleanup">
         <HardDriveIcon aria-hidden="true" />

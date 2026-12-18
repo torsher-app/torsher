@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import FilterBar from '~/components/shell/FilterBar.vue'
 import { ACTIVITY_KINDS } from '~/composables/useFollowActivity'
 
 defineProps<{
@@ -60,11 +61,7 @@ function onTab(value: unknown) {
 </script>
 
 <template>
-  <div
-    class="no-scrollbar flex min-h-11 shrink-0 items-center gap-1 overflow-x-auto border-b py-1.5 pr-2.5 pl-3"
-    role="toolbar"
-    :aria-label="t('panel.follow.activity.filters')"
-  >
+  <FilterBar :label="t('panel.follow.activity.filters')" stack-below="md">
     <ToggleGroup
       type="single"
       :spacing="1"
@@ -87,11 +84,11 @@ function onTab(value: unknown) {
       </ToggleGroupItem>
     </ToggleGroup>
 
-    <div class="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
+    <template #controls>
       <Select v-if="tab === 'history'" v-model="kindModel">
         <SelectTrigger
           size="sm"
-          class="w-40 text-[13px] data-[size=sm]:h-7"
+          class="min-w-0 flex-1 text-[13px] data-[size=sm]:h-8 sm:data-[size=sm]:h-7 md:w-40 md:flex-none"
           :aria-label="t('panel.follow.activity.kind')"
         >
           <SelectValue>
@@ -114,7 +111,7 @@ function onTab(value: unknown) {
       <Select v-model="followModel">
         <SelectTrigger
           size="sm"
-          class="w-40 text-[13px] data-[size=sm]:h-7 sm:w-56"
+          class="min-w-0 flex-1 text-[13px] data-[size=sm]:h-8 sm:data-[size=sm]:h-7 md:w-56 md:flex-none"
           :aria-label="t('panel.follow.activity.titleFilter')"
         >
           <SelectValue>
@@ -130,6 +127,6 @@ function onTab(value: unknown) {
           </SelectItem>
         </SelectContent>
       </Select>
-    </div>
-  </div>
+    </template>
+  </FilterBar>
 </template>

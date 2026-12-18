@@ -260,7 +260,7 @@ function onVerbose(value: boolean | 'indeterminate') {
 
   <p
     v-if="!loading && state === 'ready' && supportsReport"
-    class="shrink-0 border-b px-4 py-3 text-xs text-muted-foreground"
+    class="shrink-0 border-b px-4 py-2 text-xs text-muted-foreground sm:py-3 short-landscape:py-1.5"
   >
     {{ t("panel.logs.report.description") }}
   </p>

@@ -23,8 +23,10 @@ watch(
 </script>
 
 <template>
-  <div class="flex h-svh flex-col bg-sidebar md:flex-row">
-    <aside class="hidden w-75 shrink-0 flex-col gap-5.5 px-4 py-5.5 md:flex">
+  <div class="flex h-svh flex-col bg-sidebar desktop-shell:flex-row">
+    <aside
+      class="hidden w-75 shrink-0 flex-col gap-5.5 overflow-y-auto px-4 py-5.5 desktop-shell:flex"
+    >
       <div class="flex items-center gap-2.5 px-2 py-1">
         <BrandMark class="size-5.5 shrink-0" />
         <span class="grid leading-tight">
@@ -84,7 +86,9 @@ watch(
     </aside>
 
     <!-- На телефоне вместо списка шагов — «Шаг 1 из 5» и полоса прогресса -->
-    <div class="grid gap-2.5 border-b bg-background px-4 pt-3.5 pb-3 md:hidden">
+    <div
+      class="grid gap-2.5 border-b bg-background px-4 pt-3.5 pb-3 short-landscape:gap-1.5 short-landscape:py-2 desktop-shell:hidden"
+    >
       <div
         class="flex items-center justify-between text-[13px] text-muted-foreground"
       >
@@ -111,10 +115,10 @@ watch(
 
     <main
       ref="content"
-      class="min-h-0 flex-1 overflow-y-auto bg-background md:my-2 md:mr-2 md:rounded-xl md:border"
+      class="min-h-0 flex-1 overflow-y-auto bg-background desktop-shell:my-2 desktop-shell:mr-2 desktop-shell:rounded-xl desktop-shell:border"
     >
       <div
-        class="mx-auto grid max-w-160 gap-5.5 px-4 pt-6 pb-8 md:px-10 md:py-14"
+        class="mx-auto grid max-w-160 gap-5.5 px-4 pt-6 pb-8 short-landscape:py-4 desktop-shell:px-10 desktop-shell:py-14"
       >
         <slot />
       </div>

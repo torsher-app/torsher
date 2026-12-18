@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import FilterBar from '~/components/shell/FilterBar.vue'
 import {
   isLogSource,
   LEVEL_FILTERS,
@@ -40,11 +41,7 @@ function onLevel(value: unknown) {
 </script>
 
 <template>
-  <div
-    class="no-scrollbar flex min-h-11 shrink-0 items-center gap-1 overflow-x-auto border-b py-1.5 pr-2.5 pl-3"
-    role="toolbar"
-    :aria-label="t('panel.logs.filters.label')"
-  >
+  <FilterBar :label="t('panel.logs.filters.label')" stack-below="lg">
     <ToggleGroup
       type="single"
       :spacing="1"
@@ -66,56 +63,58 @@ function onLevel(value: unknown) {
       </ToggleGroupItem>
     </ToggleGroup>
 
-    <Select v-model="sourceValue">
-      <SelectTrigger
-        size="sm"
-        class="ml-1 w-40 shrink-0 text-[13px] data-[size=sm]:h-7"
-        :aria-label="t('panel.logs.filters.source')"
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem :value="ALL_SOURCES">
-          {{ t("panel.logs.filters.allSources") }}
-        </SelectItem>
-        <SelectItem v-for="item in LOG_SOURCES" :key="item" :value="item">
-          {{ t(logSourceLabels[item]) }}
-        </SelectItem>
-      </SelectContent>
-    </Select>
+    <template #controls>
+      <Select v-model="sourceValue">
+        <SelectTrigger
+          size="sm"
+          class="w-28 shrink-0 text-[13px] data-[size=sm]:h-8 min-[380px]:w-36 sm:w-40 sm:data-[size=sm]:h-7"
+          :aria-label="t('panel.logs.filters.source')"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem :value="ALL_SOURCES">
+            {{ t("panel.logs.filters.allSources") }}
+          </SelectItem>
+          <SelectItem v-for="item in LOG_SOURCES" :key="item" :value="item">
+            {{ t(logSourceLabels[item]) }}
+          </SelectItem>
+        </SelectContent>
+      </Select>
 
-    <div class="relative ml-auto w-36 shrink-0 sm:w-56">
-      <SearchIcon
-        class="pointer-events-none absolute top-1.5 left-2.5 size-4 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <Input
-        v-model="search"
-        type="search"
-        autocomplete="off"
-        class="h-7 pl-8 text-[13px] md:text-[13px]"
-        :placeholder="t('panel.logs.filters.searchPlaceholder')"
-        :aria-label="t('panel.logs.filters.search')"
-      />
-    </div>
-    <Button
-      variant="ghost"
-      size="sm"
-      class="h-7 shrink-0 md:w-32 md:justify-start"
-      :aria-label="
-        t(
-          isPaused
-            ? 'panel.logs.filters.resumeLabel'
-            : 'panel.logs.filters.pauseLabel',
-        )
-      "
-      :aria-pressed="isPaused"
-      @click="setPaused(!isPaused)"
-    >
-      <component :is="isPaused ? PlayIcon : PauseIcon" aria-hidden="true" />
-      <span class="hidden md:inline">{{
-        t(isPaused ? "panel.logs.filters.resume" : "panel.logs.filters.pause")
-      }}</span>
-    </Button>
-  </div>
+      <div class="relative min-w-0 flex-1 lg:w-56 lg:flex-none">
+        <SearchIcon
+          class="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground sm:top-1.5"
+          aria-hidden="true"
+        />
+        <Input
+          v-model="search"
+          type="search"
+          autocomplete="off"
+          class="h-8 pl-8 text-base sm:h-7 sm:text-[13px] md:text-[13px]"
+          :placeholder="t('panel.logs.filters.searchPlaceholder')"
+          :aria-label="t('panel.logs.filters.search')"
+        />
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        class="h-8 shrink-0 sm:h-7 md:w-32 md:justify-start"
+        :aria-label="
+          t(
+            isPaused
+              ? 'panel.logs.filters.resumeLabel'
+              : 'panel.logs.filters.pauseLabel',
+          )
+        "
+        :aria-pressed="isPaused"
+        @click="setPaused(!isPaused)"
+      >
+        <component :is="isPaused ? PlayIcon : PauseIcon" aria-hidden="true" />
+        <span class="hidden md:inline">{{
+          t(isPaused ? "panel.logs.filters.resume" : "panel.logs.filters.pause")
+        }}</span>
+      </Button>
+    </template>
+  </FilterBar>
 </template>

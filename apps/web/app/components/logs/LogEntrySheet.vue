@@ -16,7 +16,7 @@ import {
   logLevelView,
   logSourceLabels,
 } from '~/lib/logs'
-import { keepOpenOnListClick } from '~/lib/sheet'
+import { detailSheetClass, keepOpenOnListClick } from '~/lib/sheet'
 
 const props = defineProps<{
   entry: LogEntry | null
@@ -61,12 +61,12 @@ function onInteractOutside(event: Event) {
     <SheetContent
       side="right"
       :show-close-button="false"
-      class="gap-0 bg-background p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[440px] md:data-[side=right]:inset-y-2 md:data-[side=right]:right-2 md:data-[side=right]:h-auto md:rounded-r-xl md:border"
+      :class="detailSheetClass"
       @interact-outside="onInteractOutside"
     >
       <template v-if="shown && view">
         <header
-          class="flex h-12 shrink-0 items-center gap-2 border-b pr-2 pl-4"
+          class="flex h-12 short-landscape:h-10 shrink-0 items-center gap-2 border-b pr-2 pl-4"
         >
           <Badge :variant="view.badge">
             {{ t(`panel.logs.levels.${shown.level}`) }}

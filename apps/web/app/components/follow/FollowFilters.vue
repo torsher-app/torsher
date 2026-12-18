@@ -4,6 +4,7 @@ import { SearchIcon } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import FilterBar from '~/components/shell/FilterBar.vue'
 
 const { t } = useI18n()
 const { filters, filter, search, counts } = useFollowsList()
@@ -16,11 +17,7 @@ function onFilter(value: unknown) {
 </script>
 
 <template>
-  <div
-    class="no-scrollbar flex min-h-11 shrink-0 items-center gap-1 overflow-x-auto border-b py-1.5 pr-2.5 pl-3"
-    role="toolbar"
-    :aria-label="t('panel.follow.filters.label')"
-  >
+  <FilterBar :label="t('panel.follow.filters.label')">
     <ToggleGroup
       type="single"
       :spacing="1"
@@ -41,19 +38,21 @@ function onFilter(value: unknown) {
       </ToggleGroupItem>
     </ToggleGroup>
 
-    <div class="relative ml-auto w-36 shrink-0 sm:w-56">
-      <SearchIcon
-        class="pointer-events-none absolute top-1.5 left-2.5 size-4 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <Input
-        v-model="search"
-        type="search"
-        autocomplete="off"
-        class="h-7 pl-8 text-[13px] md:text-[13px]"
-        :placeholder="t('panel.follow.filters.searchPlaceholder')"
-        :aria-label="t('panel.follow.filters.search')"
-      />
-    </div>
-  </div>
+    <template #controls>
+      <div class="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+        <SearchIcon
+          class="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground sm:top-1.5"
+          aria-hidden="true"
+        />
+        <Input
+          v-model="search"
+          type="search"
+          autocomplete="off"
+          class="h-8 pl-8 text-base sm:h-7 sm:text-[13px] md:text-[13px]"
+          :placeholder="t('panel.follow.filters.searchPlaceholder')"
+          :aria-label="t('panel.follow.filters.search')"
+        />
+      </div>
+    </template>
+  </FilterBar>
 </template>

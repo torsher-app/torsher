@@ -222,7 +222,7 @@ const choiceClass
             v-bind="magnetProps"
             autocomplete="off"
             spellcheck="false"
-            class="font-mono text-xs"
+            class="font-mono text-base sm:text-xs md:text-xs"
             placeholder="magnet:?xt=urn:btih:…"
             :aria-invalid="
               !!errors.magnet || serverError === 'invalid' || undefined
