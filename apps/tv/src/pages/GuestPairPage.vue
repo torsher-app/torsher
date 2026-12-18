@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.ts'
 import ActionButton from '../components/ActionButton.vue'
+import AppIcon from '../components/AppIcon.vue'
 import AppLoader from '../components/AppLoader.vue'
 import ButtonRow from '../components/ButtonRow.vue'
 import FocusSection from '../components/FocusSection.vue'
@@ -75,41 +76,139 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="guest-pair">
-    <h1>{{ t("guest.guestTvSetup") }}</h1>
-    <p>{{ t("guest.tvInstructions") }}</p>
-    <p>{{ serverAddress }}</p>
-    <p v-if="error" role="alert">
-      {{ t("guest.tvConnectFailed") }}
-    </p>
-    <strong v-else-if="code" aria-live="polite">{{ code }}</strong>
-    <AppLoader v-else />
-    <FocusSection name="guest-pair" autofocus>
-      <ButtonRow>
-        <ActionButton
-          v-if="error"
-          v-focusable
-          :label="t('state.retry')"
-          @click="start"
-        />
-        <ActionButton
-          v-focusable
-          :label="t('panel.common.cancel')"
-          @click="router.replace({ path: '/connect', query: route.query })"
-        />
-      </ButtonRow>
-    </FocusSection>
+    <div class="guest-pair__brand">
+      <AppIcon name="brand" />
+      <span class="guest-pair__brand-name">Torsher</span>
+    </div>
+
+    <div class="guest-pair__body">
+      <div class="guest-pair__guide">
+        <h1 class="guest-pair__title">
+          {{ t("guest.guestTvSetup") }}
+        </h1>
+        <p class="guest-pair__instructions">
+          {{ t("guest.tvInstructions") }}
+        </p>
+        <p class="guest-pair__address">
+          {{ serverAddress }}
+        </p>
+
+        <FocusSection name="guest-pair" autofocus>
+          <ButtonRow class="guest-pair__actions">
+            <ActionButton
+              v-if="error"
+              v-focusable
+              primary
+              :label="t('state.retry')"
+              @click="start"
+            />
+            <ActionButton
+              v-focusable
+              :label="t('panel.common.cancel')"
+              @click="router.replace({ path: '/connect', query: route.query })"
+            />
+          </ButtonRow>
+        </FocusSection>
+      </div>
+
+      <div class="guest-pair__card" aria-live="polite">
+        <p v-if="error" class="guest-pair__error" role="alert">
+          {{ t("guest.tvConnectFailed") }}
+        </p>
+        <strong v-else-if="code" class="guest-pair__code">{{ code }}</strong>
+        <AppLoader v-else />
+      </div>
+    </div>
   </main>
 </template>
 
 <style scoped>
 .guest-pair {
-  max-width: 48rem;
-  margin: auto;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
   padding: var(--safe-y) var(--safe-x);
 }
-.guest-pair strong {
-  display: block;
+
+.guest-pair__brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: calc(var(--u) * 64);
+  color: var(--color-accent);
+  font-size: calc(var(--u) * 40);
+}
+
+.guest-pair__brand-name {
+  margin-left: calc(var(--u) * 18);
+  color: var(--color-text);
+  font-size: calc(var(--u) * 30);
+  font-weight: 600;
+}
+
+.guest-pair__body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: calc(var(--u) * 72);
+}
+
+.guest-pair__guide {
+  width: calc(var(--u) * 820);
+}
+
+.guest-pair__title {
+  margin: 0 0 var(--space-4);
   font-size: var(--font-size-xl);
-  margin: var(--space-4) 0;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.guest-pair__instructions {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-m);
+}
+
+.guest-pair__address {
+  margin: 0 0 var(--space-6);
+  color: var(--color-accent);
+  font-size: var(--font-size-l);
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.guest-pair__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--u) * 720);
+  height: calc(var(--u) * 420);
+  margin-right: calc(var(--u) * 72);
+  padding: var(--space-5);
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.guest-pair__code {
+  margin: 0;
+  font-size: calc(var(--u) * 112);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.guest-pair__error {
+  margin: 0;
+  color: var(--color-bad);
+  font-size: var(--font-size-l);
 }
 </style>
