@@ -772,6 +772,10 @@
       "linkHint": "可在 VLC 或 Infuse 中打开。链接有效期为 12 小时",
       "copied": "已复制"
     },
+    "fullscreen": {
+      "enter": "全屏",
+      "exit": "退出全屏"
+    },
     "skipIntro": "跳过片头",
     "skipCredits": "跳过片尾",
     "voiceUnconfirmed": "请检查音轨：我们无法确认本集是“{studio}”配音",

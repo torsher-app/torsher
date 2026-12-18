@@ -2150,3 +2150,16 @@ it('does not attach a direct fallback in a webOS room', async () => {
     state: { watchTogetherUnavailable: true },
   })
 })
+
+it('exits active fullscreen when leaving the player', async () => {
+  const exitFullscreen = vi.fn(async () => {})
+  Object.assign(document, {
+    fullscreenEnabled: true,
+    fullscreenElement: {} as Element,
+    exitFullscreen,
+  })
+  await mount()
+
+  controls.exit()
+  expect(exitFullscreen).toHaveBeenCalledTimes(1)
+})

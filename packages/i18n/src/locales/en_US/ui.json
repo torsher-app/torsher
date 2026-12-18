@@ -772,6 +772,10 @@
       "linkHint": "Open it in VLC or Infuse. The link works for 12 h",
       "copied": "Copied"
     },
+    "fullscreen": {
+      "enter": "Fullscreen",
+      "exit": "Exit fullscreen"
+    },
     "skipIntro": "Skip intro",
     "skipCredits": "Skip credits",
     "voiceUnconfirmed": "Check the audio track: we could not confirm “{studio}” for this episode",
