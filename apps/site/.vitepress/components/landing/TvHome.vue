@@ -1,5 +1,17 @@
 <script setup lang="ts">
 import { format, label } from '../../ui.ts'
+import copperWeatherPoster from '../../../../../packages/demo/media/copper-weather-poster.jpg'
+import emberBackdrop from '../../../../../packages/demo/media/ember-cartography-backdrop.jpg'
+import glasswingBackdrop from '../../../../../packages/demo/media/glasswing-backdrop.jpg'
+import hollowtidePoster from '../../../../../packages/demo/media/hollowtide-poster.jpg'
+import kitesMarethBackdrop from '../../../../../packages/demo/media/kites-mareth-backdrop.jpg'
+import lowOrbitDinerPoster from '../../../../../packages/demo/media/low-orbit-diner-poster.jpg'
+import orbitBackdrop from '../../../../../packages/demo/media/orbit-small-things-backdrop.jpg'
+import paperCometsPoster from '../../../../../packages/demo/media/paper-comets-poster.jpg'
+import quietOrchardPoster from '../../../../../packages/demo/media/quiet-orchard-poster.jpg'
+import saltwaterBackdrop from '../../../../../packages/demo/media/saltwater-lullaby-backdrop.jpg'
+import velvetAtlasPoster from '../../../../../packages/demo/media/velvet-atlas-poster.jpg'
+import winterTolvarPoster from '../../../../../packages/demo/media/winter-tolvar-poster.jpg'
 
 /**
  * The showcase home screen drawn from `apps/tv`: the collapsed section rail,
@@ -8,48 +20,59 @@ import { format, label } from '../../ui.ts'
  */
 const minutes = (n: number) => format('title.runtimeMinutes', { minutes: n })
 
+const rating = format('title.ratingValue', { label: 'TMDB', value: '8.1' })
+
 const meta = [
-  '2026',
-  label('title.movie'),
-  format('title.runtime', { hours: 1, minutes: 52 }),
-  'Adventure, Fantasy',
+  '2025',
+  label('title.series'),
+  format('title.seasonCount', { n: 2 }),
+  'Drama, Mystery',
 ]
 
 const cards = [
   {
-    title: 'Lanterns of Vell',
-    left: 38,
-    progress: 66,
-    art: 'linear-gradient(160deg, #1b3348 0%, #4d6c80 55%, #c9ad85 100%)',
+    title: 'Glasswing',
+    progress: 62,
+    backdrop: glasswingBackdrop,
+    meta: `S2E3 · ${format('continue.remaining', { time: minutes(20) })}`,
   },
   {
-    title: 'Glasswing',
-    left: 12,
-    progress: 62,
-    art: 'linear-gradient(160deg, #1c2a3a 0%, #3f6b7c 55%, #a9d4c8 100%)',
+    title: 'Orbit of Small Things',
+    progress: 35,
+    backdrop: orbitBackdrop,
+    meta: format('continue.remaining', {
+      time: format('title.runtime', { hours: 1, minutes: 3 }),
+    }),
+  },
+  {
+    title: 'Ember Cartography',
+    progress: 58,
+    backdrop: emberBackdrop,
+    meta: format('continue.remaining', { time: minutes(46) }),
   },
   {
     title: 'Saltwater Lullaby',
-    left: 51,
     progress: 18,
-    art: 'linear-gradient(160deg, #1a222c 0%, #3b4a57 50%, #d0753f 100%)',
-  },
-  {
-    title: 'The Quiet Orchard',
-    left: 24,
-    progress: 55,
-    art: 'linear-gradient(160deg, #1f3d33 0%, #4f8f6a 55%, #cde8a8 100%)',
+    backdrop: saltwaterBackdrop,
+    meta: format('continue.remaining', { time: minutes(51) }),
   },
   {
     title: 'Kites over Mareth',
-    left: 9,
     progress: 70,
-    art: 'linear-gradient(160deg, #2b1b14 0%, #7a4a2e 50%, #e2b07a 100%)',
+    backdrop: kitesMarethBackdrop,
+    meta: format('continue.remaining', { time: minutes(9) }),
   },
-].map(card => ({
-  ...card,
-  meta: format('continue.remaining', { time: minutes(card.left) }),
-}))
+]
+
+const watchlist = [
+  { title: 'Hollowtide', poster: hollowtidePoster },
+  { title: 'The Quiet Orchard', poster: quietOrchardPoster },
+  { title: 'Velvet Atlas', poster: velvetAtlasPoster },
+  { title: 'Copper Weather', poster: copperWeatherPoster },
+  { title: 'Winter in Tolvar', poster: winterTolvarPoster },
+  { title: 'Paper Comets', poster: paperCometsPoster },
+  { title: 'Low Orbit Diner', poster: lowOrbitDinerPoster },
+]
 
 // Paths from the showcase's own icon set (AppIcon.vue)
 const rail = [
@@ -108,22 +131,26 @@ const settingsSpokes = [
   <div
     class="screen"
     role="img"
-    aria-label="Torsher showcase home screen: Lanterns of Vell in the hero, the Continue watching row with the first card focused, and the collapsed section rail"
+    aria-label="Torsher showcase home screen: Glasswing in the hero, the Continue watching row with the first card focused, and the collapsed section rail"
   >
     <div class="backdrop" aria-hidden="true">
-      <div class="sun" />
-      <div class="ridge ridge-1" />
-      <div class="ridge ridge-2" />
-      <div class="ridge ridge-3" />
+      <img
+        class="backdrop-img"
+        :src="glasswingBackdrop"
+        alt=""
+        decoding="async"
+      >
       <div class="scrim-left" />
       <div class="scrim-bottom" />
     </div>
 
     <div class="hero">
       <div class="title">
-        Lanterns of Vell
+        Glasswing
       </div>
       <div class="meta">
+        <span class="rating">{{ rating }}</span>
+        <span class="sep" />
         <template v-for="(part, i) in meta" :key="part">
           <span v-if="i" class="sep" />
           <span>{{ part }}</span>
@@ -131,6 +158,9 @@ const settingsSpokes = [
       </div>
       <p class="overview">
         {{ cards[0]?.meta }}
+      </p>
+      <p class="overview">
+        Red Thread
       </p>
       <div class="hints">
         <span class="hint"><span class="key">OK</span>{{ label("home.hint.resume") }}</span>
@@ -147,7 +177,14 @@ const settingsSpokes = [
             class="card"
             :class="{ focused: i === 0 }"
           >
-            <span class="frame" :style="{ background: card.art }">
+            <span class="frame">
+              <img
+                class="frame-img"
+                :src="card.backdrop"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              >
               <span class="track"><span :style="{ width: `${card.progress}%` }" /></span>
               <span v-if="i === 0" class="ring" />
             </span>
@@ -160,11 +197,19 @@ const settingsSpokes = [
         <h2>{{ label("home.rows.watchlist") }}</h2>
         <div class="cards">
           <div
-            v-for="card in cards.slice(1)"
+            v-for="card in watchlist"
             :key="card.title"
             class="card card--poster"
           >
-            <span class="frame" :style="{ background: card.art }" />
+            <span class="frame">
+              <img
+                class="frame-img"
+                :src="card.poster"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              >
+            </span>
             <span class="card-title">{{ card.title }}</span>
           </div>
         </div>
@@ -264,44 +309,20 @@ const settingsSpokes = [
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, #0e1a28 0%, #20384d 38%, #5f7f94 62%, #c9ad85 82%, #8a7a66 100%);
+  background: #0e1a28;
 }
 
 .backdrop > div {
   position: absolute;
 }
 
-.sun {
-  top: calc(var(--u) * 150);
-  right: calc(var(--u) * 300);
-  width: calc(var(--u) * 110);
-  height: calc(var(--u) * 110);
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff1cf 0%, #ffd98a 45%, rgba(255, 217, 138, 0) 72%);
-}
-
-.ridge {
-  right: 0;
-  bottom: 0;
-  left: 0;
-}
-
-.ridge-1 {
-  height: calc(var(--u) * 560);
-  background: #3a5568;
-  clip-path: polygon(0 62%, 12% 36%, 22% 52%, 36% 14%, 48% 44%, 60% 22%, 72% 46%, 84% 10%, 100% 40%, 100% 100%, 0 100%);
-}
-
-.ridge-2 {
-  height: calc(var(--u) * 380);
-  background: #22323f;
-  clip-path: polygon(0 55%, 18% 28%, 30% 50%, 46% 20%, 58% 44%, 70% 18%, 82% 40%, 92% 28%, 100% 46%, 100% 100%, 0 100%);
-}
-
-.ridge-3 {
-  height: calc(var(--u) * 180);
-  background: #141d26;
-  clip-path: polygon(0 50%, 25% 20%, 50% 55%, 75% 25%, 100% 60%, 100% 100%, 0 100%);
+.backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .scrim-left,
@@ -338,14 +359,16 @@ const settingsSpokes = [
 }
 
 .hero .title {
-  margin: 0 0 calc(var(--u) * 22);
+  margin: 0 0 calc(var(--u) * 20);
   border: 0;
   padding: 0;
-  color: inherit;
-  font-size: calc(var(--u) * 44);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: 0;
+  color: #f6efe4;
+  font-family: 'Avenir Next Condensed', 'Futura', 'Helvetica Neue', sans-serif;
+  font-size: calc(var(--u) * 86);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
 }
 
 .meta {
@@ -356,6 +379,11 @@ const settingsSpokes = [
   color: var(--color-text-muted);
   font-size: calc(var(--u) * 24);
   white-space: nowrap;
+}
+
+.rating {
+  color: var(--color-text);
+  font-weight: 600;
 }
 
 .sep {
@@ -455,6 +483,17 @@ const settingsSpokes = [
   display: block;
   padding-top: 56.25%;
   border-radius: calc(var(--u) * 12);
+  background: #141820;
+}
+
+.frame-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
 }
 
 .track {
