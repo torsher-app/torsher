@@ -1677,6 +1677,9 @@ describe.runIf(hasFfmpeg())('воспроизведение с пробой и �
         },
       })
       expect(next.statusCode, next.body).toBe(404)
+      db.delete(libraryHiddenProfiles)
+        .where(eq(libraryHiddenProfiles.libraryId, libraryId))
+        .run()
       expect((await start({ device: webos, title })).status).toBe('ready')
     }
     finally {

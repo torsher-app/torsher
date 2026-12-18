@@ -19,7 +19,7 @@ What you watched stays in the cache, in the downloads folder. Open the same rele
 
 ## The cache cleans itself up
 
-The cache has a size limit, and the server keeps some disk space free. When the cache is over its limit, or free space drops below the reserve, Torsher deletes the releases that haven't been opened for the longest time.
+The cache has a size limit, and the server keeps some disk space free. When the cache is over its limit, or free space drops below the reserve, Torsher removes downloaded data from the releases that have not been opened for the longest time. Their added-torrent entries remain available under the title, so they can load data again during playback when peers are available.
 
 - What you keep or download, private torrents with an active seeding requirement, and what someone is watching right now, are never deleted.
 - Your watch position stays. If you open a deleted release again, it downloads again.

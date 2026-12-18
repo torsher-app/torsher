@@ -143,6 +143,7 @@ const VIEWER = new Set([
   'GET /api/titles/:id/up-next',
   'POST /api/titles/:id/open',
   'GET /api/titles/:id/files/:torrentId',
+  'GET /api/titles/:id/torrents',
   'GET /api/titles/:id/download',
   'GET /api/titles/:id/library',
   'POST /api/titles/:id/download',

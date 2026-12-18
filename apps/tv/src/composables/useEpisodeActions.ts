@@ -37,6 +37,7 @@ import { createLatest } from '../lib/latest.ts'
 import { libraryChoices } from '../lib/library.ts'
 import { isUpcoming } from '../lib/titleInfo.ts'
 import { guestSession } from '../lib/guestSession.ts'
+import { getKnownTorrents, knownPlaybackRoute } from '../lib/knownTorrents.ts'
 import { useLibraryPicker } from './useLibraryPicker.ts'
 
 interface EpisodeContext {
@@ -324,6 +325,28 @@ export function useEpisodeActions(
       item =>
         item.season === target.season && item.episodes.includes(target.episode),
     )
+    if (!release) {
+      busy.value = true
+      const known = await lookup.run(signal =>
+        getKnownTorrents(value.titleId, target, signal),
+      )
+      if (known.status === 'cancelled' || context.value !== value)
+        return
+      busy.value = false
+      if (known.status === 'failed') {
+        error.value = t('sources.knownError')
+        return
+      }
+      const route = knownPlaybackRoute(
+        value.titleId,
+        known.value.items,
+        target,
+      )
+      if (route) {
+        navigate(route)
+        return
+      }
+    }
     // Без прежнего выбора зритель сам выбирает источник, как на карточке тайтла.
     navigate(
       release

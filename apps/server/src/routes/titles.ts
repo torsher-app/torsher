@@ -1,4 +1,5 @@
 import { historySource } from '../services/sources/history.ts'
+import { knownTitleTorrents as listKnownTitleTorrents } from '../services/sources/known.ts'
 import { episodeSkips } from '../services/diagnostics/episodes.ts'
 import { rankDecisiveKey } from '../services/sources/rank.ts'
 import type { DiagnosticContext } from '../services/diagnostics/index.ts'
@@ -23,6 +24,7 @@ import { engineUnavailableResponse } from '../dto/torrents.ts'
 import {
   cancelTitleDownloadQuery,
   downloadTitle as downloadTitleBody,
+  knownTitleTorrents,
   markWatched as markWatchedBody,
   openTitle,
   pinTitleVoice,
@@ -38,6 +40,7 @@ import {
   titleProgressQuery,
   titleSources,
   titleSourcesQuery,
+  titleTorrentsQuery,
   titleWatch,
   upNext,
   upNextQuery,
@@ -722,6 +725,37 @@ export const titleRoutes: FastifyPluginAsyncZod = async (app) => {
         rankingLinkOrigin: 'client',
       })
       return result
+    },
+  )
+
+  app.get(
+    '/:id/torrents',
+    {
+      schema: {
+        operationId: 'getTitleTorrents',
+        tags: ['Titles'],
+        params: titleParams,
+        querystring: titleTorrentsQuery,
+        response: {
+          200: knownTitleTorrents,
+          404: messageResponse,
+          ...guardResponses,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!parseCatalogId(request.params.id))
+        return reply.code(404).send({ message: 'Title not found' })
+      const { season, episode } = request.query
+      const live = await liveTorrents()
+      return listKnownTitleTorrents(
+        request.profileId,
+        request.params.id,
+        season !== undefined && episode !== undefined
+          ? { season: Number(season), episode: Number(episode) }
+          : undefined,
+        live,
+      )
     },
   )
 

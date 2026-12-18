@@ -118,6 +118,7 @@ export const router = createRouter({
         start: queryOf(route.query.start),
         restartRequest: queryOf(route.query.restart),
         cycleId: queryOf(route.query.cycleId),
+        voice: queryOf(route.query.voice),
         download: route.query.download === '1',
         guestRequest: queryOf(route.query.guestRequest),
         addonSelection: route.query.addonSelection === '1',

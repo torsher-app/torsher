@@ -48,17 +48,28 @@ Above the list:
 ## Add a torrent
 
 1. Select <Ui k="panel.torrents.add" />.
-2. Choose <Ui k="panel.torrents.addDialog.magnetTitle" /> and paste it, or <Ui k="panel.torrents.addDialog.fileTitle" /> and pick a file up to 8 MB.
-3. Select <Ui k="panel.torrents.addDialog.submit" />.
+2. Choose <Ui k="panel.torrents.addDialog.downloadMode" /> to download files in full, or <Ui k="panel.torrents.addDialog.watchMode" /> to load data only as someone watches.
+3. Choose <Ui k="panel.torrents.addDialog.magnetTitle" /> and paste it, or <Ui k="panel.torrents.addDialog.fileTitle" /> and pick a file up to 8 MB.
+4. Submit the form.
 
-What happens next depends on the torrent:
+With <Ui k="panel.torrents.addDialog.downloadMode" />, a torrent containing one video starts downloading in full. For several videos, the card opens with the videos checked: adjust the selection and select <Ui k="panel.torrents.card.downloadAction" />. A magnet link waits for peers to send its file list.
 
-- **One video, such as a movie.** It starts downloading in full right away.
-- **Several videos, such as a season.** Its card opens with the videos checked. Uncheck what you don't need and select <Ui k="panel.torrents.download" />.
-- **A magnet link.** The file list comes from peers, usually within seconds. The card opens and fills in when the list arrives.
-- **A torrent that is already in the list.** Its card opens.
+With <Ui k="panel.torrents.addDialog.watchMode" />, the card opens without selecting files or starting a full download, including after a magnet receives its file list. Check the recognized title, confirm a suggestion or use [Set the title](#set-the-title). Follow the title link to open its showcase card. Other profiles can then watch its accessible files from the same title or choose the added torrent in <Ui k="sources.title" />, even without an indexer.
 
-Downloading files also keeps the torrent. To only watch a torrent with several videos, close its card instead: its videos open in the showcase and download only while you watch. For a first check, free films such as Big Buck Bunny or Sintel work well.
+A torrent already on the server opens its existing card. Adding it again does not change its storage mode or selected files. For a first check, free films such as Big Buck Bunny or Sintel work well.
+
+### Update an added torrent
+
+Use this when a manually added season gets a new torrent containing more episodes.
+
+1. Open the torrent's card and select <Ui k="panel.torrents.update.action" />.
+2. Provide the new .torrent file or magnet link and select <Ui k="panel.torrents.update.prepare" />.
+3. Wait for the file list. Review the added, removed and changed files and the files proposed for reuse and the estimated download size.
+4. Select <Ui k="panel.torrents.update.action" />.
+
+An active stream or another file operation can delay the update. The dialog shows its current status; closing it does not cancel a confirmed update. Reopen it to check progress. <Ui k="panel.torrents.update.cancelOperation" /> stops the operation while cancellation is still safe; <Ui k="panel.common.close" /> only hides the window. Before confirming, <Ui k="panel.common.cancel" /> discards the draft. If safe replacement is unavailable, the previous torrent and its data remain available.
+
+The title match, viewing progress, storage mode, matched file selection, priorities and pause state are preserved. Newly added episodes become available for playback; select them separately if you want a full download. Torsher does not poll external torrent pages for updates.
 
 ## A torrent's card
 
@@ -69,13 +80,14 @@ Click a row to open its card on the right.
 - **<Ui k="panel.torrents.card.wanted" />.** How many files download in full, or <Ui k="panel.torrents.card.wantedNone" />.
 - **<Ui k="panel.torrents.card.storage" />.** Whether the torrent is in the cache, kept, or already in the library.
 - **<Ui k="panel.torrents.card.added" />** and **<Ui k="panel.torrents.card.watched" />.**
-- **<Ui k="panel.torrents.card.files" />.** Check files and select <Ui k="panel.torrents.download" />: checked files download in full and the torrent becomes kept, the rest download only while watched. The play button next to a video opens it in the showcase.
-- **Download order.** Episodes download one after another, so the first episode is ready to watch long before the season finishes. As soon as you check an unfinished file, use the priority button next to its play button: <Ui k="panel.torrents.priorityHigh" /> downloads it sooner, <Ui k="panel.torrents.priorityMedium" /> follows episode order (the default), and <Ui k="panel.torrents.priorityLow" /> waits until the other selected files finish. The button shows an up chevron, a dot or a down chevron; its menu includes the level names. For newly checked files, priorities apply together with <Ui k="panel.torrents.download" />. For files already selected for downloading, changes apply immediately. Applied priorities survive a restart. Playback can still read a file at any priority. The file that is downloading now is marked <Ui k="panel.torrents.downloadingFirst" />.
+- **<Ui k="panel.torrents.card.files" />.** Check files and select <Ui k="panel.torrents.card.downloadAction" />: checked files download in full and the torrent becomes kept, the rest download only while watched. The play button next to a video opens it in the showcase.
+- **Download order.** Episodes download one after another, so the first episode is ready to watch long before the season finishes. As soon as you check an unfinished file, use the priority button next to its play button: <Ui k="panel.torrents.priorityHigh" /> downloads it sooner, <Ui k="panel.torrents.priorityMedium" /> follows episode order (the default), and <Ui k="panel.torrents.priorityLow" /> waits until the other selected files finish. The button shows an up chevron, a dot or a down chevron; its menu includes the level names. For newly checked files, priorities apply together with <Ui k="panel.torrents.card.downloadAction" />. For files already selected for downloading, changes apply immediately. Applied priorities survive a restart. Playback can still read a file at any priority. The file that is downloading now is marked <Ui k="panel.torrents.downloadingFirst" />.
 
-Buttons at the bottom are grouped into two rows. Download and storage actions come first; the journal and deletion are below the divider:
+The compact action row at the bottom contains download, keep and update actions. The keep action shows its label next to the pin. The **More** menu contains the journal, deletion and removal from the library. On narrow screens, all three primary actions use icons with accessible labels:
 
-- **<Ui k="panel.torrents.download" />.**
+- **<Ui k="panel.torrents.card.downloadAction" />.**
 - **<Ui k="panel.torrents.keep" />** moves the torrent out of the cache. **<Ui k="panel.torrents.unkeep" />** returns it to the cache. Public torrents stop downloading selected files. Private torrents continue their full download and retain any active seeding requirement.
+- **<Ui k="panel.torrents.update.action" />** checks a replacement torrent before applying it.
 - **<Ui k="panel.torrents.removeLibrary" />,** when files are already in the library.
 - **<Ui k="panel.nav.logs" />** opens the journal filtered to this torrent.
 - **<Ui k="panel.common.delete" />.**
@@ -99,7 +111,7 @@ Torsher recognizes the movie or series by the torrent name. If it isn't sure, th
 - <Ui k="panel.torrents.match.confirm" /> accepts the suggestion.
 - <Ui k="panel.torrents.match.fix" /> (or <Ui k="panel.torrents.match.change" />) opens a catalog search. Pick the title and select <Ui k="panel.common.save" />, or select <Ui k="panel.torrents.match.notTitle" /> for anything else.
 
-A torrent without a title still plays, but its files don't go to the library.
+A torrent without a title still plays from its file buttons, but it does not appear under a catalog title for other viewers and its files do not go to the library.
 
 ## Pause, resume and other actions
 

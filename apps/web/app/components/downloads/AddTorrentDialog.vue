@@ -31,13 +31,15 @@ import {
 
 // Что делать с добавленной: список решает, качать ли сразу или открыть выбор
 const emit = defineEmits<{
-  added: [torrent: Torrent, existed: boolean]
+  added: [torrent: Torrent, existed: boolean, mode: 'download' | 'watch']
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
 
 const { t } = useI18n()
 const { addTorrent } = useTorrents()
+
+const mode = ref<'download' | 'watch'>('download')
 
 const serverError = ref<TorrentErrorKind | null>(null)
 
@@ -106,11 +108,13 @@ function onFileChange(event: Event) {
 watch(open, (isOpen) => {
   if (isOpen) {
     resetForm()
+    mode.value = 'download'
     serverError.value = null
   }
 })
 
 const onSubmit = handleSubmit(async (values) => {
+  const addedMode = mode.value
   serverError.value = null
 
   try {
@@ -121,7 +125,7 @@ const onSubmit = handleSubmit(async (values) => {
     )
 
     open.value = false
-    emit('added', added, existed)
+    emit('added', added, existed, addedMode)
 
     if (existed) {
       toast.info(t('panel.torrents.addDialog.exists'))
@@ -129,7 +133,7 @@ const onSubmit = handleSubmit(async (values) => {
     }
 
     // Фильм начинает качаться сразу — об этом скажет тост закачки
-    if (isSingleVideo(added))
+    if (addedMode === 'download' && isSingleVideo(added))
       return
 
     toast.success(t('panel.torrents.addDialog.added'), {
@@ -270,6 +274,29 @@ const choiceClass
             {{ file ? file.name : t("panel.torrents.addDialog.fileHint") }}
           </p>
         </div>
+
+        <fieldset class="grid gap-2">
+          <legend class="mb-2 text-sm font-medium">
+            {{ t("panel.torrents.addDialog.mode") }}
+          </legend>
+          <RadioGroup v-model="mode" class="grid gap-2.5 sm:grid-cols-2">
+            <Label
+              v-for="option in ['download', 'watch']"
+              :key="option"
+              :class="choiceClass"
+            >
+              <RadioGroupItem :value="option" class="mt-0.5" />
+              <span class="grid gap-0.5">
+                <span class="font-medium">{{
+                  t(`panel.torrents.addDialog.${option}Mode`)
+                }}</span>
+                <span class="text-[12.5px] font-normal text-muted-foreground">{{
+                  t(`panel.torrents.addDialog.${option}Hint`)
+                }}</span>
+              </span>
+            </Label>
+          </RadioGroup>
+        </fieldset>
       </form>
 
       <DialogFooter>
@@ -281,7 +308,13 @@ const choiceClass
           {{ t("panel.common.cancel") }}
         </Button>
         <LoadingButton type="submit" form="add-torrent" :loading="isSubmitting">
-          {{ t("panel.torrents.addDialog.submit") }}
+          {{
+            t(
+              mode === "watch"
+                ? "panel.torrents.addDialog.watchMode"
+                : "panel.torrents.addDialog.submit",
+            )
+          }}
         </LoadingButton>
       </DialogFooter>
     </DialogContent>

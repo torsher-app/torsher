@@ -14,6 +14,7 @@ import {
 } from '../middleware/auth.ts'
 import { hasSearchableIndexers } from '../services/indexers/index.ts'
 import {
+  downloadingHomeRow,
   libraryFileRows,
   libraryHomeRows,
   unmatchedHomeRow,
@@ -82,7 +83,7 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.code(409).send({ kind: 'profileChanged' })
       // «Продолжить» и личные ряды (только на главной) собираются вместе с TMDB
       // и стоят перед ним; упавший свой ряд главную не роняет
-      const [catalog, resume, unmatched, library, personal]
+      const [catalog, resume, unmatched, downloading, library, personal]
         = await Promise.allSettled([
           mode === 'library' ? [] : getHomeRows(mode, language),
           getContinueRow(
@@ -99,6 +100,7 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
             language,
             canManageLibrary(request) && !hasAgeLimit(profileId),
           ),
+          downloadingHomeRow(mode, language, profileId, !request.guest),
           libraryHomeRows(mode, language, profileId),
           mode === 'all' && !request.guest
             ? personalHomeRows(profileId, language)
@@ -121,6 +123,12 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
           ? [resume.value]
           : []),
         ...(unmatched.status === 'fulfilled' ? unmatched.value : []),
+        ...(downloading.status === 'fulfilled'
+          ? downloading.value.map(row => ({
+              ...row,
+              items: withPosterRatings(row.items, profileId),
+            }))
+          : []),
         ...titleRows.map(row => ({
           ...row,
           items: withPosterRatings(row.items, profileId),

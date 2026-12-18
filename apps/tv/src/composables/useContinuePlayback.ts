@@ -21,6 +21,8 @@ import {
 import { createLatest } from '../lib/latest.ts'
 import { libraryChoices } from '../lib/library.ts'
 import { captureTitleViewer, isTitleViewer } from '../titleActions.ts'
+import { getKnownTorrents, knownPlaybackRoute } from '../lib/knownTorrents.ts'
+import { guestSession } from '../lib/guestSession.ts'
 import { useLibraryPicker } from './useLibraryPicker.ts'
 
 /** Общий вход из ряда «Продолжить» и карточки тайтла. */
@@ -222,6 +224,35 @@ export function useContinuePlayback(screen: Ref<EventTarget | undefined>) {
     const file = item.next
       ? (downloaded ?? previous)
       : (previous ?? downloaded ?? null)
+    if (!file && !guestSession.value) {
+      const known = await lookup.run(signal =>
+        getKnownTorrents(titleId, target, signal),
+      )
+      if (known.status === 'cancelled')
+        return
+      if (known.status === 'done') {
+        const knownRoute = knownPlaybackRoute(
+          titleId,
+          known.value.items,
+          target,
+          item.next && !item.position ? automaticPlayback : undefined,
+        )
+        if (knownRoute) {
+          void router.push(diagnosticRoute(knownRoute, context))
+          return
+        }
+      }
+      // Sources displays a retryable access/network error rather than hiding it.
+      if (known.status === 'failed') {
+        void router.push(
+          diagnosticRoute(
+            { path: `/title/${titleId}/sources`, query },
+            context,
+          ),
+        )
+        return
+      }
+    }
     const route = resumeRoute(titleId, { ...item, file })
     diagnostic(
       {

@@ -1,5 +1,8 @@
 import { currentAddon } from '../addons/index.ts'
-import { playableMediaFile } from '../library/folders.ts'
+import {
+  playableMediaFile,
+  unavailableTorrentFiles,
+} from '../library/folders.ts'
 import type { PlaybackSession } from '../media/index.ts'
 import { getTorrent } from '../torrents/index.ts'
 import { titleAllowedCached } from './access.ts'
@@ -30,5 +33,17 @@ export function sessionAccessible(session: PlaybackSession, profileId: string) {
     )
   }
   const torrent = session.torrent && getTorrent(session.torrent.id)
-  return !!torrent && titleAllowedCached(profileId, torrent.titleId)
+  return (
+    !!torrent
+    && torrentFileAccessible(profileId, torrent.id, session.fileIndex)
+    && titleAllowedCached(profileId, torrent.titleId)
+  )
+}
+
+export function torrentFileAccessible(
+  profileId: string,
+  torrentId: string,
+  fileIndex: number,
+) {
+  return !unavailableTorrentFiles(profileId, torrentId).has(fileIndex)
 }

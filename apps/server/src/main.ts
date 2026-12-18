@@ -7,6 +7,8 @@ import { startSimklWorker, stopSimklWorker } from './services/simkl/index.ts'
 import { startUsenetScheduler } from './services/usenet/index.ts'
 import { startLibraryNotifyScheduler } from './services/libraryNotify/queue.ts'
 import { runSubtitleJobs } from './services/subtitles/automation.ts'
+import { continueTorrentUpdates } from './services/torrents/updates.ts'
+import { continueRefreshes } from './services/follow/topics.ts'
 import {
   startResourceMonitor,
   stopResourceMonitor,
@@ -368,6 +370,10 @@ const maintenanceStartup = createMaintenanceStartup({
   library: startLibraryProducers,
   safeWithoutEngine: libraryStartupWithoutEngine,
   resume: async () => {
+    await continueTorrentUpdates()
+    await continueRefreshes()
+    if (restoreHeld())
+      return
     if (reconcilePending) {
       const result = await reconcileTorrentsAfterRestore()
       reconcilePending = false

@@ -18,10 +18,13 @@ const props = defineProps<{
   season?: number
   download: ActiveDownload
   canPick: boolean
+  canWatch?: boolean
+  multiFile?: boolean
 }>()
 
 const emit = defineEmits<{
   close: []
+  watch: []
   cancel: [torrentId: string]
   pick: []
 }>()
@@ -37,6 +40,20 @@ const statusLine = computed(() =>
 
 const options = computed<PanelOption[]>(() => {
   const list: PanelOption[] = []
+
+  if (
+    props.canWatch
+    && (props.download.phase === 'downloading'
+      || props.download.phase === 'placing')
+  ) {
+    list.push({
+      id: 'watch',
+      label: t(props.multiFile ? 'files.title' : 'title.watch'),
+      hint: t('download.watchHint'),
+      selected: false,
+      detail: props.multiFile ? '›' : undefined,
+    })
+  }
 
   if (props.download.phase === 'downloading') {
     list.push({
@@ -63,7 +80,9 @@ const options = computed<PanelOption[]>(() => {
 })
 
 function select(id: string) {
-  if (id === 'cancel')
+  if (id === 'watch')
+    emit('watch')
+  else if (id === 'cancel')
     emit('cancel', props.download.torrentId)
   else emit('pick')
 }
@@ -75,6 +94,7 @@ function select(id: string) {
     :subtitle="statusLine"
     :options="options"
     :focus-selected="false"
+    :show-check="false"
     @select="select"
     @close="emit('close')"
   />

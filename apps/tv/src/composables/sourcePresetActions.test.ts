@@ -4,6 +4,7 @@ import { startDownload } from './useTitleDownload.ts'
 import { selectSourcePreset } from '../sourcePreset.ts'
 
 const requests = vi.hoisted(() => ({
+  getTitleTorrents: vi.fn(),
   getTitleSources: vi.fn(),
   diagnostic: vi.fn(),
   getTitleFiles: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock('../session.ts', () => ({ session: { profile: { id: 'viewer' } } }))
 
 beforeEach(() => {
   vi.resetAllMocks()
+  requests.getTitleTorrents.mockResolvedValue({ items: [] })
   selectSourcePreset('default-4k')
   requests.openFollowPick.mockRejectedValue(new Error('No pick'))
   requests.getTitleSources.mockResolvedValue({

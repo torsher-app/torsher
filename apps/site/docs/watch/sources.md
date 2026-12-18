@@ -5,7 +5,7 @@ description: "Choose a release: the Sources and Files screens, quality and audio
 
 # Sources and audio
 
-Torsher doesn't pick a release behind your back. <Ui k="title.watch" /> opens the <Ui k="sources.title" /> screen with every release your indexers found, and you choose one. Then the <Ui k="files.title" /> screen shows what's inside, and OK on a file starts the player.
+Use <Ui k="sources.title" /> to choose between torrents already added to a title and releases found by your indexers. A known movie or episode can play directly; when a release contains several possible files, <Ui k="files.title" /> lets you choose one.
 
 ::: tip What you'll learn
 How to read a release row, narrow the list down to your audio and quality, search by your own title, and pick episodes from a season pack.
@@ -13,11 +13,11 @@ How to read a release row, narrow the list down to your audio and quality, searc
 
 ## Before you start
 
-At least one Torznab indexer or an HTTP add-on with streams enabled is connected. See [Indexers](/docs/setup/indexers) and [Connect an HTTP add-on](/docs/panel/sources#connect-an-http-add-on). If only Newznab and SABnzbd are connected, choose <Ui k="usenet.title" /> on a title or episode and wait for it to import into the library instead. Without any connected source, the showcase shows only titles from your library as watchable and doesn't open this screen.
+At least one Torznab indexer or an HTTP add-on with streams enabled is connected. See [Indexers](/docs/setup/indexers) and [Connect an HTTP add-on](/docs/panel/sources#connect-an-http-add-on). If only Newznab and SABnzbd are connected, choose <Ui k="usenet.title" /> on a title or episode and wait for it to import into the library instead. Library files and torrents already added to the title remain available without an indexer. For a manually added torrent, check its title match in the [control panel](/docs/panel/downloads#set-the-title) first.
 
 ## Open Sources
 
-- On a title page, select <Ui k="title.watch" />. When it reads <Ui k="title.resume" /> and plays right away, use the <Ui k="title.sources" /> icon next to it.
+- On a title page, select <Ui k="title.sources" /> to choose a release. <Ui k="title.watch" /> and <Ui k="title.resume" /> may play an available file directly or open a version picker; they open Sources when a release choice is needed.
 - In the player, select <Ui k="player.source.button" /> to switch releases without stopping. See [Player](/docs/watch/player#switch-the-release).
 
 Torsher searches available indexers using the translated title, the original title and other names from TMDB. For a series, it also tries the first name with the start year, then keeps searching without the year so later seasons can be found. Results with an unconfirmed match are shown when a complete known title appears in the release name and its year does not conflict with the title. The header shows how many releases were found and when, and counts indexers that failed or were skipped during a pause.
@@ -33,6 +33,12 @@ Under the header is your history: what you watched last and from which release. 
 When the owner has [connected an add-on](/docs/panel/sources#connect-an-http-add-on) and enabled its streams, open <Ui k="sources.title" /> from a movie or select an episode first. Choose a result under <Ui k="addons.title" />.
 
 A public BitTorrent stream opens through the usual torrent player. A direct link needs a single MP4 or MKV whose server supports byte ranges. Torsher plays it on the showcase and saves your position. If its link expires, refresh the choices and select a source for the same movie or episode. Direct links are streaming-only. Playlists and services that require their own player fall outside this format.
+
+## Torrents already on the server
+
+<Ui k="sources.knownTitle" /> lists torrents added to this title, including unfinished manual additions. This section remains available while an indexer search loads or fails and when no indexer is configured. Search, quality and voice filters apply to the external results below it.
+
+Choose a torrent to play the target movie or episode. If Torsher cannot identify one file safely, it opens that torrent's files for your choice. With several available versions, choose the one you want in this screen. Cached data may need to download during playback; removing cached data does not remove the title's added torrent entry. Playback still needs available peers.
 
 ## Read a release row
 
@@ -93,7 +99,7 @@ The query is remembered for this title. <Ui k="sources.query.auto" /> goes back 
 
 ## Pick a file
 
-OK on a release connects to it and opens <Ui k="files.title" />. A new release first needs its file list from peers, which takes from a few seconds to a minute.
+Selecting a release connects to it. A specific known episode can start directly; otherwise <Ui k="files.title" /> shows its videos. A new release first needs its file list from peers, which takes from a few seconds to a minute.
 
 - Each episode shows its still, number and name, season, air date, runtime and how much is left, or <Ui k="files.watched" />. The file name is below.
 - The focus lands on the episode to watch next: the one you left off, or the one after the last you finished.

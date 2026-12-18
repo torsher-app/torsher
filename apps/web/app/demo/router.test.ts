@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { unroutedMethods, usedApiMethods } from '@torsher/demo/coverage'
 import type { NotificationList } from '@torsher/api-client'
 import { handle } from '@torsher/demo/router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import './handlers'
 
 describe('panel demo', () => {
@@ -193,4 +193,135 @@ it('preserves the manager browser address through demo imports, sync and clearin
     ).manager.browserUrl,
   ).toBe('https://new.example')
   await request(path, 'DELETE')
+})
+
+describe('manual torrents in the demo', () => {
+  const request = (path: string, method = 'GET', body?: object) =>
+    handle(
+      new URL(`http://demo/api${path}`),
+      { method, ...(body ? { body: JSON.stringify(body) } : {}) },
+      'Unavailable',
+    )
+  it('adds playback torrents without selecting files or changing an existing kept torrent', async () => {
+    const added = await (
+      await request('/torrents', 'POST', { torrentFile: 'ZGVtbw==' })
+    ).json()
+    expect(added.status).toBe('ready')
+    expect(added.retention).toBe('cache')
+    expect(
+      added.files.every((file: { selected: boolean }) => !file.selected),
+    ).toBe(true)
+    expect(added.downloadSpeed).toBe(0)
+    const videos = added.files
+      .filter((file: { isVideo: boolean }) => file.isVideo)
+      .map((file: { index: number }) => file.index)
+    await request(`/torrents/${added.id}/download`, 'POST', { files: videos })
+    const duplicate = await (
+      await request('/torrents', 'POST', {
+        magnet: `magnet:?xt=urn:btih:${added.infoHash}`,
+      })
+    ).json()
+    expect(duplicate.id).toBe(added.id)
+    expect(duplicate.retention).toBe('keep')
+    expect(
+      duplicate.files.some((file: { selected: boolean }) => file.selected),
+    ).toBe(true)
+  })
+  it('restores a prepared update from its list and cancels without replacing the torrent', async () => {
+    const all = await (await request('/torrents')).json()
+    const old = all.items[0]
+    const prepared = await (
+      await request(`/torrents/${old.id}/updates`, 'POST', {
+        torrentFile: 'ZGVtbw==',
+      })
+    ).json()
+    expect(prepared.status).toBe('ready')
+    const list = await (await request(`/torrents/${old.id}/updates`)).json()
+    expect(list.items[0]).toEqual(prepared)
+    const stale = await request(
+      `/torrents/${old.id}/updates/${prepared.id}/confirm`,
+      'POST',
+      { snapshot: 'outdated' },
+    )
+    expect(stale.status).toBe(409)
+    const cancelled = await (
+      await request(`/torrents/${old.id}/updates/${prepared.id}`, 'DELETE')
+    ).json()
+    expect(cancelled.status).toBe('cancelled')
+    const after = await (await request('/torrents')).json()
+    expect(
+      after.items.find((item: { id: string }) => item.id === old.id).name,
+    ).toBe(old.name)
+  })
+  it('reports safe pending states after confirmation and does not auto-select new files', async () => {
+    const all = await (await request('/torrents')).json()
+    const old = all.items[1]
+    const prepared = await (
+      await request(`/torrents/${old.id}/updates`, 'POST', {
+        torrentFile: 'ZGVtbw==',
+      })
+    ).json()
+    const confirmed = await (
+      await request(
+        `/torrents/${old.id}/updates/${prepared.id}/confirm`,
+        'POST',
+        { snapshot: prepared.snapshot },
+      )
+    ).json()
+    expect(confirmed.status).toBe('waiting')
+    const status = await (
+      await request(`/torrents/${old.id}/updates/${prepared.id}`)
+    ).json()
+    expect(status.status).toBe('waiting')
+    const after = await (await request('/torrents')).json()
+    expect(
+      after.items
+        .find((item: { id: string }) => item.id === old.id)
+        .files.map((file: { selected: boolean }) => file.selected),
+    ).toEqual(old.files.map((file: { selected: boolean }) => file.selected))
+  })
+})
+
+it('completes a demo replacement with an unselected new file and inherited storage mode', async () => {
+  const request = (path: string, method = 'GET', body?: object) =>
+    handle(
+      new URL(`http://demo/api${path}`),
+      { method, ...(body ? { body: JSON.stringify(body) } : {}) },
+      'Unavailable',
+    )
+  vi.useFakeTimers()
+  try {
+    const old = await (
+      await request('/torrents', 'POST', { torrentFile: 'ZGVtbw==' })
+    ).json()
+    const update = await (
+      await request(`/torrents/${old.id}/updates`, 'POST', {
+        torrentFile: 'ZGVtbw==',
+      })
+    ).json()
+    await request(`/torrents/${old.id}/updates/${update.id}/confirm`, 'POST', {
+      snapshot: update.snapshot,
+    })
+    vi.advanceTimersByTime(7000)
+    const done = await (
+      await request(`/torrents/${old.id}/updates/${update.id}`)
+    ).json()
+    expect(done.status).toBe('done')
+    const all = await (await request('/torrents')).json()
+    const next = all.items.find(
+      (item: { id: string }) => item.id === done.torrentId,
+    )
+    expect(next.id).not.toBe(old.id)
+    expect(next.retention).toBe(old.retention)
+    expect(next.files).toHaveLength(old.files.length + 1)
+    expect(next.files.at(-1).selected).toBe(false)
+    expect(next.files.at(-1).downloaded).toBe(0)
+    expect(
+      (await request(`/torrents/${old.id}/updates/${update.id}`, 'DELETE'))
+        .status,
+    ).toBe(409)
+  }
+  finally {
+    vi.useRealTimers()
+  }
 })

@@ -105,7 +105,7 @@ You can also start a specific episode from the title page: press OK on it, then 
 
 Switching episodes keeps the current release when it contains the episode, even if you watched that episode from another release before. Your explicit audio and subtitle preferences take priority over the episode's old choice. This applies to the next episode too; you do not need to watch a minimum amount first.
 
-If the episode is missing from the current release, Torsher checks your viewing history, the release picked by Following, and then search results. The screen says <Ui k="resolve.searching" /> meanwhile. If the audio check cannot confirm the same studio in the selected track, a message asks you to check the audio track. Files without audio metadata cannot be checked this way.
+If the episode is missing from the current release, Torsher checks your viewing history, the release picked by Following, other torrents already added to this title, and then search results. When several added releases can play the episode, it opens Sources for your choice. The screen says <Ui k="resolve.searching" /> meanwhile. If the audio check cannot confirm the same studio in the selected track, a message asks you to check the audio track. Files without audio metadata cannot be checked this way.
 
 ## Switch the release
 

@@ -29,6 +29,13 @@ import { getDb } from '../db/index.ts'
 import { libraryFolders, mediaFiles } from '../db/schema.ts'
 import { TS_OFFSET_SECONDS } from '../services/media/hls.ts'
 import {
+  bindSessionProfile,
+  sessionAccessible,
+  torrentFileAccessible,
+} from '../services/profiles/playbackAccess.ts'
+import { titleFiles as playbackTitleFiles } from '../services/sources/files.ts'
+import { fileMatchesTarget } from '../services/sources/known.ts'
+import {
   folderWithLibrary,
   playableMediaFile,
   unavailableTorrentFiles,
@@ -172,10 +179,6 @@ import {
   titleAllowedCached,
 } from '../services/profiles/access.ts'
 import { getMediaFile } from '../services/library/files.ts'
-import {
-  bindSessionProfile,
-  sessionAccessible,
-} from '../services/profiles/playbackAccess.ts'
 
 const guardResponses = {
   401: messageResponse,
@@ -1155,13 +1158,34 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         if (
           !found
           || !file
+          || !torrentFileAccessible(request.profileId, found.id, fileIndex!)
           || !(await titleAllowed(request.profileId, found.titleId))
           || (title
             && (!parseCatalogId(title.id)
-              || (hasAgeLimit(request.profileId) && title.id !== found.titleId)))
+              || ((found.titleId !== null || hasAgeLimit(request.profileId))
+                && title.id !== found.titleId)))
         ) {
           logRejection(request, 'file not found', fields)
           return reply.code(404).send({ message: 'File not found' })
+        }
+
+        if (
+          found.titleId !== null
+          && title?.season !== undefined
+          && title.episode !== undefined
+          && !playbackTitleFiles(found, {
+            profileId: request.profileId,
+            titleId: title.id,
+            kind: 'series',
+          }).some(
+            item =>
+              item.fileIndex === fileIndex
+              && fileMatchesTarget(item, title!.season!, title!.episode!),
+          )
+        ) {
+          return reply
+            .code(404)
+            .send({ message: 'File does not match the requested episode' })
         }
 
         if (found.status !== 'ready') {
@@ -2209,11 +2233,18 @@ export const playbackRoutes: FastifyPluginAsyncZod = async (app) => {
         : undefined
 
       if (
-        (torrentId && (!torrent || !playableFile(torrent, fileIndex!)))
-        || (mediaFileId && !library)
-        || (request.guest
-          && (!library || !guestTitleMatches(library.file, title)))
-        || (title && !parseCatalogId(title.id))
+        (torrentId
+          && (!torrent
+            || !playableFile(torrent, fileIndex!)
+            || !torrentFileAccessible(
+              request.profileId,
+              torrentId,
+              fileIndex!,
+            )))
+            || (mediaFileId && !library)
+            || (request.guest
+              && (!library || !guestTitleMatches(library.file, title)))
+            || (title && !parseCatalogId(title.id))
       ) {
         return reply.code(404).send({ message: 'File not found' })
       }

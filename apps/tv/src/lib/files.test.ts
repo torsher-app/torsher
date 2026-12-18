@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { focusedFile, progressOf } from './files.ts'
+import {
+  canAutoPlayFile,
+  filePlaybackTarget,
+  focusedFile,
+  progressOf,
+} from './files.ts'
 
 function file(episode: number, position = 0, watched = false) {
   return { season: 1, episode, position, watched }
@@ -65,4 +70,32 @@ describe('progressOf', () => {
       0,
     )
   })
+})
+
+it('keeps the exact requested episode when selecting a multi-episode manual file', () => {
+  const file = { season: 0, episode: 1, episodeTo: 3 }
+  expect(filePlaybackTarget(file, { season: 0, episode: 2 })).toEqual({
+    season: 0,
+    episode: 2,
+  })
+  expect(filePlaybackTarget(file, { season: 0, episode: 4 })).toEqual({
+    season: 0,
+    episode: 1,
+  })
+  expect(
+    focusedFile([{ ...file, position: 0, watched: false }], {
+      season: 0,
+      episode: 2,
+    }),
+  ).toBe(0)
+})
+
+it('does not auto-start a resolving release that produces a different or unknown single episode', () => {
+  const target = { season: 1, episode: 7 }
+  expect(canAutoPlayFile({ season: 1, episode: 6 }, target)).toBe(false)
+  expect(canAutoPlayFile({ season: null, episode: null }, target)).toBe(false)
+  expect(canAutoPlayFile({ season: 1, episode: 6, episodeTo: 8 }, target)).toBe(
+    true,
+  )
+  expect(canAutoPlayFile({ season: null, episode: null }, {})).toBe(true)
 })

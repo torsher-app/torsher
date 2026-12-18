@@ -7,6 +7,8 @@ import {
   torrentRetentions,
   torrentSources,
   torrentStatuses,
+  torrentUpdateReasons,
+  torrentUpdateStatuses,
 } from '../db/schema.ts'
 
 // `.torrent` больших паков весит единицы мегабайт; base64 длиннее на треть
@@ -292,3 +294,30 @@ export const torrentStats = z
     badPieces: z.number(),
   })
   .meta({ id: 'torrentStats' })
+
+export const torrentUpdateParams = torrentIdParams.extend({
+  updateId: z.string().min(1).max(100),
+})
+export const confirmTorrentUpdate = z
+  .object({ snapshot: z.string().min(1).max(100) })
+  .meta({ id: 'confirmTorrentUpdate' })
+export const torrentUpdate = z
+  .object({
+    id: z.string(),
+    oldTorrentId: z.string(),
+    nextTorrentId: z.string().nullable(),
+    status: z.enum(torrentUpdateStatuses),
+    snapshot: z.string().nullable(),
+    reason: z.enum(torrentUpdateReasons).nullable(),
+    summary: z
+      .object({
+        added: z.array(z.string()),
+        removed: z.array(z.string()),
+        changed: z.array(z.string()),
+        carried: z.number(),
+        downloadBytes: z.number(),
+      })
+      .nullable(),
+    torrentId: z.string().nullable(),
+  })
+  .meta({ id: 'torrentUpdate' })

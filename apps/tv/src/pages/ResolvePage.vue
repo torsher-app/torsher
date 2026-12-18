@@ -289,6 +289,9 @@ async function run() {
         ),
       )
     }
+    else if (outcome.kind === 'choice') {
+      void router.replace(outcome.route)
+    }
     else if (
       outcome.kind === 'followUnavailable'
       || outcome.kind === 'followOpenFailed'

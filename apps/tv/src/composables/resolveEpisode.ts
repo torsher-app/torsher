@@ -24,6 +24,8 @@ import {
   episodeFileOf,
 } from '../lib/episodes.ts'
 import { FILES_POLL_INTERVAL_MS, FILES_POLL_LIMIT_MS } from '../lib/files.ts'
+import { getKnownTorrents, knownPlaybackRoute } from '../lib/knownTorrents.ts'
+import type { ScreenRoute } from '../lib/continue.ts'
 import { noteHasSources } from '../serverSources.ts'
 
 /** Серия сериала; у фильма сезона и серии нет */
@@ -37,6 +39,7 @@ export type ResolveStep = 'searching' | 'connecting'
 
 export type ResolveOutcome
   = | { kind: 'found', file: EpisodeFile }
+    | { kind: 'choice', route: ScreenRoute }
   // `noSources` — искать было негде: на сервере нет источников раздач
     | {
       kind: 'notFound'
@@ -309,6 +312,29 @@ export async function resolveEpisode(
 
   if (picked && picked !== 'failed')
     return { kind: 'found', file: picked }
+
+  try {
+    const available = await getKnownTorrents(target.titleId, target)
+    if (options.cancelled())
+      return { kind: 'cancelled' }
+    const route = knownPlaybackRoute(target.titleId, available.items, target)
+    if (route) {
+      const only
+        = available.items.length === 1 ? available.items[0] : undefined
+      if (only?.status === 'ready' && only.targetFileIndex !== null) {
+        return {
+          kind: 'found',
+          file: { torrentId: only.torrentId, fileIndex: only.targetFileIndex },
+        }
+      }
+      return { kind: 'choice', route }
+    }
+  }
+  catch {
+    return options.cancelled()
+      ? { kind: 'cancelled' }
+      : { kind: 'notFound', failureKind: 'searchFailed' }
+  }
 
   let candidates: SourceCandidate[] = []
   // Спрашиваем сервер и без источников по общему признаку: индексатор могли

@@ -1,4 +1,5 @@
 import type {
+  ConfirmTorrentUpdateInput,
   CreateTorrentInput,
   DownloadTorrentInput,
   MessageResponse,
@@ -10,6 +11,8 @@ import type {
   Torrent,
   TorrentDeletePreview,
   TorrentList,
+  TorrentUpdate,
+  TorrentUpdateList,
   UpdateRetentionInput,
   UpdateTorrentPriorityInput,
   UpdateTorrentSeedingInput,
@@ -379,12 +382,9 @@ function advance(entry: Entry) {
     torrent.files = entry.pendingFiles ?? []
     torrent.totalSize = sum(torrent.files, file => file.size)
     torrent.peers = { connected: 26, found: 80, seeders: 0 }
-    selectVideo(torrent, 0)
-    torrent.retention = 'keep'
     entry.resolveAt = undefined
     entry.pendingFiles = undefined
-    entry.flow = { from: now }
-    torrent.state = 'downloading'
+    torrent.state = 'idle'
   }
 
   if (!entry.flow)
@@ -923,4 +923,128 @@ del<Torrent>('/api/torrents/:id/library', ({ params }) => {
   })
 
   return respond(entry)
+})
+
+interface DemoUpdate {
+  value: TorrentUpdate
+  started: number
+}
+const updates = new Map<string, DemoUpdate>()
+function updateById(id: string, updateId: string) {
+  const item = updates.get(updateId)
+  if (!item || item.value.oldTorrentId !== id)
+    throw new DemoError(404, { message: 'Update not found' })
+  const value = item.value
+  if (value.status === 'resolving' && elapsedSeconds() - item.started >= 2)
+    value.status = 'ready'
+  if (
+    ['waiting', 'preparing', 'committing', 'relinked', 'activated'].includes(
+      value.status,
+    )
+  ) {
+    const age = elapsedSeconds() - item.started
+    value.status
+      = age < 2
+        ? 'waiting'
+        : age < 4
+          ? 'preparing'
+          : age < 6
+            ? 'committing'
+            : 'done'
+    if (value.status === 'done') {
+      const entry = entryById(id)
+      const last = entry.torrent.files.filter(file => file.isVideo).at(-1)
+      if (last) {
+        const added = {
+          ...last,
+          index: Math.max(...entry.torrent.files.map(file => file.index)) + 1,
+          path: 'New episode.mkv',
+          selected: false,
+          downloaded: 0,
+          inLibrary: false,
+          priority: 'medium' as const,
+          downloadingFirst: false,
+        }
+        entry.torrent.files.push(added)
+        entry.torrent.totalSize += added.size
+      }
+      entry.torrent.name = `${entry.torrent.name.replace(/\.v2$/, '')}.v2`
+      entry.torrent.id = value.nextTorrentId!
+      value.torrentId = entry.torrent.id
+    }
+  }
+  return structuredClone(value)
+}
+get<TorrentUpdateList>('/api/torrents/:id/updates', ({ params }) => ({
+  items: [...updates.values()]
+    .filter(item => item.value.oldTorrentId === params.id)
+    .map(item => updateById(params.id!, item.value.id))
+    .reverse(),
+}))
+post<TorrentUpdate, CreateTorrentInput>(
+  '/api/torrents/:id/updates',
+  ({ params, body }) => {
+    const torrent = entryById(params.id!).torrent
+    if (!body.magnet && !body.torrentFile)
+      throw new DemoError(400, { message: 'A torrent is required' })
+    const pending = [...updates.values()].find(
+      item =>
+        item.value.oldTorrentId === params.id
+        && !['done', 'cancelled', 'unchanged', 'blocked'].includes(
+          item.value.status,
+        ),
+    )
+    if (pending)
+      return updateById(params.id!, pending.value.id)
+    const id = nextId('update')
+    const value: TorrentUpdate = {
+      id,
+      oldTorrentId: torrent.id,
+      nextTorrentId: `${torrent.id}-v2`,
+      torrentId: null,
+      status: body.magnet ? 'resolving' : 'ready',
+      snapshot: `demo-${id}`,
+      reason: null,
+      summary: {
+        added: ['New episode.mkv'],
+        removed: [],
+        changed: [],
+        carried: torrent.files.length,
+        downloadBytes: TYPICAL.episode,
+      },
+    }
+    updates.set(id, { value, started: elapsedSeconds() })
+    return structuredClone(value)
+  },
+)
+get<TorrentUpdate>('/api/torrents/:id/updates/:updateId', ({ params }) =>
+  updateById(params.id!, params.updateId!))
+post<TorrentUpdate, ConfirmTorrentUpdateInput>(
+  '/api/torrents/:id/updates/:updateId/confirm',
+  ({ params, body }) => {
+    const value = updateById(params.id!, params.updateId!)
+    if (value.status !== 'ready' || value.snapshot !== body.snapshot)
+      throw new DemoError(409, { message: 'Review the update again' })
+    const item = updates.get(value.id)!
+    item.value.status = 'waiting'
+    item.started = elapsedSeconds()
+    return structuredClone(item.value)
+  },
+)
+del<TorrentUpdate>('/api/torrents/:id/updates/:updateId', ({ params }) => {
+  const value = updateById(params.id!, params.updateId!)
+  if (
+    ![
+      'resolving',
+      'ready',
+      'waiting',
+      'preparing',
+      'blocked',
+      'unchanged',
+    ].includes(value.status)
+  ) {
+    throw new DemoError(409, { message: 'Update has already committed' })
+  }
+  updates.get(value.id)!.value.status = 'cancelled'
+  return updateById(params.id!, value.id)
 })

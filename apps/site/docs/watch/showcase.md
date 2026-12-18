@@ -99,7 +99,7 @@ Press down for the rest of the page:
 2. Press OK again on <Ui k="title.watch" /> or <Ui k="title.resume" /> to play that episode. If it has a saved position, <Ui k="player.fromStart" /> starts it at the beginning.
 3. To change its watched mark, choose <Ui k="actions.markWatched" /> or <Ui k="actions.unmarkWatched" />. Holding OK for half a second does this directly. Releasing after the hold does not open the panel.
 
-A file in your library plays first; if several versions are available, choose one. Otherwise Torsher searches your connected sources for this episode. Back from the version picker returns to its actions. Back from the actions returns to the same episode; in the full list, another Back closes the list.
+A file in your library plays first; if several versions are available, choose one. Otherwise Torsher checks torrents already added to this title before searching connected indexers. A single unambiguous episode plays directly; several releases open the source choice, and an uncertain file match opens that torrent's files. Back from the version picker returns to its actions. Back from the actions returns to the same episode; in the full list, another Back closes the list.
 
 The menu key or a right click also opens episode actions. Holding the left mouse button toggles the watched mark. Episodes that have not aired have no playback or watched actions. Replaying an episode does not clear its watched mark.
 

@@ -1,7 +1,9 @@
+import { continueTorrentUpdates } from '../torrents/updates.ts'
 import { restoreHeld } from '../libraryMaintenance/restore.ts'
 import {
   acquireMaintenanceLease,
   MaintenanceBusyError,
+  withMaintenanceScope,
 } from '../libraryMaintenance/admission.ts'
 import { logFor } from '../logs/index.ts'
 import { followErrorFacts, followFailureIdentity } from './logDiagnostics.ts'
@@ -43,7 +45,7 @@ let purgedAt = 0
  * Незаконченные операции с уже добавленной раздачей восстанавливаются также
  * после удаления или паузы подписки.
  */
-export async function followAutomation(now = new Date()) {
+async function followAutomationImpl(now = new Date()) {
   if (restoreHeld())
     return
   if (now.getTime() - purgedAt >= PURGE_EVERY_MS) {
@@ -54,6 +56,7 @@ export async function followAutomation(now = new Date()) {
   }
 
   await reconcileAnimeSelections()
+  await continueTorrentUpdates()
   await continueRefreshes(now)
 
   const releases: Array<() => void> = []
@@ -102,6 +105,10 @@ export async function followAutomation(now = new Date()) {
   finally {
     for (const release of releases) release()
   }
+}
+
+export function followAutomation(now = new Date()) {
+  return withMaintenanceScope(() => followAutomationImpl(now))
 }
 
 /** Один проход планировщика; во время прохода новый не начинается */

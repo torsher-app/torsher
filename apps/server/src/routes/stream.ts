@@ -20,7 +20,10 @@ import {
 } from '../services/torrents/index.ts'
 import { engineFailureOf, sendEngineError } from './engineResponses.ts'
 import { titleAllowedCached } from '../services/profiles/access.ts'
-import { sessionAccessible } from '../services/profiles/playbackAccess.ts'
+import {
+  sessionAccessible,
+  torrentFileAccessible,
+} from '../services/profiles/playbackAccess.ts'
 import { verifySession } from '../services/users/session.ts'
 
 // Заголовки ответа движка, которые нужны плееру для перемотки
@@ -160,6 +163,7 @@ export const streamRoutes: FastifyPluginAsyncZod = async (app) => {
       if (
         !torrent
         || !file
+        || !torrentFileAccessible(request.profileId, torrent.id, fileIndex)
         || !titleAllowedCached(request.profileId, torrent.titleId)
       ) {
         logRejection(request, 'file not found', fields)

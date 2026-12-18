@@ -1,6 +1,7 @@
 import type { Torrent } from '../../db/schema.ts'
 import {
   link,
+  lstat,
   mkdir,
   readdir,
   realpath,
@@ -17,9 +18,17 @@ import {
   resolve,
   sep,
 } from 'node:path'
-import { eq } from 'drizzle-orm'
+import { eq, or } from 'drizzle-orm'
+import { maintenancePathKeys } from '../libraryMaintenance/admission.ts'
+import { torrentDir } from '../storage/paths.ts'
 import { getDb } from '../../db/index.ts'
-import { torrents, watchStates } from '../../db/schema.ts'
+import {
+  followEpisodes,
+  mediaFiles,
+  titleProgress,
+  torrents,
+  watchStates,
+} from '../../db/schema.ts'
 import { EngineError, forgetTorrent, inspectTorrent } from '../engine/index.ts'
 
 // Так движок называет недокачанный файл прежних версий
@@ -117,6 +126,7 @@ export async function linkCarried(
   next: FilesOf,
   map: Map<number, number>,
   dir: string,
+  beforeLink?: (path: string) => void,
 ) {
   for (const [from, to] of map) {
     const source = diskPathOf(old, from, dir)
@@ -130,6 +140,7 @@ export async function linkCarried(
 
     try {
       await mkdir(dirname(target), { recursive: true })
+      beforeLink?.(target)
       await link(source, target)
     }
     catch (err) {
@@ -147,6 +158,7 @@ export async function unlinkCarried(
   next: FilesOf,
   map: Map<number, number>,
   dir: string,
+  permitted?: Set<string>,
 ) {
   const paths: string[] = []
 
@@ -154,8 +166,14 @@ export async function unlinkCarried(
     const source = diskPathOf(old, from, dir)
     const target = diskPathOf(next, to, dir)
 
-    if (!source || !target || source === target)
+    if (
+      !source
+      || !target
+      || source === target
+      || (permitted && !permitted.has(target))
+    ) {
       continue
+    }
 
     const [a, b] = await Promise.all([
       entryIdentity(source),
@@ -401,4 +419,252 @@ export function moveWatchStates(
       .onConflictDoNothing()
       .run()
   }
+}
+
+/** Shared filesystem preparation for both follow and explicit updates. */
+export async function prepareReplacementFiles(
+  old: Torrent,
+  next: Torrent,
+  dir: string,
+  map = carryMap(old, next),
+  compare = compareOnDisk,
+  beforeLink?: (path: string) => void,
+) {
+  if (old.name !== next.name)
+    await linkCarried(old, next, map, dir, beforeLink)
+  return compare(next, dir)
+}
+
+/** A journal adapter supplies policy; this owns the replayable stage ordering. */
+export async function executeReplacement<T>(adapter: {
+  stage: () => string | undefined
+  prepare: () => Promise<T | undefined>
+  commit: () => Promise<T | undefined>
+  activate: () => Promise<void>
+  cleanup: () => Promise<T | undefined>
+}) {
+  let stage = adapter.stage()
+  if (stage === 'prepare') {
+    const result = await adapter.prepare()
+    if (result !== undefined)
+      return result
+    stage = adapter.stage()
+  }
+  if (stage === 'committing') {
+    const result = await adapter.commit()
+    if (result !== undefined)
+      return result
+    stage = adapter.stage()
+  }
+  if (stage === 'relinked') {
+    await adapter.activate()
+    stage = adapter.stage()
+  }
+  if (stage === 'added')
+    return adapter.cleanup()
+}
+
+/** Both policies refuse a destructive replacement unless every dependency and old path is accounted for. */
+export async function replacementSafety(
+  old: Torrent,
+  next: Torrent,
+  targets: Map<number, number>,
+  bytes: Map<number, number>,
+  dir: string,
+  permittedLinks = new Set<string>(),
+): Promise<'unmapped_dependencies' | 'shared_paths' | null> {
+  const db = getDb()
+  const media = db
+    .select()
+    .from(mediaFiles)
+    .where(
+      or(
+        eq(mediaFiles.torrentId, old.id),
+        eq(mediaFiles.replacementTorrentId, old.id),
+      ),
+    )
+    .all()
+  const watched = db
+    .select()
+    .from(watchStates)
+    .where(eq(watchStates.torrentId, old.id))
+    .all()
+  const progress = db
+    .select()
+    .from(titleProgress)
+    .where(eq(titleProgress.torrentId, old.id))
+    .all()
+  const episodes = db
+    .select()
+    .from(followEpisodes)
+    .where(eq(followEpisodes.torrentId, old.id))
+    .all()
+  if (
+    media.some(
+      row =>
+        row.replacementTorrentId === old.id
+        || row.fileIndex === null
+        || !targets.has(row.fileIndex),
+    )
+    || watched.some(row => !targets.has(row.fileIndex))
+    || progress.some(
+      row => row.fileIndex !== null && !targets.has(row.fileIndex),
+    )
+    || episodes.some(
+      row => row.fileIndex === null || !targets.has(row.fileIndex),
+    )
+  ) {
+    return 'unmapped_dependencies'
+  }
+  const oldPaths = new Set(
+    (old.files ?? []).flatMap((_, index) => {
+      const path = diskPathOf(old, index, dir)
+      return path ? [path, `${path}${PART_SUFFIX}`] : []
+    }),
+  )
+  for (const [index] of (next.files ?? []).entries()) {
+    const path = diskPathOf(next, index, dir)
+    if (!path)
+      return 'shared_paths'
+    for (const candidate of [path, `${path}${PART_SUFFIX}`]) {
+      const target = await lstat(candidate).catch(() => undefined)
+      if (!target)
+        continue
+      if (!target.isFile() || target.isSymbolicLink())
+        return 'shared_paths'
+      if (oldPaths.has(candidate))
+        continue
+      const sourceIndex = [...bytes].find(([, to]) => to === index)?.[0]
+      const sourcePath
+        = sourceIndex === undefined
+          ? undefined
+          : diskPathOf(old, sourceIndex, dir)
+      const source = sourcePath
+        ? await lstat(sourcePath).catch(() => undefined)
+        : undefined
+      if (
+        !permittedLinks.has(candidate)
+        || !source
+        || source.ino !== target.ino
+        || source.dev !== target.dev
+      ) {
+        return 'shared_paths'
+      }
+    }
+  }
+  const paths = [old, next].flatMap(torrent =>
+    (torrent.files ?? []).flatMap((_, index) => {
+      const path = diskPathOf(torrent, index, dir)
+      return path ? [path, `${path}${PART_SUFFIX}`] : []
+    }),
+  )
+  const keys = new Set(paths.flatMap(maintenancePathKeys))
+  for (const torrent of db.select().from(torrents).all()) {
+    if (torrent.id === old.id || torrent.id === next.id)
+      continue
+    for (const [index] of (torrent.files ?? []).entries()) {
+      const path = diskPathOf(torrent, index, torrentDir(torrent))
+      if (path && maintenancePathKeys(path).some(key => keys.has(key)))
+        return 'shared_paths'
+    }
+  }
+  for (const [index, file] of (old.files ?? []).entries()) {
+    if (!file.padding && !bytes.has(index)) {
+      const path = diskPathOf(old, index, dir)
+      if (
+        path
+        && ((await stat(path).catch(() => undefined))
+          || (await stat(`${path}${PART_SUFFIX}`).catch(() => undefined)))
+      ) {
+        return 'unmapped_dependencies'
+      }
+    }
+  }
+  return null
+}
+
+/** Inodes prove path identity, not content. Content is always checked by the engine. */
+export async function replacementPathIdentities(
+  old: Torrent,
+  next: Torrent,
+  dir: string,
+) {
+  const paths = new Set(
+    [old, next].flatMap(torrent =>
+      (torrent.files ?? []).flatMap((_, index) => {
+        const path = diskPathOf(torrent, index, dir)
+        return path ? [path, `${path}${PART_SUFFIX}`] : []
+      }),
+    ),
+  )
+  const result: { path: string, dev: number, ino: number }[] = []
+  for (const path of paths) {
+    const info = await lstat(path).catch(() => undefined)
+    if (info)
+      result.push({ path, dev: info.dev, ino: info.ino })
+  }
+  return result
+}
+export async function replacementPathsUnchanged(
+  paths: { path: string, dev: number, ino: number }[],
+) {
+  for (const entry of paths) {
+    const info = await lstat(entry.path).catch(() => undefined)
+    if (
+      !info
+      || !info.isFile()
+      || info.isSymbolicLink()
+      || info.dev !== entry.dev
+      || info.ino !== entry.ino
+    ) {
+      return false
+    }
+  }
+  return true
+}
+
+/** Every actual unlink, including legacy .part data, is covered by persisted inode proof. */
+export async function removeReplacementFiles(
+  paths: string[],
+  root: string,
+  identities: { path: string, dev: number, ino: number }[],
+  remove = removeFiles,
+) {
+  for (const path of paths) {
+    for (const candidate of [path, `${path}${PART_SUFFIX}`]) {
+      const info = await lstat(candidate).catch(() => undefined)
+      if (!info)
+        continue
+      const expected = identities.find(entry => entry.path === candidate)
+      if (
+        !expected
+        || !info.isFile()
+        || info.isSymbolicLink()
+        || info.dev !== expected.dev
+        || info.ino !== expected.ino
+      ) {
+        throw new Error('replacement_path_changed')
+      }
+    }
+  }
+  await remove(paths, root)
+}
+
+export function replacementRemovalIdentities(
+  old: Pick<Torrent, 'name' | 'files'>,
+  next: Pick<Torrent, 'name' | 'files'>,
+  dir: string,
+  bytes: [number, number][],
+  created: string[],
+  original: { path: string, dev: number, ino: number }[],
+) {
+  const identities = [...original]
+  for (const [from, to] of bytes) {
+    const source = diskPathOf(old, from, dir)
+    const target = diskPathOf(next, to, dir)
+    const identity = original.find(entry => entry.path === source)
+    if (target && created.includes(target) && identity)
+      identities.push({ ...identity, path: target })
+  }
+  return identities
 }

@@ -491,6 +491,13 @@
       "when": 1796487873794,
       "tag": "0069_follow-anime-rejections",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1797524439062,
+      "tag": "0070_premium_miss_america",
+      "breakpoints": true
     }
   ]
 }

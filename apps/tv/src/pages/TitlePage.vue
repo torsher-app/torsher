@@ -88,7 +88,10 @@ import {
 } from '../lib/catalogFilter.ts'
 import { diagnostic, diagnosticAction } from '../diagnostics/index.ts'
 import { noteContinueReceived } from '../diagnostics/continue.ts'
+import { downloadPercent } from '../lib/download.ts'
 import { downloadSlot } from '../lib/downloadSlot.ts'
+import { useTitleTorrents } from '../composables/useTitleTorrents.ts'
+import { knownPlaybackRoute, knownTorrentRoute } from '../lib/knownTorrents.ts'
 import { titleOffer } from '../lib/titleOffer.ts'
 import { isFollowed } from '../lib/follow.ts'
 import {
@@ -287,7 +290,7 @@ const {
   status: progressStatus,
   refresh: refreshProgress,
 } = useTitleProgress(id)
-const { historyOf } = useSourceLabels()
+const { historyOf, voiceLabel } = useSourceLabels()
 const { resumeLine } = useResumeLabels()
 
 // «Следить»: подписка профиля, правила и статус слежения
@@ -477,6 +480,11 @@ const libraryChoice = computed(() =>
     !resume.value && title.value?.hasSources === false,
   ),
 )
+const {
+  torrents: knownTorrents,
+  status: knownStatus,
+  refresh: refreshKnownTorrents,
+} = useTitleTorrents(id, nextEpisode)
 const fromLibrary = computed(() => libraryChoice.value.files[0])
 const screen = ref<HTMLElement>()
 const {
@@ -493,43 +501,6 @@ watch(
   },
   { immediate: true },
 )
-
-// Вторая строка главной кнопки: что продолжим или что смотрели последний раз
-const primaryHint = computed(() => {
-  const own = fromLibrary.value
-
-  if (resume.value) {
-    const line = resumeLine(resume.value)
-
-    return own && !resume.value.addonHttp
-      ? `${line} · ${t('title.fromLibraryShort')}`
-      : line
-  }
-
-  if (own) {
-    const { season, episode } = libraryChoice.value.target
-
-    return [
-      season && episode ? `S${season}E${episode}` : '',
-      t('title.fromLibrary'),
-      libraryChoice.value.files.length === 1 ? own.quality : '',
-    ]
-      .filter(Boolean)
-      .join(' · ')
-  }
-
-  const ready = followReady.value
-
-  if (ready) {
-    return ready.season
-      ? `S${ready.season}E${ready.episode} · ${t('follow.newEpisode')}`
-      : t('follow.status.movieReady')
-  }
-
-  const line = historyOf(progress.value)?.line
-
-  return line ? t('title.history', { line }) : ''
-})
 
 function openSources() {
   const target
@@ -601,65 +572,6 @@ async function toggleWatchlist() {
     if (!isTitleViewer(viewer) || titleId !== props.id)
       return
     mineError.value = t('actions.errors.save')
-  }
-}
-
-// «Продолжить» запускает просмотр сразу; выбрать раздачу — кнопкой «Источники»
-function onPrimary(event?: MouseEvent) {
-  const trigger = event?.detail ? ('pointer' as const) : ('remote' as const)
-  const context = diagnosticAction()
-  const own = fromLibrary.value
-
-  if (resume.value?.addonHttp) {
-    void continuePlayback(props.id, resume.value, undefined, trigger)
-  }
-  else if (own) {
-    diagnostic(
-      {
-        event: 'selection.activated',
-        slot: 'libraryVersion',
-        trigger,
-        titleId: props.id,
-        mediaFileId: own.id,
-      },
-      context,
-      true,
-    )
-    openLibrary(
-      props.id,
-      libraryChoice.value,
-      resume.value?.mediaFileId,
-      resume.value?.next !== false && !resume.value?.position,
-      context,
-    )
-  }
-  else if (resume.value) {
-    void continuePlayback(props.id, resume.value, undefined, trigger)
-  }
-  else if (followReady.value) {
-    const { season, episode } = followReady.value
-    diagnostic(
-      {
-        event: 'selection.activated',
-        slot: 'episode',
-        trigger,
-        titleId: props.id,
-        season: season ?? undefined,
-        episode: episode ?? undefined,
-      },
-      context,
-      true,
-    )
-
-    void continuePlayback(
-      props.id,
-      { season, episode, position: 0, duration: null, next: false, file: null },
-      'follow-ready',
-      trigger,
-    )
-  }
-  else {
-    openSources()
   }
 }
 
@@ -1137,10 +1049,18 @@ const { download, refreshDownload } = useTitleDownload(
   () => !guestSession.value,
 )
 
+const downloadTexts = useDownloadTexts()
+const downloadToast = ref('')
+const downloadPanel = ref(false)
+
 // Вернулись на карточку (из «Источников», плеера) — состояние свежее
 let shownBefore = false
 watch(active, (value, previous) => {
-  if (value && previous === false) {
+  if (!value) {
+    downloadPanel.value = false
+    return
+  }
+  if (previous === false) {
     if (shownBefore && !syncProgress() && !titleActions.target) {
       void refreshProgress()
       void refreshFollow()
@@ -1148,11 +1068,9 @@ watch(active, (value, previous) => {
     shownBefore = true
     void refreshDownload()
     void refreshLibrary()
+    void refreshKnownTorrents()
   }
 })
-const downloadTexts = useDownloadTexts()
-const downloadToast = ref('')
-const downloadPanel = ref(false)
 
 const seasonInLibrary = computed(() =>
   libraryEpisodeCount(
@@ -1179,6 +1097,74 @@ const slot = computed(() =>
 const activeDownload = computed(() =>
   slot.value.kind === 'active' ? slot.value.download : undefined,
 )
+
+// Вторая строка главной кнопки: что продолжим или что смотрели последний раз
+const primaryHint = computed(() => {
+  const own = fromLibrary.value
+
+  if (resume.value) {
+    const line = resumeLine(resume.value)
+
+    return own && !resume.value.addonHttp
+      ? `${line} · ${t('title.fromLibraryShort')}`
+      : line
+  }
+
+  if (own) {
+    const { season, episode } = libraryChoice.value.target
+
+    return [
+      season && episode ? `S${season}E${episode}` : '',
+      t('title.fromLibrary'),
+      libraryChoice.value.files.length === 1 ? own.quality : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
+  const ready = followReady.value
+
+  if (ready) {
+    return ready.season
+      ? `S${ready.season}E${ready.episode} · ${t('follow.newEpisode')}`
+      : t('follow.status.movieReady')
+  }
+
+  if (activeDownload.value) {
+    return [
+      downloadTexts.activeLabel(activeDownload.value),
+      downloadTexts.releaseOf(activeDownload.value),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
+  if (knownTorrents.value.length === 1) {
+    const known = knownTorrents.value[0]!
+    const state = known.downloading
+      ? t('download.state.downloading', {
+          n: downloadPercent(known.downloadProgress ?? 0),
+        })
+      : known.status === 'resolving'
+        ? t('sources.knownResolving')
+        : t(
+            known.retention === 'keep'
+              ? 'sources.knownKept'
+              : 'sources.knownCache',
+          )
+
+    return [state, known.quality, known.voice ? voiceLabel(known.voice) : '']
+      .filter(Boolean)
+      .join(' · ')
+  }
+
+  if (knownTorrents.value.length > 1)
+    return t('sources.knownTitle')
+
+  const line = historyOf(progress.value)?.line
+
+  return line ? t('title.history', { line }) : ''
+})
 
 const downloadLabel = computed(() => {
   const value = slot.value
@@ -1243,6 +1229,137 @@ function pickDownload() {
   })
 }
 
+const activeKnownTorrent = computed(() =>
+  activeDownload.value
+    ? knownTorrents.value.find(
+        item => item.torrentId === activeDownload.value!.torrentId,
+      )
+    : undefined,
+)
+
+const activeDownloadSameSeason = computed(
+  () =>
+    !isSeries.value
+    || selectedSeason.value === undefined
+    || nextEpisode.value?.season === selectedSeason.value,
+)
+
+const activeDownloadSingleFile = computed(
+  () =>
+    activeDownloadSameSeason.value
+    && !!activeKnownTorrent.value
+    && activeKnownTorrent.value.status === 'ready'
+    && activeKnownTorrent.value.targetFileIndex !== null,
+)
+
+function watchActiveDownload() {
+  const item = activeDownload.value
+
+  if (!item)
+    return
+
+  downloadPanel.value = false
+
+  if (activeDownloadSameSeason.value && activeKnownTorrent.value) {
+    const target: { season?: number | null, episode?: number | null }
+      = isSeries.value ? (nextEpisode.value ?? {}) : {}
+    void router.push(
+      knownTorrentRoute(props.id, activeKnownTorrent.value, target),
+    )
+    return
+  }
+
+  const season = activeDownloadSameSeason.value
+    ? nextEpisode.value?.season
+    : selectedSeason.value
+  const episode = activeDownloadSameSeason.value
+    ? nextEpisode.value?.episode
+    : undefined
+
+  void router.push({
+    path: `/title/${props.id}/files/${item.torrentId}`,
+    query: isSeries.value
+      ? {
+          season: season != null ? String(season) : undefined,
+          episode: episode != null ? String(episode) : undefined,
+        }
+      : {},
+  })
+}
+
+// «Продолжить» запускает просмотр сразу; выбрать раздачу — кнопкой «Источники»
+function onPrimary(event?: MouseEvent) {
+  const trigger = event?.detail ? ('pointer' as const) : ('remote' as const)
+  const context = diagnosticAction()
+  const own = fromLibrary.value
+
+  if (resume.value?.addonHttp) {
+    void continuePlayback(props.id, resume.value, undefined, trigger)
+  }
+  else if (own) {
+    diagnostic(
+      {
+        event: 'selection.activated',
+        slot: 'libraryVersion',
+        trigger,
+        titleId: props.id,
+        mediaFileId: own.id,
+      },
+      context,
+      true,
+    )
+    openLibrary(
+      props.id,
+      libraryChoice.value,
+      resume.value?.mediaFileId,
+      resume.value?.next !== false && !resume.value?.position,
+      context,
+    )
+  }
+  else if (resume.value) {
+    void continuePlayback(props.id, resume.value, undefined, trigger)
+  }
+  else if (followReady.value) {
+    const { season, episode } = followReady.value
+    diagnostic(
+      {
+        event: 'selection.activated',
+        slot: 'episode',
+        trigger,
+        titleId: props.id,
+        season: season ?? undefined,
+        episode: episode ?? undefined,
+      },
+      context,
+      true,
+    )
+
+    void continuePlayback(
+      props.id,
+      { season, episode, position: 0, duration: null, next: false, file: null },
+      'follow-ready',
+      trigger,
+    )
+  }
+  else if (
+    activeDownload.value
+    && (activeDownload.value.phase === 'downloading'
+      || activeDownload.value.phase === 'placing')
+  ) {
+    watchActiveDownload()
+  }
+  else {
+    const route = knownPlaybackRoute(
+      props.id,
+      knownTorrents.value,
+      nextEpisode.value ?? {},
+    )
+    if (route)
+      void router.push(route)
+    else openSources()
+  }
+}
+
 const downloadButton = ref<ComponentPublicInstance>()
 const guestRequestButton = ref<ComponentPublicInstance>()
 const primaryButton = ref<ComponentPublicInstance>()
@@ -1290,8 +1407,10 @@ watch(
       .map(item => `${item.torrentId}:${item.phase}`)
       .join(','),
   (next, previous) => {
-    if (previous !== undefined && next !== previous)
+    if (previous !== undefined && next !== previous) {
       void refreshLibrary()
+      void refreshKnownTorrents()
+    }
   },
 )
 
@@ -1342,6 +1461,9 @@ const offer = computed(() =>
     hasAddonStreams: title.value?.hasAddonStreams,
     hasUsenetFollow: title.value?.hasUsenetFollow,
     inLibrary: libraryFiles.value.length > 0,
+    knownTorrents:
+      !guestSession.value
+      && (knownTorrents.value.length > 0 || knownStatus.value === 'error'),
     resume: !!resume.value,
     followed: followed.value,
     slot: slot.value.kind,
@@ -2330,13 +2452,16 @@ onBeforeUnmount(() => {
         @imported="onUsenetImported"
       />
       <DownloadPanel
-        v-if="downloadPanel && title && activeDownload"
+        v-if="downloadPanel && title && activeDownload && active"
         :title="title.title"
         :series="isSeries"
         :season="selectedSeason"
         :download="activeDownload"
         :can-pick="offer.otherRelease"
+        :can-watch="true"
+        :multi-file="!activeDownloadSingleFile"
         @close="closeDownloadPanel"
+        @watch="watchActiveDownload"
         @cancel="cancelDownload"
         @pick="pickDownload"
       />

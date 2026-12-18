@@ -86,3 +86,18 @@ it('exposes Follow on an opted-in Usenet-only server without playback or torrent
     otherRelease: false,
   })
 })
+
+it('keeps Watch and Sources available for manually added torrents without indexers', () => {
+  const offer = titleOffer({
+    hasSources: false,
+    inLibrary: false,
+    resume: false,
+    followed: false,
+    slot: 'none',
+    knownTorrents: true,
+  })
+  expect(offer.watch).toBe(true)
+  expect(offer.sources).toBe(true)
+  expect(offer.follow).toBe(false)
+  expect(offer.download).toBe(false)
+})

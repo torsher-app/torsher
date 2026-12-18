@@ -51,7 +51,11 @@ import {
   saveTitleProgress,
 } from '../services/sources/progress.ts'
 import { CONTINUE_MAX_AGE_DAYS } from '../services/sources/continue.ts'
-import { nextAiredEpisode, resumeTarget } from '../services/sources/resume.ts'
+import {
+  episodeFileIn,
+  nextAiredEpisode,
+  resumeTarget,
+} from '../services/sources/resume.ts'
 import { isWatched } from '../services/torrents/playback.ts'
 import {
   emptyList,
@@ -113,6 +117,7 @@ function addTorrent(id: string, name: string, files: TorrentFileEntry[]) {
       name,
       source: 'magnet',
       status: 'ready',
+      titleId: SERIES,
       files,
       pieceLength: 4_194_304,
     })
@@ -2302,4 +2307,36 @@ it('fills an opt-in row past unusable following candidates and hidden progress c
     { id: SERIES, episode: 4, followNewEpisode: true },
     { id: MOVIE, position: 600 },
   ])
+})
+
+describe('legacy unbound torrent continuation', () => {
+  const ref = () => ({ profileId, titleId: SERIES, season: 2, episode: 2 })
+  it('restores only a relation already recorded in this profile history', () => {
+    getDb()
+      .update(torrents)
+      .set({ titleId: null })
+      .where(eq(torrents.id, 's2'))
+      .run()
+    expect(episodeFileIn('s2', ref())).toBeNull()
+    watched(SERIES, 2, 1, EPISODE)
+    expect(episodeFileIn('s2', ref())).toEqual({
+      torrentId: 's2',
+      fileIndex: 1,
+    })
+    expect(
+      episodeFileIn('s2', { ...ref(), profileId: 'another-profile' }),
+    ).toBeNull()
+    expect(
+      episodeFileIn('s2', { ...ref(), titleId: 'tmdb:tv:999999' }),
+    ).toBeNull()
+  })
+  it('never uses old history to override a different current title binding', () => {
+    watched(SERIES, 2, 1, EPISODE)
+    getDb()
+      .update(torrents)
+      .set({ titleId: 'tmdb:tv:999999' })
+      .where(eq(torrents.id, 's2'))
+      .run()
+    expect(episodeFileIn('s2', ref())).toBeNull()
+  })
 })

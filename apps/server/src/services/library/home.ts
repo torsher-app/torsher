@@ -19,15 +19,18 @@ import {
   isNull,
   like,
   max,
+  ne,
 } from 'drizzle-orm'
 import { getDb } from '../../db/index.ts'
-import { mediaFiles, titleProgress } from '../../db/schema.ts'
+import { mediaFiles, titleProgress, torrents } from '../../db/schema.ts'
+import { liveTorrents } from '../torrents/index.ts'
 import { logFor } from '../logs/index.ts'
 import { cardsOf } from '../mine/cards.ts'
 import { fileProgressId } from './files.ts'
 import { albumOf } from './homeVideo.ts'
 import { visibleFolderIds, visibleFolderLibraries } from './folders.ts'
 import { unmatchedReleases } from './unmatched.ts'
+import { planVideos } from './linker.ts'
 import { filterTitles, hasAgeLimit } from '../profiles/access.ts'
 
 const ROW_LIMIT = 20
@@ -308,6 +311,115 @@ export async function unmatchedHomeRow(
           id: 'libraryUnmatched',
           kind: 'releases',
           title: 'home.rows.libraryUnmatched',
+          items,
+        },
+      ]
+    : []
+}
+
+/**
+ * «Скачивается сейчас» — ряд активных загрузок в разделе «Библиотека»,
+ * доступный профилям с правом на торрент-стриминг.
+ */
+export async function downloadingHomeRow(
+  mode: HomeMode,
+  language: string,
+  profileId: string,
+  canStream = true,
+): Promise<CatalogRow[]> {
+  if ((mode !== 'library' && mode !== 'all') || !canStream)
+    return []
+
+  const rows = getDb()
+    .select()
+    .from(torrents)
+    .where(
+      and(
+        eq(torrents.retention, 'keep'),
+        ne(torrents.status, 'failed'),
+        isNotNull(torrents.titleId),
+      ),
+    )
+    .orderBy(desc(torrents.addedAt))
+    .all()
+
+  if (!rows.length)
+    return []
+
+  const placed = new Set(
+    getDb()
+      .select({
+        torrentId: mediaFiles.torrentId,
+        fileIndex: mediaFiles.fileIndex,
+      })
+      .from(mediaFiles)
+      .where(
+        and(
+          inArray(
+            mediaFiles.torrentId,
+            rows.map(row => row.id),
+          ),
+          eq(mediaFiles.state, 'present'),
+        ),
+      )
+      .all()
+      .map(file => `${file.torrentId}:${file.fileIndex}`),
+  )
+
+  const live = await liveTorrents()
+  const activeIds: string[] = []
+  const seen = new Set<string>()
+
+  for (const row of rows) {
+    if (!row.titleId || seen.has(row.titleId))
+      continue
+
+    const state = live.get(row.infoHash)
+    let downloading = row.status === 'resolving'
+
+    if (!downloading && state && !state.paused && state.bytesWanted > 0) {
+      if (state.wantedCompleted < state.bytesWanted) {
+        downloading = true
+      }
+      else {
+        const kind = row.titleId.startsWith('tmdb:tv:') ? 'series' : 'movie'
+        const selected = new Set(row.selectedFiles ?? [])
+        const planned = planVideos(row, kind).filter(
+          item => !selected.size || selected.has(item.fileIndex),
+        )
+        downloading
+          = planned.length > 0
+            && planned.some(item => !placed.has(`${row.id}:${item.fileIndex}`))
+      }
+    }
+
+    if (!downloading)
+      continue
+
+    seen.add(row.titleId)
+    activeIds.push(row.titleId)
+    if (activeIds.length >= ROW_LIMIT)
+      break
+  }
+
+  if (!activeIds.length)
+    return []
+
+  const allowed = await filterTitles(profileId, activeIds, id => id)
+  if (!allowed.length)
+    return []
+
+  const items = (await cardsOf(allowed, language)).map(card => ({
+    ...card,
+    poster: card.poster ?? localTitleImage(profileId, card.id),
+  }))
+
+  return items.length
+    ? [
+        {
+          id: 'libraryDownloading',
+          kind: 'posters',
+          title: 'home.rows.libraryDownloading',
           items,
         },
       ]

@@ -5,6 +5,7 @@ import {
   ChevronRightIcon,
   CircleXIcon,
   CopyIcon,
+  EllipsisIcon,
   FileIcon,
   FilmIcon,
   LibraryIcon,
@@ -14,8 +15,10 @@ import {
   PinIcon,
   PinOffIcon,
   PlayIcon,
+  RefreshCwIcon,
   RotateCwIcon,
   ScrollTextIcon,
+  Trash2Icon,
   TriangleAlertIcon,
   XIcon,
 } from '@lucide/vue'
@@ -26,6 +29,18 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -33,6 +48,7 @@ import {
 } from '@/components/ui/sheet'
 import LoadingButton from '~/components/LoadingButton.vue'
 import DownloadFilePriority from './DownloadFilePriority.vue'
+import UpdateTorrentDialog from './UpdateTorrentDialog.vue'
 import { formatDateTime, formatDuration, formatRelative } from '~/lib/format'
 import { releaseMetaOf } from '~/lib/releaseMeta'
 import { playerUrl } from '~/lib/torrents'
@@ -104,13 +120,8 @@ const pendingFiles = computed(
 const hasLibraryFiles = computed(
   () => !!shown.value?.files.some(file => file.inLibrary),
 )
-const secondaryActionCount = computed(
-  () =>
-    Number(canPause.value)
-    + Number(shown.value?.status === 'ready')
-    + Number(hasLibraryFiles.value),
-)
 const isRemoveOpen = ref(false)
+const isUpdateOpen = ref(false)
 const isMatchOpen = ref(false)
 const torrentsStore = useTorrents()
 
@@ -447,13 +458,19 @@ function onInteractOutside(event: Event) {
               {{ t("panel.torrents.card.title") }}
             </dt>
             <dd class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <span v-if="shown.titleId">
+              <a
+                v-if="shown.titleId"
+                :href="`${tvUrl.replace(/\/$/, '')}/#/title/${encodeURIComponent(shown.titleId)}`"
+                target="_blank"
+                rel="noopener"
+                class="underline underline-offset-3"
+              >
                 {{
                   title
                     ? [title.title, title.year].filter(Boolean).join(", ")
                     : "\u00A0"
                 }}
-              </span>
+              </a>
               <span
                 v-else
                 :class="{
@@ -831,116 +848,151 @@ function onInteractOutside(event: Event) {
           </section>
         </div>
 
-        <footer class="flex shrink-0 flex-col border-t">
-          <div
-            v-if="shown.status === 'ready' || canRetry || hasLibraryFiles"
-            class="grid gap-2 p-3"
-            :class="
-              secondaryActionCount <= 1
-                ? 'grid-cols-1 min-[400px]:grid-cols-[minmax(0,1fr)_auto]'
-                : 'grid-cols-1'
-            "
-          >
-            <LoadingButton
-              v-if="shown.status === 'ready'"
-              size="sm"
-              :loading="isBusy"
-              :disabled="!canDownload"
-              @click="onDownload"
-            >
-              <ArrowDownToLineIcon aria-hidden="true" />
-              {{ t("panel.torrents.download") }}
-            </LoadingButton>
-            <LoadingButton
-              v-if="canRetry"
-              size="sm"
-              :loading="isBusy"
-              @click="actions.retry(shown)"
-            >
-              <RotateCwIcon aria-hidden="true" />
-              {{ t("panel.torrents.retry") }}
-            </LoadingButton>
-            <div
-              v-if="secondaryActionCount > 0"
-              :class="
-                secondaryActionCount > 1 ? 'flex flex-wrap gap-2' : 'contents'
-              "
-            >
-              <Button
-                v-if="canPause"
-                variant="outline"
+        <footer class="flex shrink-0 items-center gap-2 border-t p-3">
+          <Tooltip v-if="shown.status === 'ready'">
+            <TooltipTrigger as-child>
+              <LoadingButton
                 size="sm"
-                :class="{ 'flex-1': secondaryActionCount > 1 }"
-                :disabled="isBusy"
-                @click="actions.togglePause(shown)"
+                :loading="isBusy"
+                :disabled="!canDownload"
+                :aria-label="t('panel.torrents.download')"
+                @click="onDownload"
               >
-                <component
-                  :is="isPaused ? PlayIcon : PauseIcon"
-                  aria-hidden="true"
-                />
-                {{
-                  t(isPaused ? "panel.torrents.resume" : "panel.torrents.pause")
-                }}
-              </Button>
+                <ArrowDownToLineIcon aria-hidden="true" />
+                <span class="hidden min-[400px]:inline">{{
+                  t("panel.torrents.card.downloadAction")
+                }}</span>
+              </LoadingButton>
+            </TooltipTrigger>
+            <TooltipContent>{{ t("panel.torrents.download") }}</TooltipContent>
+          </Tooltip>
+          <LoadingButton
+            v-if="canRetry"
+            size="sm"
+            :loading="isBusy"
+            @click="actions.retry(shown)"
+          >
+            <RotateCwIcon aria-hidden="true" />
+            {{ t("panel.torrents.retry") }}
+          </LoadingButton>
+          <Tooltip v-if="shown.status === 'ready'">
+            <TooltipTrigger as-child>
               <Button
-                v-if="shown.status === 'ready'"
                 variant="outline"
                 size="sm"
-                :class="{ 'flex-1': secondaryActionCount > 1 }"
                 :disabled="isBusy"
+                :aria-label="
+                  t(
+                    shown.retention === 'keep'
+                      ? 'panel.torrents.unkeep'
+                      : 'panel.torrents.keep',
+                  )
+                "
                 @click="actions.toggleKeep(shown)"
               >
                 <component
                   :is="shown.retention === 'keep' ? PinOffIcon : PinIcon"
                   aria-hidden="true"
                 />
-                {{
+                <span class="hidden min-[400px]:inline">{{
                   t(
                     shown.retention === "keep"
                       ? "panel.torrents.unkeep"
                       : "panel.torrents.keep",
                   )
-                }}
+                }}</span>
               </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {{
+                t(
+                  shown.retention === "keep"
+                    ? "panel.torrents.unkeep"
+                    : "panel.torrents.keep",
+                )
+              }}
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip v-if="shown.status === 'ready' || hasLibraryFiles">
+            <TooltipTrigger as-child>
               <Button
-                v-if="hasLibraryFiles"
                 variant="outline"
                 size="sm"
-                :class="{ 'flex-1': secondaryActionCount > 1 }"
                 :disabled="isBusy"
-                @click="isRemoveOpen = true"
+                :aria-label="t('panel.torrents.update.title')"
+                @click="isUpdateOpen = true"
               >
-                <LibraryIcon aria-hidden="true" />
-                {{ t("panel.torrents.removeLibrary") }}
+                <RefreshCwIcon aria-hidden="true" />
+                <span class="hidden min-[400px]:inline">{{
+                  t("panel.torrents.update.action")
+                }}</span>
               </Button>
-            </div>
-          </div>
-          <div
-            class="flex items-center justify-between gap-2 px-3 py-2.5"
-            :class="{
-              'border-t':
-                shown.status === 'ready' || canRetry || hasLibraryFiles,
-            }"
-          >
-            <Button as-child variant="outline" size="sm">
-              <NuxtLink :to="logsRouteForId(shown.infoHash)">
-                <ScrollTextIcon aria-hidden="true" />
-                {{ t("panel.nav.logs") }}
-              </NuxtLink>
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              class="ml-auto"
-              @click="emit('delete')"
-            >
-              {{ t("panel.common.delete") }}
-            </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {{ t("panel.torrents.update.title") }}
+            </TooltipContent>
+          </Tooltip>
+          <div class="ml-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  :aria-label="
+                    t('panel.torrents.actions', { name: shown.name })
+                  "
+                >
+                  <EllipsisIcon aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" class="w-auto min-w-48">
+                <DropdownMenuItem
+                  v-if="canPause"
+                  :disabled="isBusy"
+                  @select="actions.togglePause(shown)"
+                >
+                  <component
+                    :is="isPaused ? PlayIcon : PauseIcon"
+                    aria-hidden="true"
+                  />
+                  {{
+                    t(
+                      isPaused
+                        ? "panel.torrents.resume"
+                        : "panel.torrents.pause",
+                    )
+                  }}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  v-if="hasLibraryFiles"
+                  :disabled="isBusy"
+                  @select="isRemoveOpen = true"
+                >
+                  <LibraryIcon aria-hidden="true" />
+                  {{ t("panel.torrents.removeLibrary") }}
+                </DropdownMenuItem>
+                <DropdownMenuItem as-child>
+                  <NuxtLink :to="logsRouteForId(shown.infoHash)">
+                    <ScrollTextIcon aria-hidden="true" />
+                    {{ t("panel.nav.logs") }}
+                  </NuxtLink>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  @select="emit('delete')"
+                >
+                  <Trash2Icon aria-hidden="true" />
+                  {{ t("panel.common.delete") }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </footer>
       </template>
     </SheetContent>
   </Sheet>
+  <UpdateTorrentDialog v-model:open="isUpdateOpen" :torrent="shown" />
   <RemoveLibraryDialog v-model:open="isRemoveOpen" :torrent="shown" />
   <FixMatchDialog
     v-model:open="isMatchOpen"

@@ -1,9 +1,22 @@
+import { torrentFileAccessible } from '../services/profiles/playbackAccess.ts'
+import {
+  cancelTorrentUpdate,
+  confirmTorrentUpdate as confirmUpdate,
+  getTorrentUpdate,
+  listTorrentUpdates,
+  prepareTorrentUpdate,
+  refreshTorrentUpdate,
+  TorrentUpdateError,
+  torrentUpdateResponse,
+} from '../services/torrents/updates.ts'
+import { z } from 'zod'
 import { assertMaintenanceMutation } from '../services/libraryMaintenance/admission.ts'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { Buffer } from 'node:buffer'
 import { messageResponse } from '../dto/common.ts'
 import type { Torrent } from '../db/schema.ts'
 import {
+  confirmTorrentUpdate,
   createTorrent,
   deleteTorrentQuery,
   downloadTorrent,
@@ -15,6 +28,8 @@ import {
   torrentList,
   torrentStats,
   torrentStatsQuery,
+  torrentUpdate,
+  torrentUpdateParams,
   updateRetention,
   updateTorrentPriority,
   updateTorrentSeeding,
@@ -180,6 +195,149 @@ export const torrentRoutes: FastifyPluginAsyncZod = async (app) => {
           return reply.code(400).send({ message: err.message })
 
         return sendEngineError(reply, err, confirmed)
+      }
+    },
+  )
+
+  app.post(
+    '/:id/updates',
+    {
+      bodyLimit: Math.ceil(TORRENT_FILE_MAX_BYTES / 3) * 4 + 64 * 1024,
+      schema: {
+        operationId: 'postTorrentUpdate',
+        tags: ['Torrents'],
+        params: torrentIdParams,
+        body: createTorrent,
+        response: {
+          200: torrentUpdate,
+          400: messageResponse,
+          404: messageResponse,
+          409: messageResponse,
+          ...guardResponses,
+          ...engineResponses,
+        },
+      },
+    },
+    async (request, reply) => {
+      const old = getTorrent(request.params.id)
+      if (!old)
+        return reply.code(404).send({ message: 'Torrent not found' })
+      try {
+        return torrentUpdateResponse(
+          await prepareTorrentUpdate(old, request.body),
+        )
+      }
+      catch (err) {
+        if (err instanceof TorrentUpdateError)
+          return reply.code(409).send({ message: err.message })
+        if (err instanceof InvalidMagnetError)
+          return reply.code(400).send({ message: err.message })
+        return sendEngineError(reply, err)
+      }
+    },
+  )
+  app.get(
+    '/:id/updates',
+    {
+      schema: {
+        operationId: 'getTorrentUpdates',
+        tags: ['Torrents'],
+        params: torrentIdParams,
+        response: {
+          200: z
+            .object({ items: z.array(torrentUpdate) })
+            .meta({ id: 'torrentUpdateList' }),
+          ...guardResponses,
+        },
+      },
+    },
+    async request => ({
+      items: await Promise.all(
+        listTorrentUpdates(request.params.id).map(async op =>
+          torrentUpdateResponse(await refreshTorrentUpdate(op)),
+        ),
+      ),
+    }),
+  )
+  app.get(
+    '/:id/updates/:updateId',
+    {
+      schema: {
+        operationId: 'getTorrentUpdate',
+        tags: ['Torrents'],
+        params: torrentUpdateParams,
+        response: {
+          200: torrentUpdate,
+          404: messageResponse,
+          ...guardResponses,
+        },
+      },
+    },
+    async (request, reply) => {
+      const op = getTorrentUpdate(request.params.id, request.params.updateId)
+      if (!op)
+        return reply.code(404).send({ message: 'Update not found' })
+      return torrentUpdateResponse(await refreshTorrentUpdate(op))
+    },
+  )
+  app.post(
+    '/:id/updates/:updateId/confirm',
+    {
+      schema: {
+        operationId: 'postTorrentUpdateConfirm',
+        tags: ['Torrents'],
+        params: torrentUpdateParams,
+        body: confirmTorrentUpdate,
+        response: {
+          200: torrentUpdate,
+          404: messageResponse,
+          409: messageResponse,
+          ...guardResponses,
+        },
+      },
+    },
+    async (request, reply) => {
+      const op = getTorrentUpdate(request.params.id, request.params.updateId)
+      if (!op)
+        return reply.code(404).send({ message: 'Update not found' })
+      try {
+        return torrentUpdateResponse(
+          await confirmUpdate(op, request.body.snapshot),
+        )
+      }
+      catch (err) {
+        if (err instanceof TorrentUpdateError)
+          return reply.code(409).send({ message: err.message })
+        throw err
+      }
+    },
+  )
+  app.delete(
+    '/:id/updates/:updateId',
+    {
+      schema: {
+        operationId: 'deleteTorrentUpdate',
+        tags: ['Torrents'],
+        params: torrentUpdateParams,
+        response: {
+          200: torrentUpdate,
+          404: messageResponse,
+          409: messageResponse,
+          ...guardResponses,
+        },
+      },
+    },
+    async (request, reply) => {
+      const op = getTorrentUpdate(request.params.id, request.params.updateId)
+      if (!op)
+        return reply.code(404).send({ message: 'Update not found' })
+      try {
+        return torrentUpdateResponse(await cancelTorrentUpdate(op))
+      }
+      catch (err) {
+        if (err instanceof TorrentUpdateError)
+          return reply.code(409).send({ message: err.message })
+        throw err
       }
     },
   )
@@ -616,8 +774,13 @@ export const torrentRoutes: FastifyPluginAsyncZod = async (app) => {
       const found = getTorrent(request.params.id)
       const fileIndex = Number(request.query.fileIndex)
 
-      if (!found || !playableFile(found, fileIndex))
+      if (
+        !found
+        || !playableFile(found, fileIndex)
+        || !torrentFileAccessible(request.profileId, found.id, fileIndex)
+      ) {
         return reply.code(404).send({ message: 'File not found' })
+      }
 
       try {
         return await streamStats(

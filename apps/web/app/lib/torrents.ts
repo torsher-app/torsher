@@ -36,3 +36,16 @@ export function videoIndexes(torrent: Pick<Torrent, 'files'>) {
 export function isSingleVideo(torrent: Pick<Torrent, 'files' | 'status'>) {
   return torrent.status === 'ready' && videoIndexes(torrent).length === 1
 }
+
+export type AddTorrentMode = 'download' | 'watch'
+
+/** Playback additions never request a full download or preselect future metadata. */
+export function addedTorrentAction(
+  torrent: Pick<Torrent, 'files' | 'status'>,
+  existed: boolean,
+  mode: AddTorrentMode,
+) {
+  if (!existed && mode === 'download' && isSingleVideo(torrent))
+    return { kind: 'download' as const, files: videoIndexes(torrent) }
+  return { kind: 'open' as const, preselect: !existed && mode === 'download' }
+}

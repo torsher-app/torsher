@@ -12,17 +12,18 @@ import {
 } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useContinuePlayback } from '../composables/useContinuePlayback.ts'
+import LibraryVersionPicker from './LibraryVersionPicker.vue'
 import { useCatalogLanguage } from '../composables/useCatalogLanguage.ts'
 import { useStackScroll } from '../composables/useStackScroll.ts'
 import { useFocus } from '../focus/index.ts'
-import { libraryRoute, resolveRoute } from '../lib/continue.ts'
+import { libraryRoute } from '../lib/continue.ts'
 import type { ScheduleTab } from '../lib/follow.ts'
 import { relativeDay, scheduleDays } from '../lib/follow.ts'
 import { anchorSpan } from '../lib/gridWindow.ts'
 import { gridRows, rowAtOffset, rowWindow } from '../lib/homeVideo.ts'
 import { stackOffset } from '../lib/rowStack.ts'
 import { formatAirDate, isUpcoming } from '../lib/titleInfo.ts'
-import { lacksSources } from '../serverSources.ts'
 import FocusSection from './FocusSection.vue'
 import MineSectionHeader from './MineSectionHeader.vue'
 import ScheduleCard from './ScheduleCard.vue'
@@ -81,6 +82,9 @@ const rows = computed<GridRow<ScheduleItem>[]>(() =>
 )
 
 const gridRoot = ref<HTMLElement>()
+const { resume: continuePlayback, picker: libraryPicker }
+  = useContinuePlayback(gridRoot)
+const librarySelection = libraryPicker.selection
 const viewport = ref<HTMLElement>()
 const column = ref<HTMLElement>()
 const {
@@ -201,28 +205,31 @@ watch(tab, () => {
   scrollGridTo(0)
 })
 
-// Ещё не вышла или без источников её не найти и не скачать — карточка тайтла
+// The schedule snapshot may predate a completed download. Recheck the exact
+// episode through the shared library/version lookup before searching sources.
 function open(item: ScheduleItem) {
-  if (isUpcoming(item.airDate) || (!item.mediaFileId && lacksSources())) {
-    router.push(`/title/${item.titleId}`)
+  if (isUpcoming(item.airDate)) {
+    void router.push(`/title/${item.titleId}`)
     return
   }
-
-  router.push(
-    item.mediaFileId
-      ? libraryRoute(
-          item.mediaFileId,
-          {
-            id: item.titleId,
-            season: item.season,
-            episode: item.episode,
-          },
-          { kind: 'continuation' },
-        )
-      : resolveRoute(item.titleId, item.season, item.episode, undefined, {
-          kind: 'continuation',
-        }),
-  )
+  if (item.mediaFileId) {
+    void router.push(
+      libraryRoute(
+        item.mediaFileId,
+        { id: item.titleId, season: item.season, episode: item.episode },
+        { kind: 'continuation' },
+      ),
+    )
+    return
+  }
+  void continuePlayback(item.titleId, {
+    season: item.season,
+    episode: item.episode,
+    position: 0,
+    duration: null,
+    next: true,
+    file: null,
+  })
 }
 
 // Расписание приходит вместе с «Моё», часто раньше показа раздела: строки
@@ -339,6 +346,13 @@ onBeforeUnmount(() => {
       </template>
     </MineSectionHeader>
   </div>
+  <LibraryVersionPicker
+    v-if="librarySelection"
+    :files="librarySelection.files"
+    :current-id="librarySelection.currentId"
+    @select="libraryPicker.select"
+    @close="libraryPicker.close"
+  />
 </template>
 
 <style scoped>
