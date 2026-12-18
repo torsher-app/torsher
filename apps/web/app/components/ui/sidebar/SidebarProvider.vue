@@ -36,7 +36,9 @@ const emits = defineEmits<{
   'update:open': [open: boolean]
 }>()
 
-const isMobile = useMediaQuery('(max-width: 768px)')
+const isMobile = useMediaQuery(
+  '(max-width: 767.98px), (max-height: 500px) and (orientation: landscape)',
+)
 const openMobile = ref(false)
 
 const open = useVModel(props, 'open', emits, {

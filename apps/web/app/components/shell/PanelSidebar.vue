@@ -70,7 +70,9 @@ watch(
 <template>
   <!-- На телефоне сайдбар — лист без отступов контейнера: отступы у секций -->
   <Sidebar variant="inset">
-    <SidebarHeader class="px-2 pt-3 md:px-0 md:pt-1">
+    <SidebarHeader
+      class="px-2 pt-3 short-landscape:pt-2 desktop-shell:px-0 desktop-shell:pt-1"
+    >
       <NuxtLink
         to="/"
         class="flex items-center gap-2.5 rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -85,7 +87,9 @@ watch(
 
     <!-- Область прокручивается и обрезает выходящее за край: запас 2 px по
          бокам под кольцо фокуса, отрицательный отступ держит пункты на месте -->
-    <SidebarContent class="px-2 pt-2 md:-mx-0.5 md:px-0.5">
+    <SidebarContent
+      class="px-2 pt-2 desktop-shell:-mx-0.5 desktop-shell:px-0.5"
+    >
       <nav :aria-label="t('panel.nav.label')">
         <SidebarMenu class="gap-px">
           <SidebarMenuItem v-for="item in navItems" :key="item.to">
@@ -159,7 +163,9 @@ watch(
       </SidebarGroup>
     </SidebarContent>
 
-    <SidebarFooter class="px-2 pb-3 md:px-0 md:pb-1">
+    <SidebarFooter
+      class="px-2 pb-3 short-landscape:pb-2 desktop-shell:px-0 desktop-shell:pb-1"
+    >
       <SidebarMenu class="gap-px">
         <SidebarMenuItem>
           <SidebarMenuButton

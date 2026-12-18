@@ -132,7 +132,7 @@ function requestToggle(enabled: boolean) {
       </AlertDialog>
       <Alert v-if="status.restoreHold" variant="warning">
         <TriangleAlertIcon />
-        <AlertDescription>
+        <AlertDescription class="min-w-0">
           <p>{{ t("panel.maintenance.restoreHold") }}</p>
           <p v-if="status.lostCleanupHistory" class="mt-2">
             {{ t("panel.maintenance.lostHistory") }}
@@ -140,7 +140,7 @@ function requestToggle(enabled: boolean) {
           <Label class="mt-3 flex items-start gap-2"><Checkbox v-model="reviewed" :disabled="busy" />{{
             t("panel.maintenance.reviewed")
           }}</Label><LoadingButton
-            class="mt-3"
+            class="mt-3 h-auto min-h-9 max-w-full py-2 whitespace-normal text-center"
             variant="outline"
             :loading="busy"
             :disabled="!reviewed"

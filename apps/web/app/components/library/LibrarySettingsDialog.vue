@@ -163,7 +163,7 @@ const onSubmit = handleSubmit(async (form) => {
             v-model="exclude"
             rows="3"
             spellcheck="false"
-            class="min-h-[72px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            class="min-h-[72px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-base shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:text-xs"
             placeholder="Trash/**&#10;**/*.sample.*"
             aria-describedby="settings-exclude-hint"
           />

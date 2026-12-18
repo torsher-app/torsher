@@ -24,7 +24,7 @@ import HistoryRow from '~/components/history/HistoryRow.vue'
 import ProfileAvatar from './ProfileAvatar.vue'
 import ProfileImportSection from './ProfileImportSection.vue'
 import ProfileSimklSection from './ProfileSimklSection.vue'
-import { keepOpenOnListClick } from '~/lib/sheet'
+import { detailSheetClass, keepOpenOnListClick } from '~/lib/sheet'
 
 const props = defineProps<{
   profile: Profile | null
@@ -76,12 +76,12 @@ function onInteractOutside(event: Event) {
     <SheetContent
       side="right"
       :show-close-button="false"
-      class="gap-0 bg-background p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[440px] md:data-[side=right]:inset-y-2 md:data-[side=right]:right-2 md:data-[side=right]:h-auto md:rounded-r-xl md:border"
+      :class="detailSheetClass"
       @interact-outside="onInteractOutside"
     >
       <template v-if="shown">
         <header
-          class="flex h-12 shrink-0 items-center gap-2 border-b pr-2 pl-4"
+          class="flex h-12 short-landscape:h-10 shrink-0 items-center gap-2 border-b pr-2 pl-4"
         >
           <ProfileAvatar :name="shown.name" :color="shown.color" />
           <SheetTitle class="min-w-0 flex-1 truncate text-[15px] font-semibold">

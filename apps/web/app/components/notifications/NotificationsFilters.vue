@@ -30,31 +30,33 @@ function onGroup(value: unknown) {
 
 <template>
   <div
-    class="no-scrollbar flex min-h-11 shrink-0 items-center gap-1 overflow-x-auto border-b py-1.5 pr-2.5 pl-3"
+    class="flex min-h-11 shrink-0 items-center gap-1.5 border-b py-1.5 pr-2.5 pl-3"
     role="toolbar"
     :aria-label="t('panel.notifications.feed.filtersLabel')"
   >
-    <ToggleGroup
-      type="single"
-      :spacing="1"
-      :model-value="group ?? ALL"
-      class="shrink-0"
-      @update:model-value="onGroup"
-    >
-      <ToggleGroupItem :value="ALL" :class="CHIP">
-        {{ t("panel.notifications.feed.all") }}
-      </ToggleGroupItem>
-      <ToggleGroupItem
-        v-for="item in FEED_GROUPS"
-        :key="item"
-        :value="item"
-        :class="CHIP"
+    <div class="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto">
+      <ToggleGroup
+        type="single"
+        :spacing="1"
+        :model-value="group ?? ALL"
+        class="shrink-0"
+        @update:model-value="onGroup"
       >
-        {{ t(`panel.notifications.feed.groups.${item}`) }}
-      </ToggleGroupItem>
-    </ToggleGroup>
+        <ToggleGroupItem :value="ALL" :class="CHIP">
+          {{ t("panel.notifications.feed.all") }}
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          v-for="item in FEED_GROUPS"
+          :key="item"
+          :value="item"
+          :class="CHIP"
+        >
+          {{ t(`panel.notifications.feed.groups.${item}`) }}
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </div>
 
-    <Toggle v-model="unreadOnly" class="ml-auto shrink-0" :class="CHIP">
+    <Toggle v-model="unreadOnly" class="shrink-0" :class="CHIP">
       {{ t("panel.notifications.feed.unread") }}
       <span
         v-if="unreadCount !== undefined && !group"

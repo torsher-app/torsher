@@ -25,11 +25,13 @@ const { toggleSidebar } = useSidebar()
 </script>
 
 <template>
-  <header class="flex h-12 shrink-0 items-center gap-1.5 border-b px-2 md:px-3">
+  <header
+    class="flex h-12 short-landscape:h-10 shrink-0 items-center gap-1.5 border-b px-2 desktop-shell:px-3"
+  >
     <Button
       variant="ghost"
       size="icon-sm"
-      class="md:hidden"
+      class="desktop-shell:hidden"
       :aria-label="t('panel.nav.open')"
       @click="toggleSidebar"
     >

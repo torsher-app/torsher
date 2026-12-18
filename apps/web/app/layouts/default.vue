@@ -11,7 +11,7 @@ import PanelSidebar from '~/components/shell/PanelSidebar.vue'
   <SidebarProvider class="h-svh" :style="{ '--sidebar-width': '14.5rem' }">
     <PanelSidebar />
     <SidebarInset
-      class="min-w-0 overflow-hidden md:border md:peer-data-[variant=inset]:shadow-none"
+      class="min-w-0 overflow-hidden desktop-shell:border desktop-shell:peer-data-[variant=inset]:shadow-none"
     >
       <slot />
     </SidebarInset>

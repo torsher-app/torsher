@@ -22,6 +22,19 @@ html.tv {
 @custom-variant data-vertical (&:where([data-orientation="vertical"]));
 @custom-variant data-active (&:where([data-state="active"]));
 
+/* Компактная оболочка: узкий экран (< 768 px) или телефон в ландшафте (высота <= 500 px).
+   То же условие используется в SidebarProvider.vue (isMobile) */
+@custom-variant desktop-shell {
+  @media (min-width: 768px) and (min-height: 500.02px), (min-width: 768px) and (orientation: portrait) {
+    @slot;
+  }
+}
+@custom-variant short-landscape {
+  @media (max-height: 500px) and (orientation: landscape) {
+    @slot;
+  }
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
 
