@@ -13,6 +13,7 @@ import type {
   TitleMine,
   TitleOpen,
   TitleProgress,
+  TitleTorrents,
   UpdateTitleMineInput,
   UpNext,
 } from '@torsher/api-client'
@@ -150,6 +151,56 @@ get<TitleProgress>('/api/titles/:id/progress', ({ params }) => {
         duration: point.duration,
         watched: point.watched,
       })),
+  }
+})
+
+get<TitleTorrents>('/api/titles/:id/torrents', ({ params, query }) => {
+  const title = titleById(params.id!)
+  const season = query.has('season') ? Number(query.get('season')) : undefined
+  const episode = query.has('episode')
+    ? Number(query.get('episode'))
+    : undefined
+  return {
+    items: torrentsOf(title.id).map((torrent) => {
+      const files = torrent.files.map(file => ({
+        ...file,
+        position: 0,
+        duration: title.runtime * 60,
+        watched: false,
+        download: null,
+      }))
+      const target
+        = season !== undefined && episode !== undefined
+          ? files.filter(
+              file => file.season === season && file.episode === episode,
+            )
+          : title.kind === 'movie' && files.length === 1
+            ? files
+            : []
+      const seasons = Array.from(
+        new Set(
+          files
+            .map(file => file.season)
+            .filter((value): value is number => value !== null),
+        ),
+      ).sort((a, b) => a - b)
+      return {
+        torrentId: torrent.id,
+        name: torrent.name,
+        status: torrent.pendingPolls > 0 ? 'resolving' : 'ready',
+        retention: 'cache',
+        needsReload: false,
+        quality: null,
+        voice: null,
+        size: files.reduce((sum, file) => sum + file.size, 0),
+        fileCount: files.length,
+        seasons,
+        downloading: false,
+        downloadProgress: null,
+        files,
+        targetFileIndex: target.length === 1 ? target[0]!.fileIndex : null,
+      }
+    }),
   }
 })
 

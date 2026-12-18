@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sourceReturnRoute } from '../lib/sourceReturn.ts'
 import { goBack, openedForward } from '../lib/navigation.ts'
 import type { Episode, TitleFile } from '@torsher/api-client'
 import { getErrorBody } from '@torsher/api-client'
@@ -58,6 +59,8 @@ import {
   toggleSeason,
 } from '../lib/download.ts'
 import {
+  canAutoPlayFile,
+  filePlaybackTarget,
   FILES_POLL_INTERVAL_MS,
   FILES_POLL_LIMIT_MS,
   focusedFile,
@@ -82,6 +85,7 @@ const props = defineProps<{
   start?: string
   restartRequest?: string
   cycleId?: string
+  voice?: string
   // Пришли с «Скачать»: выбор файлов сразу включён, серии сезона отмечены
   download?: boolean
   guestRequest?: string
@@ -139,6 +143,11 @@ const allSelected = computed(() => {
     && selectable.every(file => selected.value.has(file.fileIndex))
   )
 })
+
+const wanted = computed(() => ({
+  season: props.season ? Number(props.season) : undefined,
+  episode: props.episode ? Number(props.episode) : undefined,
+}))
 
 function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -214,7 +223,11 @@ async function load() {
           pollOutcome = 'accepted'
           // Выбирать не из чего: плеер встаёт на место экрана, и Back из него
           // ведёт в «Источники». До перехода остаётся лоадер
-          if (result.files.length === 1 && skipAllowed) {
+          if (
+            result.files.length === 1
+            && skipAllowed
+            && canAutoPlayFile(result.files[0]!, wanted.value)
+          ) {
             play(result.files[0]!, true)
 
             return
@@ -249,11 +262,6 @@ async function load() {
     poll.finish(stopped ? 'cancelled' : pollOutcome)
   }
 }
-
-const wanted = computed(() => ({
-  season: props.season ? Number(props.season) : undefined,
-  episode: props.episode ? Number(props.episode) : undefined,
-}))
 
 function rowAt(index: number) {
   return list.value?.querySelector<HTMLElement>(`[data-file="${index}"]`)
@@ -353,7 +361,7 @@ function play(file: TitleFile, replace = false) {
   const target
     = props.addonSelection && file.episode == null
       ? wanted.value
-      : { season: file.season, episode: file.episode }
+      : filePlaybackTarget(file, wanted.value)
   const parent = currentDiagnosticContext()
   const context = replace ? parent : diagnosticAction(parent)
   diagnostic(
@@ -374,6 +382,7 @@ function play(file: TitleFile, replace = false) {
         playerRoute(
           { torrentId: props.torrentId, fileIndex: file.fileIndex },
           { id: props.id, ...target },
+          props.voice,
         ),
         props.start === '0' && matchesRestartTarget(props, target),
         props.restartRequest,
@@ -382,9 +391,23 @@ function play(file: TitleFile, replace = false) {
     ),
     context,
   )
-  if (replace)
-    void router.replace(to)
-  else void router.push(to)
+  const sourceReturn = sourceReturnRoute(
+    router.options.history.state.sourceReturn,
+    props.id,
+  )
+  const destination = sourceReturn
+    ? {
+        ...to,
+        state: {
+          diagnostic: { ...context },
+          sourceReturn: router.options.history.state.sourceReturn,
+          sourcePanelReturn: null,
+        },
+      }
+    : to
+  if (replace || sourceReturn)
+    void router.replace(destination)
+  else void router.push(destination)
 }
 
 const hasList = computed(
@@ -597,6 +620,14 @@ const offKey = focus.onKey((action) => {
 })
 
 function back() {
+  const sourceReturn = sourceReturnRoute(
+    router.options.history.state.sourceReturn,
+    props.id,
+  )
+  if (sourceReturn) {
+    void router.replace(sourceReturn)
+    return
+  }
   goBack(router)
 }
 
@@ -1133,6 +1164,7 @@ onBeforeUnmount(() => {
 }
 
 .files__download {
+  max-width: calc(var(--u) * 960);
   font-variant-numeric: tabular-nums;
 }
 

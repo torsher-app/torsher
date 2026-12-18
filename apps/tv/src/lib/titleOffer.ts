@@ -6,6 +6,7 @@ export interface TitleOfferInput {
   hasAddonStreams?: boolean
   hasUsenetFollow?: boolean
   // У тайтла есть файлы в библиотеке
+  knownTorrents?: boolean
   inLibrary: boolean
   // Есть что продолжить: прогресс ведёт в известную раздачу или к серии
   resume: boolean
@@ -33,10 +34,14 @@ export function titleOffer(input: TitleOfferInput) {
   }
 
   return {
-    watch: input.inLibrary || input.resume || !!input.hasAddonStreams,
+    watch:
+      input.inLibrary
+      || input.resume
+      || !!input.hasAddonStreams
+      || !!input.knownTorrents,
     download: input.slot === 'active',
     follow: input.followed || !!input.hasUsenetFollow,
-    sources: !!input.hasAddonStreams,
-    otherRelease: false,
+    sources: !!input.hasAddonStreams || !!input.knownTorrents,
+    otherRelease: !!input.knownTorrents,
   }
 }

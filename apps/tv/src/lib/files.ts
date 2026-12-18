@@ -11,7 +11,10 @@ export const FILES_POLL_LIMIT_MS = 90_000
  * серия сезона или первый файл.
  */
 export function focusedFile(
-  files: Pick<TitleFile, 'season' | 'episode' | 'position' | 'watched'>[],
+  files: Pick<
+    TitleFile,
+    'season' | 'episode' | 'episodeTo' | 'position' | 'watched'
+  >[],
   want?: { season?: number, episode?: number },
 ) {
   const inSeason = (file: Pick<TitleFile, 'season'>) =>
@@ -19,7 +22,11 @@ export function focusedFile(
 
   if (want?.episode !== undefined) {
     const found = files.findIndex(
-      file => inSeason(file) && file.episode === want.episode,
+      file =>
+        inSeason(file)
+        && file.episode !== null
+        && want.episode! >= file.episode
+        && want.episode! <= (file.episodeTo ?? file.episode),
     )
 
     if (found !== -1)
@@ -52,4 +59,38 @@ export function progressOf(
     return 1
 
   return file.duration ? Math.min(1, file.position / file.duration) : 0
+}
+
+/** Keep the requested episode when an explicitly selected file spans episodes. */
+export function filePlaybackTarget(
+  file: Pick<TitleFile, 'season' | 'episode' | 'episodeTo'>,
+  want: { season?: number, episode?: number },
+) {
+  if (
+    want.season !== undefined
+    && want.episode !== undefined
+    && file.season === want.season
+    && file.episode !== null
+    && want.episode >= file.episode
+    && want.episode <= (file.episodeTo ?? file.episode)
+  ) {
+    return { season: want.season, episode: want.episode }
+  }
+  return { season: file.season, episode: file.episode }
+}
+
+/** Metadata resolving must not autoplay an unrelated or unrecognized episode. */
+export function canAutoPlayFile(
+  file: Pick<TitleFile, 'season' | 'episode' | 'episodeTo'>,
+  want: { season?: number, episode?: number },
+) {
+  if (want.episode === undefined)
+    return true
+  return (
+    want.season !== undefined
+    && file.season === want.season
+    && file.episode !== null
+    && want.episode >= file.episode
+    && want.episode <= (file.episodeTo ?? file.episode)
+  )
 }

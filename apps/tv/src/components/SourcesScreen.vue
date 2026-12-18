@@ -37,6 +37,9 @@ import FocusSection from './FocusSection.vue'
 import OptionsPanel from './OptionsPanel.vue'
 import SourceRow from './SourceRow.vue'
 import { useCatalogLanguage } from '../composables/useCatalogLanguage.ts'
+import KnownTorrentRow from './KnownTorrentRow.vue'
+import { useTitleTorrents } from '../composables/useTitleTorrents.ts'
+import type { KnownTorrent } from '../lib/knownTorrents.ts'
 import { useCatalogTitle } from '../composables/useCatalogTitle.ts'
 import { useHeldLoading } from '../composables/useHeldLoading.ts'
 import { useResource } from '../composables/useResource.ts'
@@ -113,6 +116,11 @@ const emit = defineEmits<{
   library: [
     fileId: string,
     title: { season?: number | null, episode?: number | null },
+  ]
+  known: [
+    torrent: KnownTorrent,
+    target: { season?: number, episode?: number },
+    choice: SourceChoice,
   ]
   back: []
 }>()
@@ -195,6 +203,11 @@ const addonsFailed = computed(
   () =>
     addonRequest.status.value === 'error' || addonRequest.data.value?.failed,
 )
+const {
+  torrents: knownTorrents,
+  status: knownStatus,
+  retry: retryKnown,
+} = useTitleTorrents(id, targetEpisode)
 const showAllSources = ref(false)
 const scopeLabel = computed(() =>
   targetEpisode.value
@@ -641,7 +654,10 @@ const emptyKind = computed(() => {
     return undefined
 
   if (noSources.value) {
-    return addonsEnabled.value || libraryRowFiles.value.length > 0
+    return addonsEnabled.value
+      || libraryRowFiles.value.length > 0
+      || knownTorrents.value.length > 0
+      || knownStatus.value !== 'ready'
       ? undefined
       : 'notInLibrary'
   }
@@ -766,6 +782,13 @@ function select(candidate: SourceCandidate) {
   emit('select', candidate, {
     rankingDecisionId: sources.value?.rankingDecisionId,
     query: query.value,
+    season: seasonFilter.value,
+    playingVoice: candidates.value.find(isCurrent)?.voice,
+  })
+}
+
+function selectKnown(item: KnownTorrent) {
+  emit('known', item, targetEpisode.value ?? {}, {
     season: seasonFilter.value,
     playingVoice: candidates.value.find(isCurrent)?.voice,
   })
@@ -1067,6 +1090,34 @@ const meta = computed(() => {
         />
 
         <div
+          v-if="knownTorrents.length"
+          class="sources__known"
+          :class="{ 'sources__known--divided': addonsEnabled || !noSources }"
+        >
+          <p class="sources__known-title">
+            {{ t("sources.knownTitle") }}
+          </p>
+          <KnownTorrentRow
+            v-for="item in knownTorrents"
+            :key="item.torrentId"
+            :torrent="item"
+            :download="download"
+            :current="playing?.torrentId === item.torrentId && !playing.library"
+            @select="selectKnown(item)"
+          />
+        </div>
+        <div v-if="knownStatus === 'error'" class="sources__state" role="alert">
+          <p class="sources__state-title">
+            {{ t("sources.knownError") }}
+          </p>
+          <ActionButton
+            v-focusable
+            :label="t('player.retry')"
+            @click="retryKnown"
+          />
+        </div>
+
+        <div
           v-if="addonsEnabled"
           class="sources__addons"
           :aria-label="t('addons.title')"
@@ -1284,6 +1335,25 @@ const meta = computed(() => {
 
 .sources__addon:focus .sources__state-text {
   color: var(--color-bg);
+}
+
+.sources__known {
+  margin-bottom: var(--space-3);
+}
+
+.sources__known--divided {
+  padding-bottom: var(--space-3);
+  border-bottom: calc(var(--u) * 2) solid var(--color-line);
+}
+
+.sources__known--divided :deep(.known-torrent:last-child) {
+  margin-bottom: 0;
+}
+
+.sources__known-title {
+  margin: 0 0 calc(var(--u) * 12);
+  font-size: var(--font-size-m);
+  font-weight: 700;
 }
 
 .sources {

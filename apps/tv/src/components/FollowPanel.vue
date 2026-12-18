@@ -663,6 +663,7 @@ function back() {
     :subtitle="subtitle"
     :options="options"
     :focus-selected="step !== 'main'"
+    :show-check="step !== 'main'"
     :focus-option="returnTo"
     @select="select"
     @close="back"

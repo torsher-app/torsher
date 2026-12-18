@@ -360,3 +360,29 @@ it('shows a rated series without progress in My ratings and removes a cleared ra
     entry.ratedAt = before.ratedAt
   }
 })
+
+it('exposes added torrents independently of the indexer response', async () => {
+  const home = await (
+    await handle(
+      new URL('http://demo/api/home'),
+      { method: 'GET' },
+      'Unavailable',
+    )
+  ).json()
+  const title = home.rows.find(
+    (row: { items?: { id: string }[] }) => row.items?.length,
+  )?.items[0]
+  const result = await handle(
+    new URL(`http://demo/api/titles/${title.id}/torrents`),
+    { method: 'GET' },
+    'Unavailable',
+  )
+  expect(result.status).toBe(200)
+  const known = await result.json()
+  expect(Array.isArray(known.items)).toBe(true)
+  for (const item of known.items) {
+    expect(item).not.toHaveProperty('infoHash')
+    expect(item).not.toHaveProperty('magnet')
+    expect(item).not.toHaveProperty('trackers')
+  }
+})

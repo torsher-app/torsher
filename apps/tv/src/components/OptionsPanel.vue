@@ -31,8 +31,10 @@ const props = withDefaults(
     focusSelected?: boolean
     // Открыться на этом пункте: возврат из шага — на пункт, который его открыл
     focusOption?: string
+    // Слот под галочку слева; отключается в панелях действий без выбора
+    showCheck?: boolean
   }>(),
-  { focusSelected: true },
+  { focusSelected: true, showCheck: true },
 )
 
 const emit = defineEmits<{
@@ -64,6 +66,17 @@ onMounted(() => {
 function choose(option: PanelOption) {
   if (!option.disabled)
     emit('select', option.id)
+}
+
+function hasChevron(detail?: string) {
+  return detail === '›' || !!detail?.endsWith(' ›')
+}
+
+function detailText(detail?: string) {
+  if (!detail || detail === '›')
+    return ''
+
+  return detail.endsWith(' ›') ? detail.slice(0, -2) : detail
 }
 
 const stopKey = focus.onKey((action) => {
@@ -120,7 +133,7 @@ onBeforeUnmount(stopKey)
             :aria-disabled="option.disabled || undefined"
             @click="choose(option)"
           >
-            <span class="options__check">
+            <span v-if="showCheck" class="options__check">
               <AppIcon v-if="option.selected" name="check" />
             </span>
             <span class="options__text">
@@ -130,7 +143,14 @@ onBeforeUnmount(stopKey)
               }}</span>
             </span>
             <span v-if="option.detail" class="options__detail">
-              {{ option.detail }}
+              <span v-if="detailText(option.detail)">{{
+                detailText(option.detail)
+              }}</span>
+              <AppIcon
+                v-if="hasChevron(option.detail)"
+                name="chevronRight"
+                class="options__chevron"
+              />
             </span>
           </button>
         </slot>
@@ -254,10 +274,20 @@ onBeforeUnmount(stopKey)
 }
 
 .options__detail {
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
   margin-left: calc(var(--u) * 18);
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.options__chevron {
+  font-size: calc(var(--u) * 32);
+}
+
+.options__detail > span + .options__chevron {
+  margin-left: calc(var(--u) * 6);
 }
 
 .options__row:focus .options__detail {

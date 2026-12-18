@@ -3,22 +3,24 @@ import { shallowRef } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useContinuePlayback } from './useContinuePlayback.ts'
 
-const { library, push, deactivate, unmount, diagnostic, action } = vi.hoisted(
-  () => ({
+const { library, known, push, deactivate, unmount, diagnostic, action }
+  = vi.hoisted(() => ({
     library: vi.fn(),
+    known: vi.fn(),
     diagnostic: vi.fn(),
     action: vi.fn(() => ({})),
     push: vi.fn(),
     deactivate: [] as (() => void)[],
     unmount: [] as (() => void)[],
-  }),
-)
+  }))
 vi.mock('../diagnostics/index.ts', async original => ({
   ...(await original<typeof import('../diagnostics/index.ts')>()),
   diagnostic,
   diagnosticAction: action,
 }))
-vi.mock('../api.ts', () => ({ api: { titles: { getTitleLibrary: library } } }))
+vi.mock('../api.ts', () => ({
+  api: { titles: { getTitleLibrary: library, getTitleTorrents: known } },
+}))
 vi.mock('../focus/index.ts', () => ({
   useFocus: () => ({ current: () => null }),
 }))
@@ -42,6 +44,7 @@ const query = { title: 'show', season: '2', episode: '1' }
 
 beforeEach(() => {
   vi.resetAllMocks()
+  known.mockResolvedValue({ items: [] })
   deactivate.length = 0
   unmount.length = 0
   action.mockReturnValue({})
@@ -387,3 +390,120 @@ it.each(['back', 'generic', 'selection'] as const)(
       expect(push).not.toHaveBeenCalled()
   },
 )
+
+it('finds an added target before starting an indexer resolver', async () => {
+  library.mockResolvedValue({ files: [] })
+  known.mockResolvedValue({
+    items: [{ torrentId: 'manual', status: 'ready', targetFileIndex: 4 }],
+  })
+  await useContinuePlayback(shallowRef()).resume('show', { ...next })
+  expect(push).toHaveBeenCalledExactlyOnceWith({
+    path: '/play/manual/4',
+    query: { ...query, automatic: '1' },
+  })
+})
+it('routes known-release lookup failures to the visible retryable sources screen', async () => {
+  library.mockResolvedValue({ files: [] })
+  known.mockRejectedValue(new Error('offline'))
+  await useContinuePlayback(shallowRef()).resume('show', { ...next })
+  expect(push).toHaveBeenCalledExactlyOnceWith({
+    path: '/title/show/sources',
+    query: { season: '2', episode: '1' },
+  })
+})
+
+it('rechecks the schedule episode and opens its newly downloaded file before known torrents or search', async () => {
+  library.mockResolvedValue({
+    files: [],
+    downloadedFile: { torrentId: 'fresh-download', fileIndex: 6 },
+  })
+  await useContinuePlayback(shallowRef()).resume('show', {
+    season: 1,
+    episode: 6,
+    position: 0,
+    duration: null,
+    next: true,
+    file: null,
+  })
+  expect(library).toHaveBeenCalledWith(
+    'show',
+    { season: '1', episode: '6' },
+    { signal: expect.any(AbortSignal) },
+  )
+  expect(known).not.toHaveBeenCalled()
+  expect(push).toHaveBeenCalledExactlyOnceWith({
+    path: '/play/fresh-download/6',
+    query: { title: 'show', season: '1', episode: '6', automatic: '1' },
+  })
+})
+it('offers only library versions of the exact schedule episode, without resolving externally', async () => {
+  library.mockResolvedValue({
+    files: [
+      { id: 'wrong', season: 1, episode: 5 },
+      { id: 'one', season: 1, episode: 6 },
+      { id: 'two', season: 1, episode: 6 },
+    ],
+  })
+  const { picker, resume } = useContinuePlayback(shallowRef())
+  await resume('show', {
+    season: 1,
+    episode: 6,
+    position: 0,
+    duration: null,
+    next: true,
+    file: null,
+  })
+  expect(picker.selection.value?.files.map(file => file.id)).toEqual([
+    'one',
+    'two',
+  ])
+  expect(push).not.toHaveBeenCalled()
+  expect(known).not.toHaveBeenCalled()
+  picker.select('two')
+  expect(push).toHaveBeenCalledExactlyOnceWith({
+    path: '/play/library/two',
+    query: { title: 'show', season: '1', episode: '6' },
+  })
+})
+
+it('does not substitute the available episode 6 for requested episode 7 from the schedule', async () => {
+  library.mockResolvedValue({
+    files: [{ id: 'episode-six', season: 1, episode: 6 }],
+  })
+  await useContinuePlayback(shallowRef()).resume('show', {
+    season: 1,
+    episode: 7,
+    position: 0,
+    duration: null,
+    next: true,
+    file: null,
+  })
+  expect(push).toHaveBeenCalledExactlyOnceWith({
+    path: '/title/show/play',
+    query: { season: '1', episode: '7', torrent: undefined, automatic: '1' },
+  })
+})
+
+it('ignores a late added-torrent response after leaving the schedule', async () => {
+  library.mockResolvedValue({ files: [] })
+  const reply = Promise.withResolvers<{
+    items: { torrentId: string, status: 'ready', targetFileIndex: number }[]
+  }>()
+  known.mockReturnValue(reply.promise)
+  const pending = useContinuePlayback(shallowRef()).resume('show', {
+    season: 1,
+    episode: 7,
+    position: 0,
+    duration: null,
+    next: true,
+    file: null,
+  })
+  await Promise.resolve()
+  await Promise.resolve()
+  deactivate.forEach(cancel => cancel())
+  reply.resolve({
+    items: [{ torrentId: 'manual', status: 'ready', targetFileIndex: 7 }],
+  })
+  await pending
+  expect(push).not.toHaveBeenCalled()
+})

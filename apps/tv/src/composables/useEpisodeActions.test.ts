@@ -5,6 +5,7 @@ import { useEpisodeActions } from './useEpisodeActions.ts'
 import { setTitleViewer, titleActions } from '../titleActions.ts'
 
 const mocks = vi.hoisted(() => ({
+  getTitleTorrents: vi.fn(),
   library: vi.fn(),
   mark: vi.fn(),
   push: vi.fn(),
@@ -14,7 +15,11 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('../api.ts', () => ({
   api: {
-    titles: { getTitleLibrary: mocks.library, putTitleWatched: mocks.mark },
+    titles: {
+      getTitleLibrary: mocks.library,
+      getTitleTorrents: mocks.getTitleTorrents,
+      putTitleWatched: mocks.mark,
+    },
     mine: { putMineSeen: mocks.mark },
   },
 }))
@@ -60,6 +65,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   setTitleViewer(undefined)
   setTitleViewer('A')
+  mocks.getTitleTorrents.mockResolvedValue({ items: [] })
   mocks.deactivate.length = 0
   mocks.library.mockResolvedValue({ files: [] })
   mocks.mark.mockResolvedValue({})

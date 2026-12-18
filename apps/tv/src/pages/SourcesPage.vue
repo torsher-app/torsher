@@ -24,6 +24,8 @@ import {
   withPlaybackCycle,
   withStartPosition,
 } from '../lib/continue.ts'
+import type { KnownTorrent } from '../lib/knownTorrents.ts'
+import { knownTorrentRoute } from '../lib/knownTorrents.ts'
 import { goBack } from '../lib/navigation.ts'
 
 defineOptions({ name: 'SourcesPage' })
@@ -244,6 +246,25 @@ async function openAddon(
   }
 }
 
+function playKnown(
+  item: KnownTorrent,
+  target: { season?: number, episode?: number },
+) {
+  cancelOpen()
+  const route = knownTorrentRoute(props.id, item, target)
+  void router.push(
+    withStartPosition(
+      props.download
+        ? {
+            path: `/title/${props.id}/files/${item.torrentId}`,
+            query: { ...route.query, download: '1' },
+          }
+        : route,
+      props.start === '0',
+    ),
+  )
+}
+
 function back() {
   cancelOpen()
   goBack(router)
@@ -265,6 +286,7 @@ function back() {
       @select="open"
       @addon="openAddon"
       @library="playLibrary"
+      @known="playKnown"
       @back="back"
     />
     <AppToast :message="openError" @hide="openError = ''" />
