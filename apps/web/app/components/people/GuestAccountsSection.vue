@@ -11,6 +11,7 @@ import {
   KeyRoundIcon,
   MonitorIcon,
   PencilIcon,
+  TvIcon,
   UserXIcon,
 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
@@ -28,9 +29,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import ListGroup from '~/components/ListGroup.vue'
+import QrCode from '~/components/QrCode.vue'
 import { copyText } from '~/lib/clipboard'
 import { formatDateTime } from '~/lib/format'
 import { api } from '~/services/api'
+import GuestConnectTvDialog from './GuestConnectTvDialog.vue'
 import GuestPolicyDialog from './GuestPolicyDialog.vue'
 import GuestRequestsSection from './GuestRequestsSection.vue'
 
@@ -50,6 +53,14 @@ const origin = ref('')
 const devicesFor = ref<GuestAccount>()
 const devices = shallowRef<GuestDevice[]>([])
 const revoke = ref<GuestAccount>()
+const connectTvTarget = ref<GuestAccount | null>(null)
+const isConnectTvOpen = computed({
+  get: () => !!connectTvTarget.value,
+  set: (isOpen: boolean) => {
+    if (!isOpen)
+      connectTvTarget.value = null
+  },
+})
 
 const invitationStates = {
   pending: 'guest.invitePending',
@@ -156,6 +167,8 @@ function revokeInvitation(id: string) {
   })
 }
 
+let deviceRefreshTimer: ReturnType<typeof setTimeout> | undefined
+
 function showDevices(account: GuestAccount) {
   if (devicesFor.value?.id === account.id) {
     devicesFor.value = undefined
@@ -165,6 +178,22 @@ function showDevices(account: GuestAccount) {
   devicesFor.value = account
   void perform(() => refreshDevices(account))
 }
+
+function onGuestTvConnected(account: GuestAccount) {
+  clearTimeout(deviceRefreshTimer)
+  if (devicesFor.value?.id !== account.id)
+    return
+  void perform(() => refreshDevices(account))
+  // ТВ забирает сессию при очередном опросе (раз в 3 с), поэтому обновляем список повторно.
+  deviceRefreshTimer = setTimeout(() => {
+    if (devicesFor.value?.id === account.id)
+      void refreshDevices(account)
+  }, 3500)
+}
+
+onBeforeUnmount(() => {
+  clearTimeout(deviceRefreshTimer)
+})
 
 onMounted(() => {
   origin.value = new URL(tvUrl, window.location.href).origin
@@ -200,17 +229,27 @@ onMounted(() => {
         </AlertDescription>
       </Alert>
     </div>
-    <div v-if="link" class="flex flex-wrap items-end gap-2 border-b px-4 py-3">
-      <div class="grid min-w-0 flex-1 basis-52 gap-2">
-        <Label for="guest-share-link">{{ t(linkLabel) }}</Label>
-        <Input id="guest-share-link" :model-value="link" readonly />
+    <div
+      v-if="link"
+      class="flex flex-wrap items-center gap-4 border-b px-4 py-3"
+    >
+      <QrCode
+        :value="link"
+        :label="t('guest.inviteQrAlt')"
+        class="size-28 shrink-0"
+      />
+      <div class="flex min-w-0 flex-1 basis-60 flex-wrap items-end gap-2">
+        <div class="grid min-w-0 flex-1 basis-52 gap-2">
+          <Label for="guest-share-link">{{ t(linkLabel) }}</Label>
+          <Input id="guest-share-link" :model-value="link" readonly />
+        </div>
+        <Button variant="outline" @click="copy">
+          {{ t("guest.copyLink") }}
+        </Button>
+        <Button variant="ghost" @click="clearLink">
+          {{ t("panel.common.close") }}
+        </Button>
       </div>
-      <Button variant="outline" @click="copy">
-        {{ t("guest.copyLink") }}
-      </Button>
-      <Button variant="ghost" @click="clearLink">
-        {{ t("panel.common.close") }}
-      </Button>
     </div>
     <ul v-if="guests">
       <li
@@ -245,6 +284,13 @@ onMounted(() => {
               <DropdownMenuItem @select="showDevices(account)">
                 <MonitorIcon aria-hidden="true" />
                 {{ t("panel.people.devices.group") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="account.active"
+                @select="connectTvTarget = account"
+              >
+                <TvIcon aria-hidden="true" />
+                {{ t("guest.connectTv") }}
               </DropdownMenuItem>
               <DropdownMenuItem @select="passwordReset(account)">
                 <KeyRoundIcon aria-hidden="true" />
@@ -325,6 +371,11 @@ onMounted(() => {
         </Button>
       </li>
     </ul>
+    <GuestConnectTvDialog
+      v-model:open="isConnectTvOpen"
+      :account="connectTvTarget"
+      @connected="onGuestTvConnected"
+    />
     <GuestPolicyDialog
       v-model:open="policyOpen"
       :account="editing"

@@ -24522,6 +24522,9 @@ export type StartGuestPairingError = MessageResponse | TooManyAttemptsResponse;
 export type ConfirmGuestPairingError =
   MessageResponse | TooManyAttemptsResponse;
 
+export type ConfirmGuestPairingByOwnerError =
+  MessageResponse | TooManyAttemptsResponse;
+
 export type ClaimGuestPairingError = MessageResponse | TooManyAttemptsResponse;
 
 export type GetCatalogSearchError = MessageResponse;
@@ -26833,6 +26836,27 @@ export class Api<
     ) =>
       this.request<MessageResponse, ConfirmGuestPairingError>({
         path: `/api/guests/pairing/confirm`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Guests
+     * @name ConfirmGuestPairingByOwner
+     * @request POST:/api/guests/{id}/pairing/confirm
+     */
+    confirmGuestPairingByOwner: (
+      id: string,
+      data: GuestPairingConfirmInput,
+      params: RequestParams = {},
+    ) =>
+      this.request<MessageResponse, ConfirmGuestPairingByOwnerError>({
+        path: `/api/guests/${id}/pairing/confirm`,
         method: "POST",
         body: data,
         type: ContentType.Json,

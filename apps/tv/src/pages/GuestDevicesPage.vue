@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { GuestDevice } from '@torsher/api-client'
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api.ts'
 import ActionButton from '../components/ActionButton.vue'
 import AppRail from '../components/AppRail.vue'
@@ -16,6 +16,7 @@ const FORM_SECTION = 'guest-devices-form'
 const CONTENT_SECTION = 'guest-devices'
 
 const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const focus = useFocus()
 const screen = ref<HTMLElement>()
@@ -137,6 +138,23 @@ async function signOut() {
 onBeforeUnmount(() => {
   unmounted = true
 })
+
+watch(
+  () => route.query.code,
+  (raw) => {
+    if (typeof raw !== 'string')
+      return
+    const normalized = raw
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 6)
+    if (!normalized)
+      return
+    code.value = normalized
+    void router.replace({ path: '/guest/devices', query: {} })
+  },
+  { immediate: true },
+)
 
 void load()
 </script>

@@ -308,3 +308,99 @@ it('changes grants without cross-account access and invalidates old sessions dur
       ?.active,
   ).toBe(false)
 })
+
+it('allows owner to confirm a guest TV pairing and respects account state', async () => {
+  const { body, cookies } = await newGuest('OwnerPairedGuest')
+  const pairing = await post('/pairing')
+  const { code, secret } = pairing.json<{ code: string, secret: string }>()
+
+  expect((await post(`/${body.id}/pairing/confirm`, { code })).statusCode).toBe(
+    401,
+  )
+  expect(
+    (await post(`/${body.id}/pairing/confirm`, { code }, cookies)).statusCode,
+  ).toBe(401)
+  expect(
+    (await post('/missing-guest/pairing/confirm', { code }, owner)).statusCode,
+  ).toBe(404)
+
+  expect(
+    (
+      await post(
+        `/${body.id}/pairing/confirm`,
+        { code: code.toLowerCase() },
+        owner,
+      )
+    ).statusCode,
+  ).toBe(200)
+  expect(
+    (await post(`/${body.id}/pairing/confirm`, { code }, owner)).statusCode,
+  ).toBe(404)
+
+  const claimed = await post('/pairing/claim', { secret })
+  expect(claimed.statusCode).toBe(200)
+  expect(claimed.json()).toEqual({ status: 'paired' })
+  const tvCookie = claimed.cookies.find(
+    item => item.name === GUEST_TOKEN_COOKIE,
+  )!
+  const me = await app.inject({
+    url: `${prefix}/me`,
+    cookies: { [GUEST_TOKEN_COOKIE]: tvCookie.value },
+  })
+  expect(me.statusCode).toBe(200)
+  expect(me.json()).toMatchObject({ kind: 'tv', profileId: body.profileId })
+
+  const invalidated = (await post('/pairing')).json<{
+    code: string
+    secret: string
+  }>()
+  expect(
+    (
+      await post(
+        `/${body.id}/pairing/confirm`,
+        { code: invalidated.code },
+        owner,
+      )
+    ).statusCode,
+  ).toBe(200)
+  expect(
+    (
+      await app.inject({
+        method: 'DELETE',
+        url: `${prefix}/${body.id}/devices`,
+        cookies: owner,
+      })
+    ).statusCode,
+  ).toBe(200)
+  expect(
+    (await post('/pairing/claim', { secret: invalidated.secret })).statusCode,
+  ).toBe(404)
+
+  const disabledPairing = (await post('/pairing')).json<{
+    code: string
+    secret: string
+  }>()
+  expect(
+    (
+      await post(
+        `/${body.id}/pairing/confirm`,
+        { code: disabledPairing.code },
+        owner,
+      )
+    ).statusCode,
+  ).toBe(200)
+  expect((await post(`/${body.id}/disable`, {}, owner)).statusCode).toBe(200)
+  expect(
+    (await post('/pairing/claim', { secret: disabledPairing.secret }))
+      .statusCode,
+  ).toBe(404)
+  expect(
+    (
+      await post(
+        `/${body.id}/pairing/confirm`,
+        { code: disabledPairing.code },
+        owner,
+      )
+    ).statusCode,
+  ).toBe(404)
+})

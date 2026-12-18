@@ -16,6 +16,7 @@ import DeleteProfileDialog from './DeleteProfileDialog.vue'
 import DeviceRow from './DeviceRow.vue'
 import GuestAccountsSection from './GuestAccountsSection.vue'
 import PairDeviceDialog from './PairDeviceDialog.vue'
+import { normalizePairingCode } from '~/lib/profiles'
 import PeopleSkeleton from './PeopleSkeleton.vue'
 import ProfileCard from './ProfileCard.vue'
 import ProfileDialog from './ProfileDialog.vue'
@@ -25,6 +26,8 @@ import RenameDeviceDialog from './RenameDeviceDialog.vue'
 import RevokeDeviceDialog from './RevokeDeviceDialog.vue'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const guestEnabled = !__DEMO__
 const profilesStore = useProfiles()
 const devicesStore = useDevices()
@@ -35,6 +38,7 @@ const { devices } = devicesStore
 const now = useNow({ interval: 30_000 })
 
 const isPairOpen = ref(false)
+const initialPairCode = ref('')
 const isCreateOpen = ref(false)
 const selectedId = ref<string | null>(null)
 const editTarget = ref<Profile | null>(null)
@@ -89,6 +93,28 @@ function load() {
 watch(selected, (profile) => {
   if (!profile)
     selectedId.value = null
+})
+
+watch(
+  () => route.query.pair,
+  (raw) => {
+    if (typeof raw !== 'string')
+      return
+    const normalized = normalizePairingCode(raw)
+    if (!normalized)
+      return
+    initialPairCode.value = normalized
+    isPairOpen.value = true
+    const rest = { ...route.query }
+    delete rest.pair
+    void router.replace({ query: rest })
+  },
+  { immediate: true },
+)
+
+watch(isPairOpen, (open) => {
+  if (!open)
+    initialPairCode.value = ''
 })
 
 onMounted(() => {
@@ -213,7 +239,7 @@ onBeforeUnmount(devicesStore.stopPolling)
     @remove-pin="selected && onRemovePin(selected)"
     @delete="deleteTarget = selected"
   />
-  <PairDeviceDialog v-model:open="isPairOpen" />
+  <PairDeviceDialog v-model:open="isPairOpen" :initial-code="initialPairCode" />
   <ProfileDialog v-model:open="isCreateOpen" />
   <ProfileDialog v-model:open="isEditOpen" :profile="editTarget" />
   <ProfilePinDialog v-model:open="isPinOpen" :profile="pinTarget" />

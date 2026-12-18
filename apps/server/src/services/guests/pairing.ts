@@ -90,6 +90,40 @@ export function confirmGuestPairing(
   })
 }
 
+export function confirmGuestPairingByOwner(
+  accountId: string,
+  code: string,
+  now = new Date(),
+) {
+  return getDb().transaction((tx) => {
+    const account = getGuestAccount(accountId, tx)
+    if (!account)
+      throw new GuestError('guest_not_found')
+    if (!account.active)
+      throw new GuestError('guest_pairing_unavailable')
+
+    const updated = tx
+      .update(guestPairings)
+      .set({
+        accountId: account.id,
+        profileId: account.profileId,
+        browserSessionId: null,
+        version: account.version,
+      })
+      .where(
+        and(
+          eq(guestPairings.code, normalizeCode(code)),
+          gt(guestPairings.expiresAt, now),
+          isNull(guestPairings.accountId),
+        ),
+      )
+      .run()
+
+    if (!updated.changes)
+      throw new GuestError('guest_pairing_unavailable')
+  })
+}
+
 export function claimGuestPairing(secret: string, now = new Date()) {
   return getDb().transaction((tx) => {
     const hash = hashToken(secret)
@@ -109,20 +143,29 @@ export function claimGuestPairing(secret: string, now = new Date()) {
     if (!pending.accountId)
       return { status: 'pending' as const }
 
-    const browser
-      = pending.browserSessionId
-        && findGuestBinding({ sessionId: pending.browserSessionId }, tx, now)
     const account = getGuestAccount(pending.accountId, tx)
-
     if (
-      !browser
-      || browser.kind !== 'browser'
-      || !account?.active
-      || browser.accountId !== account.id
-      || browser.profileId !== pending.profileId
+      !account?.active
+      || account.profileId !== pending.profileId
       || account.version !== pending.version
     ) {
       throw new GuestError('guest_pairing_unavailable')
+    }
+
+    if (pending.browserSessionId !== null) {
+      const browser = findGuestBinding(
+        { sessionId: pending.browserSessionId },
+        tx,
+        now,
+      )
+      if (
+        !browser
+        || browser.kind !== 'browser'
+        || browser.accountId !== account.id
+        || browser.profileId !== pending.profileId
+      ) {
+        throw new GuestError('guest_pairing_unavailable')
+      }
     }
 
     const issued = createGuestSession(tx, account, 'tv', now)
