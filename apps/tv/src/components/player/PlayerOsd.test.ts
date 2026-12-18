@@ -493,3 +493,35 @@ it.each(['en_US', 'ru_RU'])(
     expect(scrub).toContain('−7:30')
   },
 )
+
+it('hides fullscreen button when fullscreenAvailable is false or omitted', async () => {
+  for (const changes of [{}, { fullscreenAvailable: false }]) {
+    const html = await render(changes)
+    expect(html).not.toContain('Fullscreen')
+    expect(html).not.toContain('Exit fullscreen')
+  }
+})
+
+it('shows fullscreen button with enter/exit labels and keeps it visible in Watch Together', async () => {
+  const enterEn = await render({
+    fullscreenAvailable: true,
+    fullscreen: false,
+  })
+  expect(enterEn).toContain('aria-label="Fullscreen"')
+
+  const exitEn = await render({ fullscreenAvailable: true, fullscreen: true })
+  expect(exitEn).toContain('aria-label="Exit fullscreen"')
+
+  const enterRu = await render(
+    { fullscreenAvailable: true, fullscreen: false, showSettings: false },
+    'ru_RU',
+  )
+  expect(enterRu).toContain('aria-label="На весь экран"')
+  expect(enterRu).not.toContain('aria-label="Настройки"')
+
+  const exitRu = await render(
+    { fullscreenAvailable: true, fullscreen: true, showSettings: false },
+    'ru_RU',
+  )
+  expect(exitRu).toContain('aria-label="Выйти из полного экрана"')
+})

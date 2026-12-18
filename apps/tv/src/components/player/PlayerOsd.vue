@@ -56,6 +56,8 @@ const props = defineProps<{
   roomBusy?: boolean
   transportLocked?: boolean
   showSettings?: boolean
+  fullscreenAvailable?: boolean
+  fullscreen?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -67,6 +69,7 @@ const emit = defineEmits<{
   fromStart: []
   skip: []
   room: []
+  fullscreen: []
 }>()
 
 const { t, locale } = useI18n()
@@ -305,16 +308,30 @@ const peersText = computed(() => {
               aria-hidden="true"
             >{{ roomBadge }}</span>
           </ActionButton>
-          <!-- Настройки — значком в своём блоке у правого края: кнопки ряда
-               сжимаются до него, но не наезжают -->
-          <template v-if="showSettings !== false" #end>
+          <!-- Настройки и полный экран — значками в своём блоке у правого края:
+               кнопки ряда сжимаются до него, но не наезжают -->
+          <template v-if="showSettings !== false || fullscreenAvailable" #end>
             <ActionButton
+              v-if="showSettings !== false"
               v-focusable
               icon-only
               icon="settings"
               :label="t('player.settings.button')"
               class="osd__button osd__button--round"
               @click="emit('panel', 'settings')"
+            />
+            <ActionButton
+              v-if="fullscreenAvailable"
+              v-focusable
+              icon-only
+              :icon="fullscreen ? 'fullscreenExit' : 'fullscreen'"
+              :label="
+                fullscreen
+                  ? t('player.fullscreen.exit')
+                  : t('player.fullscreen.enter')
+              "
+              class="osd__button osd__button--round"
+              @click="emit('fullscreen')"
             />
           </template>
         </ButtonRow>
@@ -487,6 +504,10 @@ const peersText = computed(() => {
   margin-right: 0;
   padding: 0;
   border-radius: 50%;
+}
+
+.osd__button--round + .osd__button--round {
+  margin-left: calc(var(--u) * 18);
 }
 
 .osd__button :deep(.action-button__icon) {

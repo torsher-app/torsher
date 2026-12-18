@@ -100,6 +100,7 @@ import {
 import { usePlayback } from '../composables/usePlayback.ts'
 import { usePlayerTracks } from '../composables/usePlayerTracks.ts'
 import { usePlayerOsd } from '../composables/usePlayerOsd.ts'
+import { usePlayerFullscreen } from '../composables/usePlayerFullscreen.ts'
 import { usePlaybackSpeed } from '../composables/usePlaybackSpeed.ts'
 import { usePlayerArt } from '../composables/usePlayerArt.ts'
 import { useFocus } from '../focus/index.ts'
@@ -147,6 +148,7 @@ import {
   hasNativePlayer,
   hasWatchTogetherBridge,
 } from '../platform/android.ts'
+import { platform } from '../platform/index.ts'
 import {
   attachNativeVideo,
   nativeClockOffset,
@@ -298,7 +300,13 @@ const stageTitle = computed(
     ?? '',
 )
 
+const root = ref<HTMLElement>()
 const video = ref<HTMLVideoElement>()
+const fullscreen = usePlayerFullscreen({
+  target: root,
+  video,
+  enabled: platform === 'web',
+})
 // Ошибка сети — повтор; разбор сегментов не удался — ошибка медиа
 const hls = useHls((kind, detail) => {
   withActivePlayback(() => {
@@ -1696,6 +1704,7 @@ function exit(unavailable = false) {
   launch++
   leaving = true
   consent.cancel()
+  void fullscreen.exit()
   if (room) {
     void save('exit', diagnosticContext, checkpoint)
     if (!unavailable)
@@ -3373,6 +3382,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main
+    ref="root"
     class="player"
     @mousemove="onPointer"
     @click.capture="resetBack"
@@ -3531,6 +3541,8 @@ onBeforeUnmount(() => {
         :room-busy="openingRoom"
         :transport-locked="!!room && !room.host.value"
         :show-settings="!room"
+        :fullscreen-available="fullscreen.supported.value"
+        :fullscreen="fullscreen.active.value"
         :titled="
           !room
             && !!titleId
@@ -3551,6 +3563,7 @@ onBeforeUnmount(() => {
         @panel="openPanel"
         @next="playNext('OSD_next')"
         @from-start="playFromStart"
+        @fullscreen="fullscreen.toggle"
       />
 
       <PlayerSkip
