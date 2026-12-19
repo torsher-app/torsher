@@ -357,6 +357,7 @@ func run(listen, downloads, dataDir string, opts engineOptions, logger *slog.Log
 	defer func() {
 		stop()
 		<-restoring
+		engine.windows.close()
 	}()
 
 	// Сразу, а не после восстановления: `restore` тоже берёт блокировку и

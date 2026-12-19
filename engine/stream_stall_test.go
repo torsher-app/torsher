@@ -9,8 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/anacrolix/generics"
 	"github.com/anacrolix/torrent"
 	"github.com/anacrolix/torrent/metainfo"
+	"github.com/anacrolix/torrent/storage"
 	"golang.org/x/time/rate"
 )
 
@@ -25,6 +27,10 @@ func addAdditionalSeeder(t *testing.T, meta *metainfo.MetaInfo, name string, con
 	cfg := peerConfig()
 	cfg.Seed = true
 	cfg.DataDir = dir
+	cfg.DefaultStorage = storage.NewFileOpts(storage.NewFileClientOpts{
+		ClientBaseDir: dir,
+		UsePartFiles:  generics.Some(false),
+	})
 	if uploadLimit > 0 {
 		cfg.UploadRateLimiter = rate.NewLimiter(uploadLimit, 16<<10)
 	}
@@ -49,6 +55,9 @@ func addAdditionalSeeder(t *testing.T, meta *metainfo.MetaInfo, name string, con
 	return seeder
 }
 
+// Проверяет завершение чтения потока без гонок при одном лимитированном сидере
+// и двух быстрых; зависший пир с удержанием чанков (head-of-line в anacrolix
+// v1.61.0) этот тест не эмулирует
 func TestStreamReadsWithSlowAndFastSeeders(t *testing.T) {
 	fx := newNamedFixture(t, "StallCheck.mkv", 12*(256<<10))
 	engine, server := newTestEngine(t, t.TempDir())
