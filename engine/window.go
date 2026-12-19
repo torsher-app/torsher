@@ -26,15 +26,35 @@ const windowBatchBytes int64 = 64 << 20
 
 const minWindowBatchPieces = 4
 
+// Ближние недокачанные куски окна получают High, остальные куски батча —
+// Normal, чтобы быстрые сидеры не размазывались по всему окну наравне со
+// срочными кусками у позиции чтения
+const windowHighPieces = 4
+
 // Плеер на паузе не двигает позицию, а куски окна докачиваются: пересчёт
 // по таймеру выдаёт следующую порцию
 const windowRefresh = time.Second
 
+// После закрытия последнего потока приоритеты кусков снимаются сразу, но
+// лимит соединений `connStream` удерживается, чтобы перемотка или повторный
+// запрос плеера не сбрасывали набранных пиров
+var streamConnGrace = 30 * time.Second
+
+type graceEntry struct {
+	id    uint64
+	until time.Time
+	timer *time.Timer
+}
+
 type windows struct {
 	mu        sync.Mutex
 	byTorrent map[metainfo.Hash]*torrentWindows
+	grace     map[metainfo.Hash]graceEntry
+	graceSeq  uint64
 	// Поток открыт или закрыт: лимиты и соединения зависят от открытых потоков
 	streamChanged func(opened bool)
+	// Истекло окно удержания соединений после закрытия потока: нужен пересчёт очереди
+	graceExpired func()
 }
 
 // Живёт, пока раздача в движке: перемотка закрывает поток и открывает новый,
@@ -49,14 +69,53 @@ type torrentWindows struct {
 	// перезаписать свежий
 	updating sync.Mutex
 	// Куски, которым приоритет поставило окно: снимаем только их
-	marked map[int]struct{}
+	marked map[int]torrent.PiecePriority
 }
 
 func newWindows() *windows {
 	return &windows{
 		byTorrent:     map[metainfo.Hash]*torrentWindows{},
+		grace:         map[metainfo.Hash]graceEntry{},
 		streamChanged: func(bool) {},
+		graceExpired:  func() {},
 	}
+}
+
+func (w *windows) clearGraceLocked(hash metainfo.Hash) bool {
+	entry, ok := w.grace[hash]
+	if !ok {
+		return false
+	}
+	if entry.timer != nil {
+		entry.timer.Stop()
+	}
+	delete(w.grace, hash)
+	return true
+}
+
+func (w *windows) startGraceLocked(hash metainfo.Hash) {
+	w.clearGraceLocked(hash)
+	if streamConnGrace <= 0 {
+		return
+	}
+	w.graceSeq++
+	id := w.graceSeq
+	until := time.Now().Add(streamConnGrace)
+	timer := time.AfterFunc(streamConnGrace, func() {
+		w.mu.Lock()
+		entry, ok := w.grace[hash]
+		expired := ok && entry.id == id
+		if expired {
+			delete(w.grace, hash)
+		}
+		cb := w.graceExpired
+		w.mu.Unlock()
+
+		if expired && cb != nil {
+			cb()
+		}
+	})
+	w.grace[hash] = graceEntry{id: id, until: until, timer: timer}
 }
 
 type windowReader struct {
@@ -87,14 +146,16 @@ func (w *windows) open(t *torrent.Torrent, file *torrent.File, reader torrent.Re
 	r.piece.Store(-1)
 
 	w.mu.Lock()
-	tw, ok := w.byTorrent[t.InfoHash()]
+	hash := t.InfoHash()
+	w.clearGraceLocked(hash)
+	tw, ok := w.byTorrent[hash]
 	if !ok {
 		tw = &torrentWindows{
 			t:       t,
 			readers: map[*windowReader]struct{}{},
-			marked:  map[int]struct{}{},
+			marked:  map[int]torrent.PiecePriority{},
 		}
-		w.byTorrent[t.InfoHash()] = tw
+		w.byTorrent[hash] = tw
 	}
 	if len(tw.readers) == 0 {
 		tw.stop = make(chan struct{})
@@ -140,6 +201,7 @@ func (r *windowReader) Close() error {
 			closed = true
 			if len(tw.readers) == 0 {
 				close(tw.stop)
+				r.owner.startGraceLocked(r.t.InfoHash())
 			}
 		}
 	}
@@ -198,6 +260,7 @@ type pieceSpan struct {
 // и будут сняты со счёта — `Close` найдёт, что раздачи уже нет
 func (w *windows) forget(hash metainfo.Hash) {
 	w.mu.Lock()
+	w.clearGraceLocked(hash)
 	tw, ok := w.byTorrent[hash]
 	open := 0
 	if ok {
@@ -222,6 +285,18 @@ func (w *windows) streaming(hash metainfo.Hash) bool {
 	tw := w.byTorrent[hash]
 
 	return tw != nil && len(tw.readers) > 0
+}
+
+// У раздачи открыт поток или ещё действует окно удержания соединений после его закрытия
+func (w *windows) streamConnActive(hash metainfo.Hash) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	if tw := w.byTorrent[hash]; tw != nil && len(tw.readers) > 0 {
+		return true
+	}
+	entry, ok := w.grace[hash]
+	return ok && time.Now().Before(entry.until)
 }
 
 // Кусок нужен открытому потоку: от куска под позицией до конца окна или
@@ -255,8 +330,14 @@ func (w *windows) streamPiece(t *torrent.Torrent, index int) bool {
 // поставит их снова. Нужно паузе: см. `setPaused`
 func (w *windows) release(hash metainfo.Hash) {
 	w.mu.Lock()
+	cleared := w.clearGraceLocked(hash)
 	tw := w.byTorrent[hash]
+	cb := w.graceExpired
 	w.mu.Unlock()
+
+	if cleared && cb != nil {
+		cb()
+	}
 
 	if tw == nil {
 		return
@@ -302,7 +383,7 @@ func (tw *torrentWindows) update(owner *windows) {
 	owner.mu.Unlock()
 
 	batch := max(int(windowBatchBytes/tw.t.Info().PieceLength), minWindowBatchPieces)
-	wanted := map[int]struct{}{}
+	wanted := map[int]torrent.PiecePriority{}
 
 	for _, span := range spans {
 		missing := 0
@@ -310,7 +391,13 @@ func (tw *torrentWindows) update(owner *windows) {
 			if tw.t.Piece(index).State().Complete {
 				continue
 			}
-			wanted[index] = struct{}{}
+			priority := torrent.PiecePriorityNormal
+			if missing < windowHighPieces {
+				priority = torrent.PiecePriorityHigh
+			}
+			if prev, ok := wanted[index]; !ok || priority > prev {
+				wanted[index] = priority
+			}
 			missing++
 		}
 	}
@@ -322,10 +409,10 @@ func (tw *torrentWindows) update(owner *windows) {
 		}
 	}
 
-	for index := range wanted {
-		if _, ok := tw.marked[index]; !ok {
-			tw.t.Piece(index).SetPriority(torrent.PiecePriorityHigh)
-			tw.marked[index] = struct{}{}
+	for index, priority := range wanted {
+		if prev, ok := tw.marked[index]; !ok || prev != priority {
+			tw.t.Piece(index).SetPriority(priority)
+			tw.marked[index] = priority
 		}
 	}
 }

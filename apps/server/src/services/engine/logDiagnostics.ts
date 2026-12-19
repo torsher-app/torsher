@@ -8,6 +8,7 @@ const peers = {
   found: count,
   seeders: count,
   halfOpen: count,
+  pendingPeers: count.optional(),
 }
 const stream = {
   infoHash,
@@ -71,6 +72,7 @@ export const engineDiagnosticEvents = {
         statsAgeMs: duration,
         ...peers,
         downRate: count,
+        upRate: count.optional(),
       }),
     ]),
     numbers: [
@@ -82,7 +84,9 @@ export const engineDiagnosticEvents = {
       'found',
       'seeders',
       'halfOpen',
+      'pendingPeers',
       'downRate',
+      'upRate',
     ],
     booleans: ['statsKnown'],
   },
@@ -105,6 +109,7 @@ export const engineDiagnosticEvents = {
         statsAgeMs: duration,
         ...peers,
         downRate: count,
+        upRate: count.optional(),
       }),
     ]),
     numbers: [
@@ -113,8 +118,10 @@ export const engineDiagnosticEvents = {
       'found',
       'seeders',
       'halfOpen',
+      'pendingPeers',
       'statsAgeMs',
       'downRate',
+      'upRate',
     ],
     booleans: ['statsKnown'],
   },

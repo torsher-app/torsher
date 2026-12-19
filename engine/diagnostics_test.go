@@ -72,7 +72,7 @@ func TestStreamDiagnosticStallResumedAndTimers(t *testing.T) {
 			source := &blockedDiagnosticReader{ctx: ctx, entered: make(chan struct{}, 1), release: make(chan struct{}), n: tc.n, err: tc.err}
 			hash := metainfo.Hash{1}
 			speeds := newSpeedTracker()
-			snapshots := map[metainfo.Hash]peerDiagnosticSnapshot{hash: {time.Now(), 3, 12, 2, 1, 8192}}
+			snapshots := map[metainfo.Hash]peerDiagnosticSnapshot{hash: {time.Now(), 3, 12, 2, 1, 4, 8192, 4096}}
 			speeds.diagnostics.Store(&snapshots)
 			reader := &streamDiagnostics{Reader: source, ctx: ctx, logger: slog.New(slog.NewTextHandler(&out, nil)), speeds: speeds, hash: hash, fileIndex: 2, offset: 8192, pieceLength: 1024, first: 5 * time.Millisecond, every: 10 * time.Millisecond}
 			done := make(chan error, 1)
@@ -97,7 +97,7 @@ func TestStreamDiagnosticStallResumedAndTimers(t *testing.T) {
 			if got := strings.Contains(text, "event=engine.stream_resumed"); got != (tc.n > 0 && !tc.cancel) {
 				t.Fatalf("resumed=%v, log=%s", got, text)
 			}
-			if !strings.Contains(text, "seeders=2") || !strings.Contains(text, "statsKnown=true") || !strings.Contains(text, "piece=8") {
+			if !strings.Contains(text, "seeders=2") || !strings.Contains(text, "pendingPeers=4") || !strings.Contains(text, "upRate=4096") || !strings.Contains(text, "statsKnown=true") || !strings.Contains(text, "piece=8") {
 				t.Fatal(text)
 			}
 			time.Sleep(20 * time.Millisecond)

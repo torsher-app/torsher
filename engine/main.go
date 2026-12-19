@@ -221,6 +221,9 @@ func newClientConfig(downloads, dataDir string, opts engineOptions) (*torrent.Cl
 	}
 	cfg.KeepAliveTimeout = peerKeepAlive
 	cfg.EstablishedConnsPerTorrent = opts.live.ConnsPerTorrent
+	// Дефолт anacrolix (64 МиБ) меньше суммы окна просмотра и readahead:
+	// поднимаем порог, чтобы незавершённые куски окна не блокировали срочные запросы
+	cfg.MaxUnverifiedBytes = 128 << 20
 	// Свои ограничители, а не общий `unlimited` пакета: `SetLimit` у него
 	// поменял бы лимит всем клиентам процесса
 	cfg.DownloadRateLimiter = speedLimits.download
