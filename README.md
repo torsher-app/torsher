@@ -37,7 +37,7 @@ Your home cinema in one container.
 </p>
 
 <p align="center">
-  <sub>Runs on x86-64 and arm64 Linux · Watch in a browser or on LG webOS</sub>
+  <sub>Runs on x86-64 and arm64 Linux · Watch in a browser, on LG webOS or Android TV</sub>
   <br>
   <sub>Titles and artwork in the picture are made up.</sub>
 </p>
@@ -93,7 +93,7 @@ What you watch stays in a cache that cleans itself up. **Keep** moves the file i
 Movies and series with posters, descriptions, cast and ratings from TMDB.
 
 - Arrows, OK and Back on the remote, or the Magic Remote pointer and a mouse in any browser
-- Profiles for the household, each with its own progress, diary, lists, ratings, language and optional PIN — plus **For Two** shared movie picks, **Watch Together** in the browser, and invited guest accounts with owner-approved media requests
+- Profiles for the household, each with its own progress, diary, lists, ratings, language and optional PIN — plus **For Two** shared movie picks, **Watch Together** across browsers and TV apps, and invited guest accounts with owner-approved media requests
 - Import watched marks from Jellyfin, sync completed watches with Simkl, and auto-fill Watch later from public MDBList lists
 - Progress belongs to the title, not the file: switch the release and keep your place
 - Written for the browser engine of LG TVs from 2020

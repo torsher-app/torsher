@@ -13,9 +13,9 @@ How to set up profiles, invite guests and review their media requests, connect a
 
 ## Guests and requests
 
-Use <Ui k="panel.nav.people" /> → <Ui k="guest.invite" />. Enter the showcase address the guest can reach, select the libraries to share, and choose an age limit. Enable <Ui k="guest.canRequest" /> if you want the guest to be able to request a movie or a completed season. Copy the invitation and give it directly to the guest. It can be used once and expires after 48 hours.
+Use <Ui k="panel.nav.people" /> → <Ui k="guest.invite" />. Enter the showcase address the guest can reach, select the libraries to share, and choose an age limit. Enable <Ui k="guest.canRequest" /> if you want the guest to be able to request a movie or a completed season. Copy the invitation or share the QR code shown in the dialog directly with the guest. It can be used once and expires after 48 hours.
 
-A guest signs in to the showcase with their own username and password (using <Ui k="guest.signIn" /> in a browser or <Ui k="guest.guestTvSetup" /> on a TV). Their progress stays with their guest profile across browser and TV. The household profile chooser continues to list household profiles. The control panel and its administrative API require the owner's session. Use the guest entry in <Ui k="panel.nav.people" /> to change library access, revoke an individual device, revoke an unused invitation with <Ui k="guest.revokeInvitation" />, disable the account or generate a password reset link. A reset link works once and expires after one hour. Revoking the account or a device ends playback started with that access.
+A guest signs in to the showcase with their own username and password (using <Ui k="guest.signIn" /> in a browser or <Ui k="guest.guestTvSetup" /> on a TV). Their progress stays with their guest profile across browser and TV. The household profile chooser continues to list household profiles. The control panel and its administrative API require the owner's session. Use the guest entry in <Ui k="panel.nav.people" /> to connect a guest's TV by code with <Ui k="guest.connectTv" />, change library access, revoke an individual device, revoke an unused invitation with <Ui k="guest.revokeInvitation" />, disable the account or generate a password reset link. A reset link works once and expires after one hour. Revoking the account or a device ends playback started with that access.
 
 The guest opens a missing title in the showcase and selects <Ui k="guest.requestMovie" /> or <Ui k="guest.requestSeason" /> for a completed season. In the showcase side menu, guests have <Ui k="guest.myRequests" /> (where they see request status and can select <Ui k="guest.cancelRequest" /> while a request is pending review) and <Ui k="panel.people.devices.group" />. New requests appear in the panel bell and in notification channels with the <Ui k="panel.notifications.groups.downloads" /> group enabled. From <Ui k="guest.requests" /> in <Ui k="panel.nav.people" /> you can select <Ui k="guest.decline" /> or <Ui k="guest.chooseSource" /> to pick a release in the showcase. Starting the selected download approves the request. When compatible work is already in the queue, select <Ui k="guest.attachDownload" /> to use it. It becomes available when its files can actually be played from a library shared with the guest. A new request can be fulfilled by a file that already arrives from another download or a manual import.
 
@@ -137,9 +137,8 @@ Select <Ui k="panel.nav.logs" /> in a device’s menu to open its related journa
 
 ### Connect a device
 
-1. Open Torsher on the TV or in a browser: it shows a six-character code.
-2. Select <Ui k="panel.people.pairDevice" />.
-3. Enter the <Ui k="panel.people.pair.code" /> and a <Ui k="panel.people.pair.name" />, then select <Ui k="panel.people.pair.submit" />.
+1. Open Torsher on the TV or in a browser: it shows a QR code and a six-character code.
+2. Scan the QR code on your phone to open the pairing dialog with the code prefilled, or select <Ui k="panel.people.pairDevice" /> and enter the <Ui k="panel.people.pair.code" /> and a <Ui k="panel.people.pair.name" />, then select <Ui k="panel.people.pair.submit" />.
 
 A code is valid for 10 minutes. The profile is chosen on the device itself. See [Connect a device](/docs/tv/connect).
 

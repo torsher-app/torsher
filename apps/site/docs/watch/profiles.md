@@ -63,7 +63,7 @@ In [For Two](/docs/watch/mine#for-two), a protected profile uses its PIN once to
 
 ## Profile language
 
-The showcase language sets the interface and the descriptions of titles on the TV: English or Russian. With <Ui k="panel.people.profiles.deviceLanguage" />, the TV uses its own language if Torsher has it, and English otherwise.
+The showcase language sets the interface and the descriptions of titles on the TV: English, Russian or Simplified Chinese. With <Ui k="panel.people.profiles.deviceLanguage" />, the TV uses its own language if Torsher has it, and English otherwise.
 
 ## Age limit
 
