@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.12.0 (2026-12-22)
+
+### Features
+
+- **server:** schedule indexer search requests round-robin (#299) ([c418b68](https://github.com/torsher-app/torsher/commit/c418b6814dfdf7b2db6bc2a66f9b3bfd92144319))
+- **guests:** add QR codes for TV pairing and invitations (#297) ([d30df2a](https://github.com/torsher-app/torsher/commit/d30df2a59f5b38d177ade22764ce0e60cb5609b3))
+- **web:** adapt panel shell, filters, and overlays for mobile portrait and landscape (#296) ([9c00c04](https://github.com/torsher-app/torsher/commit/9c00c040ae9bcc5737c51015c48479e2da738236))
+- **tv:** add fullscreen toggle and mobile landscape lock to browser player (#294) ([38c435a](https://github.com/torsher-app/torsher/commit/38c435ac223fbca07706e415a4a14cac32cfafc0))
+- **torrents:** manual torrent playback and TV watch while downloading (#293) ([0eaafe6](https://github.com/torsher-app/torsher/commit/0eaafe65831c4bf3107b83b3bb57a8b186eea87d))
+- **web:** improve download card file selection and layout (#290) ([d4f0855](https://github.com/torsher-app/torsher/commit/d4f085543fd90fe1a5071435e15f3ea65c5bcad0))
+
+### Bug Fixes
+
+- **torrents:** separate tracker errors and recover rejected private torrents (#303) ([4b87287](https://github.com/torsher-app/torsher/commit/4b87287e5e5253a0c029ed2fc432837d44330ebc))
+- **backups:** reject protected backup directories before disk usage check (#302) ([1fc288c](https://github.com/torsher-app/torsher/commit/1fc288c9e5cdd87526990a51faadc4ab32345617))
+- **tv:** fall back to hls when direct audio codec fails (#301) ([b4a42b2](https://github.com/torsher-app/torsher/commit/b4a42b2291c1a58674bebe59143348ae37e615b6))
+- **release-parser:** parse SxxExx episode tokens with dash-separated title (#300) ([32fbe5f](https://github.com/torsher-app/torsher/commit/32fbe5f240b41d789212e3368a5f46457a263219))
+- **tv:** align guest login and TV pairing screens with showcase UI tokens (#295) ([e73483e](https://github.com/torsher-app/torsher/commit/e73483e1fcbe13804d1a15ebe6283088a110726e))
+- **server:** stop ffmpeg frame leak and align fps rounding (#292) ([e911987](https://github.com/torsher-app/torsher/commit/e9119873be6e8c4b49a332f7605729faef798ece))
+
+### Other
+
+- docs(readme,site): refresh README, landing mockups, and demo artwork (#305) ([9ae9bda](https://github.com/torsher-app/torsher/commit/9ae9bdac19f3c6d45fd4349e97351f77b641cf01))
+
 ## 1.11.0 (2026-12-07)
 
 ### Features
