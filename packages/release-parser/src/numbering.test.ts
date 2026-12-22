@@ -46,6 +46,9 @@ describe('episode numbering evidence', () => {
     'Iverne Clock Atlas Part 2 S02E01 1080p',
     'Iverne Clock Atlas S02E01 Part 2 1080p',
     'Iverne Clock Atlas S00E01 1080p',
+    'Show S01E01-Pilot',
+    'Show S01E01–Pilot',
+    'Show S01E01-1984',
   ])('preserves explicit season notation in %s', (title) => {
     const parsed = parseRelease(title)
     expect(classifyEpisodeNumbering(parsed)).toBeUndefined()

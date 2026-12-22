@@ -53,6 +53,8 @@ const LEADING_NUMBER = /^[#№]?(\d{1,4})(?=$|[\s.\-_)\]])/
 // Число отдельным словом, но не часть `5.1` или `2.0`
 const LONE_NUMBER
   = /(?:^|[\s\-_[(]|(?<!\d)\.)(\d{1,3})(?=$|[\s\-_\])]|\.(?!\d))/g
+const BARE_DASH_EPISODE_RANGE
+  = /(?<![\da-z])s\d{1,2}e(\d{1,4})-(\d{1,4})(?![\da-z])/gi
 
 // Маленькое видео рядом с большими — сэмпл, даже если так не названо
 const SAMPLE_SHARE = 0.05
@@ -213,8 +215,49 @@ export function matchFiles(
     return match
   })
 
+  resolveConflictingDashRanges(
+    matches,
+    split.map(item => item.name),
+  )
   assignByOrder(matches, parsed)
   return matches
+}
+
+function hasBareDashRange(name: string, from: number, to: number) {
+  for (const match of name.matchAll(BARE_DASH_EPISODE_RANGE)) {
+    if (Number(match[1]) === from && Number(match[2]) === to)
+      return true
+  }
+  return false
+}
+
+/**
+ * Сбрасывает `episodeTo` у `SxxExx-NN` (например, название серии «42» или «100 Days»),
+ * если в том же сезоне есть отдельное видео с серией из диапазона `(episode, episodeTo]`.
+ */
+function resolveConflictingDashRanges(matches: FileMatch[], names: string[]) {
+  const videos = matches.filter(
+    match => match.kind === 'video' && match.episode !== undefined,
+  )
+  for (let i = 0; i < matches.length; i++) {
+    const match = matches[i]!
+    if (
+      match.episode === undefined
+      || match.episodeTo === undefined
+      || match.episodeTo <= match.episode
+      || !hasBareDashRange(names[i]!, match.episode, match.episodeTo)
+    ) {
+      continue
+    }
+    const conflicts = videos.some(
+      other =>
+        other.season === match.season
+        && other.episode! > match.episode!
+        && other.episode! <= match.episodeTo!,
+    )
+    if (conflicts)
+      delete match.episodeTo
+  }
 }
 
 /**
