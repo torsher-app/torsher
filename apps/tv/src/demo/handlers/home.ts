@@ -18,7 +18,7 @@ import {
 } from '@torsher/demo/titles'
 import { personalContinueCard } from '../../lib/minePersonal.ts'
 import { personalHomeContinue } from './mine.ts'
-import { backdropFor } from '../art.ts'
+import { backdropFor, hasBackdropPhoto } from '../art.ts'
 import { cardFor, cardsOf } from '../cards.ts'
 import { isInLibrary, libraryTitleIds } from '../library.ts'
 import {
@@ -74,7 +74,9 @@ function continueCard(title: DemoTitle): ContinueCard | undefined {
 
   return {
     ...cardFor(title),
-    image: episode?.still ?? backdropFor(title),
+    image: hasBackdropPhoto(title)
+      ? backdropFor(title)
+      : (episode?.still ?? backdropFor(title)),
     season: target.season,
     episode: target.episode,
     episodeTitle: episode?.title,
@@ -111,11 +113,16 @@ export function continueRow(
     .sort((a, b) => b.at - a.at)
     .flatMap(({ title }) => continueCard(title) ?? [])
 
+  const allItems = [...cycles, ...items]
+  const clean
+    = typeof location !== 'undefined'
+      && new URLSearchParams(location.search).has('clean')
+
   return {
     id: 'continue',
     kind: 'continue',
     title: 'home.rows.continue',
-    items: [...cycles, ...items],
+    items: clean ? allItems.slice(0, 3) : allItems,
   }
 }
 
@@ -169,7 +176,7 @@ function newEpisodes(): EpisodeCard[] {
         season: next.season,
         episode: next.episode,
         episodeTitle: episode?.title,
-        image: episode?.still,
+        image: hasBackdropPhoto(title) ? backdropFor(title) : episode?.still,
         airDate,
         newCount: next.newCount,
       },

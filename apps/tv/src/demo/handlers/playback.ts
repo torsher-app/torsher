@@ -24,6 +24,7 @@ import type {
 } from '@torsher/api-client'
 import type { DemoTitle } from '@torsher/demo/titles'
 import bbbVideo from '@torsher/demo/media/bbb-demo.mp4?url'
+import chargeVideo from '@torsher/demo/media/charge-demo.mp4?url'
 import sintelVideo from '@torsher/demo/media/sintel-demo.mp4?url'
 import tosVideo from '@torsher/demo/media/tos-demo.mp4?url'
 import {
@@ -70,6 +71,12 @@ const FILMS: Film[] = [
     url: tosVideo,
     seconds: 734,
     size: 372_178_639,
+  },
+  {
+    title: titleNamed('Charge'),
+    url: chargeVideo,
+    seconds: 263,
+    size: 162_400_000,
   },
 ]
 

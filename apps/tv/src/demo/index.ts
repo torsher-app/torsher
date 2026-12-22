@@ -1,7 +1,7 @@
 import { trackScreen } from '@torsher/demo/analytics'
 import { handle, UNAVAILABLE } from '@torsher/demo/router'
 import { createApp } from 'vue'
-import { i18n } from '../i18n.ts'
+import { applyLanguage, i18n } from '../i18n.ts'
 import { router } from '../router.ts'
 import DemoBar from './DemoBar.vue'
 import NarrowGate from './NarrowGate.vue'
@@ -66,6 +66,13 @@ function mountBar() {
  * предупреждает, что витрина свёрстана под большой экран
  */
 export function installDemo(start: () => void) {
+  const params = new URLSearchParams(location.search)
+  const lang = params.get('lang')
+  const clean = params.has('clean')
+
+  if (lang)
+    applyLanguage(lang)
+
   patchFetch()
   // У стартового маршрута путь тоже `/`, его узнаём по пустому `matched`
   router.afterEach((to, from, failure) => {
@@ -74,7 +81,8 @@ export function installDemo(start: () => void) {
   })
 
   if (!isNarrowFirstVisit()) {
-    mountBar()
+    if (!clean)
+      mountBar()
     start()
     return
   }
@@ -91,7 +99,8 @@ export function installDemo(start: () => void) {
 
       gate.unmount()
       host.remove()
-      mountBar()
+      if (!clean)
+        mountBar()
       start()
     },
   }).use(i18n)

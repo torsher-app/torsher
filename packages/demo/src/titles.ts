@@ -453,6 +453,21 @@ export const TITLES: DemoTitle[] = [
     font: 'sans',
     real: { slug: 'tos', director: 'Ian Hubert' },
   },
+  {
+    id: 'tmdb:movie:9900103',
+    kind: 'movie',
+    title: 'Charge',
+    year: 2022,
+    genres: ['Action', 'Sci-Fi'],
+    overview:
+      'An elderly scavenger breaks into a guarded energy facility and faces a deadly robot to claim a power cell.',
+    runtime: 4,
+    rating: 0,
+    art: ['#0e151d', '#243a4d', '#d9984a'],
+    motif: 'city',
+    font: 'sans',
+    real: { slug: 'charge', director: 'Hjalti Hjálmarsson' },
+  },
 ]
 
 const byId = new Map(TITLES.map(title => [title.id, title]))

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { format, label } from '../../ui.ts'
+import lanternsBackdrop from '../../../../../packages/demo/media/lanterns-vell-backdrop.jpg'
 
 /**
  * The player controls drawn from `apps/tv` (PlayerOsd): a movie with several
@@ -38,10 +39,13 @@ const buttons = [
     aria-label="Torsher player playing a movie with the on-screen controls: Back, the title and file name, the clock, download speed, buffer and connected peers, the timeline in focus, and the Audio, Subtitles, Source and Settings buttons"
   >
     <div class="picture" aria-hidden="true">
-      <div class="moon" />
-      <div class="peak peak-1" />
-      <div class="peak peak-2" />
-      <div class="snow" />
+      <img
+        class="picture-img"
+        :src="lanternsBackdrop"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      >
     </div>
 
     <div class="osd">
@@ -189,47 +193,14 @@ const buttons = [
 
 .picture {
   overflow: hidden;
-  background: linear-gradient(180deg, #0c1624 0%, #1d3247 45%, #6d8798 70%, #dfe7ec 100%);
+  background: #0c1624;
 }
 
-.picture > div {
-  position: absolute;
-}
-
-.moon {
-  top: calc(var(--u) * 130);
-  left: calc(var(--u) * 1380);
-  width: calc(var(--u) * 120);
-  height: calc(var(--u) * 120);
-  border-radius: 50%;
-  background: radial-gradient(circle, #fbf6e8 0%, #e9e2cf 50%, rgba(233, 226, 207, 0) 72%);
-}
-
-.peak {
-  right: 0;
-  bottom: 0;
-  left: 0;
-}
-
-.peak-1 {
-  height: calc(var(--u) * 640);
-  background: #4a6476;
-  clip-path: polygon(0 58%, 14% 30%, 26% 48%, 40% 8%, 54% 40%, 66% 18%, 80% 44%, 92% 22%, 100% 36%, 100% 100%, 0 100%);
-}
-
-.peak-2 {
-  height: calc(var(--u) * 420);
-  background: #2c3f4d;
-  clip-path: polygon(0 50%, 20% 24%, 34% 46%, 50% 16%, 64% 42%, 78% 20%, 100% 48%, 100% 100%, 0 100%);
-}
-
-.snow {
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: calc(var(--u) * 200);
-  background: linear-gradient(180deg, #c9d6de 0%, #eef3f6 100%);
-  clip-path: polygon(0 40%, 30% 20%, 55% 45%, 80% 25%, 100% 40%, 100% 100%, 0 100%);
+.picture-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .scrim-top,

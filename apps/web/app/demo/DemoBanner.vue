@@ -6,6 +6,13 @@ const { t } = useI18n()
 const route = useRoute()
 const { baseURL } = useRuntimeConfig().app
 
+const isClean
+  = typeof location !== 'undefined'
+    && new URLSearchParams(location.search).has('clean')
+
+if (isClean && typeof document !== 'undefined')
+  document.documentElement.style.setProperty('--demo-bar', '0px')
+
 // Сценарий выбирается при загрузке: ссылка перезагружает демо целиком
 const scenarioLink = isFresh
   ? { href: baseURL, label: 'panel.demo.skipToPanel' }
@@ -18,6 +25,7 @@ const note = computed(() =>
 
 <template>
   <div
+    v-if="!isClean"
     class="demo-bar fixed inset-x-0 top-0 z-40 flex items-center gap-3 bg-foreground px-4 text-[13px] text-background"
   >
     <span
