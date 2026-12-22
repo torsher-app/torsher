@@ -34,9 +34,15 @@ function profile(
   }
 }
 
-const demoLanguage
+const demoLangParam
   = typeof location !== 'undefined'
     ? new URLSearchParams(location.search).get('lang')
+    : null
+const demoLanguage: Profile['language']
+  = demoLangParam === 'ru_RU'
+    || demoLangParam === 'en_US'
+    || demoLangParam === 'zh_CN'
+    ? demoLangParam
     : null
 
 // Те же профили, что в демо панели
