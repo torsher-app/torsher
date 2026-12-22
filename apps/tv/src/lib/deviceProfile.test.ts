@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { deviceProfileOf, webosRoomProfile } from './deviceProfile.ts'
+import {
+  deviceProfileOf,
+  webosRoomProfile,
+  withoutAudioCodecs,
+} from './deviceProfile.ts'
 
 function supportOf(
   types: string[],
@@ -87,5 +91,29 @@ describe('webosRoomProfile', () => {
         supportOf(['application/vnd.apple.mpegurl'], { webos: true }),
       ).hls,
     ).toBe(false)
+  })
+})
+
+describe('withoutAudioCodecs', () => {
+  it('returns the same profile when nothing is excluded or audio is empty', () => {
+    const profile = deviceProfileOf(supportOf(CHROME))
+    const empty = { ...profile, audio: [] }
+
+    expect(withoutAudioCodecs(profile, new Set())).toBe(profile)
+    expect(withoutAudioCodecs(empty, new Set(['ac3']))).toBe(empty)
+  })
+
+  it('removes excluded codecs without mutating the original profile', () => {
+    const profile = deviceProfileOf(
+      supportOf([...CHROME, 'audio/mp4; codecs="ac-3"']),
+    )
+    const filtered = withoutAudioCodecs(profile, new Set(['ac3', 'dts']))
+
+    expect(filtered).not.toBe(profile)
+    expect(filtered).toEqual({
+      ...profile,
+      audio: ['aac', 'mp3', 'opus'],
+    })
+    expect(profile.audio).toContain('ac3')
   })
 })

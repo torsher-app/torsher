@@ -44,8 +44,9 @@ import {
   browserMediaSupport,
   deviceProfileOf,
   webosRoomProfile,
+  withoutAudioCodecs,
 } from '../lib/deviceProfile.ts'
-import { startErrorAction } from '../lib/player.ts'
+import { directAudioFallbackCodec, startErrorAction } from '../lib/player.ts'
 import { nativeDeviceProfile } from '../platform/android.ts'
 import { isWebos } from '../platform/webos.ts'
 
@@ -82,6 +83,13 @@ const progressClientId = playbackIdentity()
 let progressSequence = 0
 
 let profile: CreatePlaybackInput['device'] | undefined
+const failedAudioCodecs = new Set<string>()
+
+/** Reset cached device profile and failed audio codecs (used in tests). */
+export function resetFailedAudioCodecs() {
+  failedAudioCodecs.clear()
+  profile = undefined
+}
 
 /**
  * Профиль плеера один на запуск витрины: возможности не меняются. В оболочке
@@ -94,7 +102,7 @@ function deviceProfile(room?: CreatePlaybackInput['room']) {
   profile
     ??= (nativeDeviceProfile() as CreatePlaybackInput['device'] | undefined)
       ?? deviceProfileOf(browserMediaSupport(isWebos()))
-  return profile
+  return withoutAudioCodecs(profile, failedAudioCodecs)
 }
 
 /**
@@ -677,18 +685,18 @@ export function usePlayback(
       return
 
     closed.add(id)
-    api.playback
+    const done = api.playback
       .postPlaybackError(id, {
         error: kind,
         ...failure,
         detail: addon ? undefined : failure.detail?.slice(0, 300),
       })
       .catch(() => {})
-      .finally(() => {
+      .then(() => {
         const request = context.actionId
           ? api.playback.deletePlayback(id, diagnosticParams(context))
           : api.playback.deletePlayback(id)
-        request.then(
+        return request.then(
           () =>
             diagnostic(
               {
@@ -713,6 +721,48 @@ export function usePlayback(
             ),
         )
       })
+      .then(() => {
+        closing.delete(id)
+      })
+    closing.set(id, done)
+    return done
+  }
+
+  function fallbackAudioCodec(
+    audioCodec: string | null | undefined,
+    failure: PlayerFailure,
+    badPieces = 0,
+    allowDecodeFallback = true,
+  ) {
+    const current = playback.value
+    const device = deviceProfile(room)
+    const codec = directAudioFallbackCodec({
+      mode: current?.mode,
+      reasons: current?.reasons,
+      mediaError: failure.mediaError,
+      audioCodec,
+      deviceAudio: device.audio,
+      deviceHls: !!device.hls,
+      badPieces,
+      allowDecodeFallback,
+    })
+    if (!codec)
+      return false
+
+    failedAudioCodecs.add(codec)
+    if (addon && current?.sessionId && !closed.has(current.sessionId)) {
+      api.playback
+        .postPlaybackError(current.sessionId, {
+          error: 'unsupported',
+          ...failure,
+          detail: undefined,
+        })
+        .catch(() => {})
+    }
+    else {
+      report('unsupported', failure)
+    }
+    return true
   }
 
   /**
@@ -934,6 +984,7 @@ export function usePlayback(
     start,
     close,
     fail,
+    fallbackAudioCodec,
     freshStats,
     pollStats,
     stopStats,

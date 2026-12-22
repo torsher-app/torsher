@@ -108,6 +108,20 @@ export function webosRoomProfile(support: MediaSupport): DeviceProfileInput {
   }
 }
 
+/** Return a copy of the profile without audio codecs that failed native decoding. */
+export function withoutAudioCodecs(
+  profile: DeviceProfileInput,
+  excluded: ReadonlySet<string>,
+): DeviceProfileInput {
+  if (excluded.size === 0 || !profile.audio?.length)
+    return profile
+
+  return {
+    ...profile,
+    audio: profile.audio.filter(codec => !excluded.has(codec)),
+  }
+}
+
 /** Возможности этого браузера */
 export function browserMediaSupport(webos: boolean): MediaSupport {
   const video = document.createElement('video')

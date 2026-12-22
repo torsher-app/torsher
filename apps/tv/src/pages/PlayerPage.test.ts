@@ -1,4 +1,8 @@
-import type { SourceCandidate, TorrentStats } from '@torsher/api-client'
+import type {
+  MediaAudioTrack,
+  SourceCandidate,
+  TorrentStats,
+} from '@torsher/api-client'
 import type { SourceChoice } from '../components/SourcesScreen.vue'
 import type { Ref } from 'vue'
 import type { PlaybackRestart } from '../composables/usePlayback.ts'
@@ -43,6 +47,7 @@ const mocks = vi.hoisted(() => ({
   roomReport: vi.fn(),
   detach: vi.fn(),
   fail: vi.fn(),
+  fallbackAudioCodec: vi.fn(),
   save: vi.fn(),
   capture: vi.fn(),
   appliedAudioStream: vi.fn(),
@@ -171,6 +176,8 @@ vi.mock('../composables/useHls.ts', () => ({
 }))
 let mediaRef: Ref<HTMLVideoElement | undefined>
 let mode = 'direct'
+let audioTracks: MediaAudioTrack[] = []
+const activeAudioTrack = ref<MediaAudioTrack | undefined>(undefined)
 let roomMediaGeneration: number | undefined
 let observationGeneration: string | undefined
 let reasons: string[] = []
@@ -184,7 +191,7 @@ vi.mock('../composables/usePlayback.ts', () => ({
       sessionId: 'playback-fixture',
       observationGeneration,
       roomMediaGeneration,
-      media: { audio: [], subtitles: [] },
+      media: { audio: audioTracks, subtitles: [] },
       streamUrl: '/stream',
       mode,
       reasons,
@@ -206,6 +213,7 @@ vi.mock('../composables/usePlayback.ts', () => ({
     stopStats: vi.fn(),
     close: vi.fn(),
     fail: mocks.fail,
+    fallbackAudioCodec: mocks.fallbackAudioCodec,
     saveWatchState: mocks.save,
     captureCheckpoint: mocks.capture,
   }),
@@ -221,7 +229,7 @@ vi.mock('../composables/usePlayerTracks.ts', () => ({
     video.value = mocks.media
     mocks.restart = restart
     return {
-      audioTrack: ref(undefined),
+      audioTrack: activeAudioTrack,
       selection: () =>
         mocks.selectedSubtitle ? { subtitle: mocks.selectedSubtitle } : {},
       refresh: vi.fn(),
@@ -360,6 +368,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocks.clockOffset = 0
   mode = 'direct'
+  audioTracks = []
+  activeAudioTrack.value = undefined
   roomMediaGeneration = undefined
   observationGeneration = undefined
   reasons = []
@@ -406,6 +416,7 @@ beforeEach(() => {
   mocks.nativeSnapshot.mockReturnValue(undefined)
   sourceClock.value = false
   mocks.start.mockResolvedValue('ready')
+  mocks.fallbackAudioCodec.mockReturnValue(false)
   mocks.attach.mockResolvedValue(true)
   mocks.play.mockResolvedValue(undefined)
   mocks.media = {
@@ -2162,4 +2173,124 @@ it('exits active fullscreen when leaving the player', async () => {
 
   controls.exit()
   expect(exitFullscreen).toHaveBeenCalledTimes(1)
+})
+
+it('restarts playback when direct audio codec fallback handles a media error', async () => {
+  audioTracks = [
+    {
+      index: 1,
+      codec: 'ac3',
+      language: 'eng',
+      title: null,
+      studio: null,
+      voiceType: null,
+      channels: 6,
+      bitrate: 384_000,
+      default: true,
+    },
+  ]
+  mocks.fallbackAudioCodec.mockReturnValue(true)
+  await mount()
+  mocks.start.mockClear()
+  Object.assign(mocks.media, {
+    error: { code: 4, message: 'Codec unsupported' },
+  })
+
+  controls.onError()
+  await settle()
+
+  expect(mocks.fallbackAudioCodec).toHaveBeenCalledWith(
+    'ac3',
+    expect.objectContaining({ mediaError: 4, detail: 'Codec unsupported' }),
+    0,
+    false,
+  )
+  expect(mocks.start).toHaveBeenCalledTimes(1)
+  expect(mocks.fail).not.toHaveBeenCalled()
+})
+
+it('prefers the active audio track codec and allows decode fallback on verified media', async () => {
+  audioTracks = [
+    {
+      index: 0,
+      codec: 'aac',
+      language: 'rus',
+      title: null,
+      studio: null,
+      voiceType: null,
+      channels: 2,
+      bitrate: 192_000,
+      default: true,
+    },
+  ]
+  activeAudioTrack.value = {
+    index: 1,
+    codec: 'eac3',
+    language: 'eng',
+    title: null,
+    studio: null,
+    voiceType: null,
+    channels: 6,
+    bitrate: 640_000,
+    default: false,
+  }
+  mocks.fallbackAudioCodec.mockReturnValue(true)
+  mocks.freshStats.mockResolvedValueOnce({
+    badPieces: 0,
+    file: {
+      size: 100,
+      playbackCache: {
+        sampledAtSeconds: 42,
+        anchorOffset: 0,
+        contiguousEndOffset: 100,
+        bufferedUntilSeconds: 180,
+        verifiedToEnd: true,
+      },
+    },
+  })
+  await mount()
+  mocks.start.mockClear()
+  Object.assign(mocks.media, { error: { code: 3, message: 'Decode failed' } })
+
+  controls.onError()
+  await settle()
+
+  expect(mocks.fallbackAudioCodec).toHaveBeenCalledWith(
+    'eac3',
+    expect.objectContaining({ mediaError: 3, detail: 'Decode failed' }),
+    0,
+    true,
+  )
+  expect(mocks.start).toHaveBeenCalledTimes(1)
+  expect(mocks.fail).not.toHaveBeenCalled()
+})
+
+it('keeps the regular media failure path when audio codec fallback does not apply', async () => {
+  mocks.fallbackAudioCodec.mockReturnValue(false)
+  mocks.freshStats.mockResolvedValueOnce({
+    badPieces: 0,
+    file: {
+      size: 100,
+      playbackCache: {
+        sampledAtSeconds: 42,
+        anchorOffset: 0,
+        contiguousEndOffset: 100,
+        bufferedUntilSeconds: 180,
+        verifiedToEnd: true,
+      },
+    },
+  })
+  await mount()
+  mocks.start.mockClear()
+  Object.assign(mocks.media, { error: { code: 4, message: 'Load failed' } })
+
+  controls.onError()
+  await settle()
+
+  expect(mocks.fallbackAudioCodec).toHaveBeenCalled()
+  expect(mocks.start).not.toHaveBeenCalled()
+  expect(mocks.fail).toHaveBeenCalledWith(
+    'unsupported',
+    expect.objectContaining({ mediaError: 4, detail: 'Load failed' }),
+  )
 })

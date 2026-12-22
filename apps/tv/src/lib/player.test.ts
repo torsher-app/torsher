@@ -8,6 +8,7 @@ import {
   canRetry,
   clampTime,
   countdownOf,
+  directAudioFallbackCodec,
   endedEarly,
   endsAt,
   errorKeyOf,
@@ -863,4 +864,50 @@ it('keeps malformed player positions or ranges unknown while valid empty ranges 
   expect(playerBufferedSeconds(video(20, []))).toBe(0)
   expect(playerBufferedSeconds(video(20, [[25, 30]]))).toBe(0)
   expect(playerBufferedSeconds(video(20, [[10, 49]]))).toBe(29)
+})
+
+describe('directAudioFallbackCodec', () => {
+  const base = {
+    mode: 'direct' as const,
+    reasons: [] as string[],
+    mediaError: 4,
+    audioCodec: 'ac3',
+    deviceAudio: ['aac', 'ac3', 'eac3', 'dts'],
+    deviceHls: true,
+    badPieces: 0,
+  }
+
+  it.each([
+    ['direct ac3 mediaError 4', { audioCodec: 'ac3', mediaError: 4 }, 'ac3'],
+    [
+      'direct eac3 mediaError 3',
+      { audioCodec: 'EAC3 ', mediaError: 3 },
+      'eac3',
+    ],
+    [
+      'decode error blocked mid-playback',
+      { mediaError: 3, allowDecodeFallback: false },
+      null,
+    ],
+    [
+      'source error allowed despite blocked decode',
+      { mediaError: 4, allowDecodeFallback: false },
+      'ac3',
+    ],
+    ['direct dts mediaError 4', { audioCodec: 'dts', mediaError: 4 }, 'dts'],
+    ['hls mode', { mode: 'hls' as const }, null],
+    ['aac codec', { audioCodec: 'aac' }, null],
+    ['empty codec', { audioCodec: ' ' }, null],
+    ['missing codec', { audioCodec: null }, null],
+    ['mediaError aborted', { mediaError: 1 }, null],
+    ['mediaError network', { mediaError: 2 }, null],
+    ['mediaError undefined', { mediaError: undefined }, null],
+    ['bad pieces present', { badPieces: 1 }, null],
+    ['hls unsupported by device', { deviceHls: false }, null],
+    ['ToolsMissing reason', { reasons: ['ToolsMissing'] }, null],
+    ['HlsNotSupported reason', { reasons: ['HlsNotSupported'] }, null],
+    ['codec already excluded', { deviceAudio: ['aac'] }, null],
+  ])('%s → %s', (_, change, expected) => {
+    expect(directAudioFallbackCodec({ ...base, ...change })).toBe(expected)
+  })
 })

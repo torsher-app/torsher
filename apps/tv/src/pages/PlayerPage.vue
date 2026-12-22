@@ -1284,6 +1284,8 @@ function onStageGone() {
 // Native bridge не передаёт HTML-размеры, его ошибки приходят отдельно.
 let pictureWaitStarted: number | undefined
 const PICTURE_WAIT_MS = 5000
+const AUDIO_SWITCH_GRACE_MS = 10_000
+let audioSwitchedAt: number | undefined
 function awaitingPicture() {
   const el = video.value
   return (
@@ -2141,6 +2143,7 @@ async function begin(from: number) {
 
   startAt = from
   pictureWaitStarted = undefined
+  audioSwitchedAt = undefined
   // Новая позиция — новый отсчёт докачанного
   downloadedAtStage = null
   held = false
@@ -2611,9 +2614,13 @@ async function onTracksSelect(id: string) {
       return
     }
   }
-  if (kind === 'audio')
+  if (kind === 'audio') {
+    audioSwitchedAt = Date.now()
     tracks.selectAudio(id)
-  else tracks.selectSubtitles(id)
+  }
+  else {
+    tracks.selectSubtitles(id)
+  }
   closePanel()
 }
 
@@ -2933,6 +2940,22 @@ function onError() {
   })
 }
 
+function currentAudioCodec() {
+  if (tracks.audioTrack.value?.codec)
+    return tracks.audioTrack.value.codec
+  const audio = playback.value?.media?.audio
+  if (!audio?.length)
+    return null
+  const stream = playback.value?.audioStream
+  return (
+    (
+      audio.find(track => track.index === stream)
+      ?? audio.find(track => track.default)
+      ?? audio[0]
+    )?.codec ?? null
+  )
+}
+
 /** Плеер не разобрал данные: повтор или ошибка — по `mediaFailureAction` */
 async function onMediaFailure(failure: PlayerFailure) {
   const attempt = launch
@@ -2950,14 +2973,33 @@ async function onMediaFailure(failure: PlayerFailure) {
     return
   }
 
+  const badPieces = fresh?.badPieces ?? 0
   const cache = fresh?.file.playbackCache
-  const { action, cause } = mediaFailureAction({
-    badPieces: fresh?.badPieces ?? 0,
-    verifiedToEnd:
-      !!props.mediaFileId
+  const verifiedToEnd
+    = !!props.mediaFileId
       || (cache?.sampledAtSeconds === time
         && cache.verifiedToEnd
-        && cache.contiguousEndOffset === fresh?.file.size),
+        && cache.contiguousEndOffset === fresh?.file.size)
+  const allowDecodeFallback
+    = phase.value !== 'playing'
+      || verifiedToEnd
+      || (audioSwitchedAt !== undefined
+        && Date.now() - audioSwitchedAt <= AUDIO_SWITCH_GRACE_MS)
+  if (
+    player.fallbackAudioCodec(
+      currentAudioCodec(),
+      { ...failure, position: time },
+      badPieces,
+      allowDecodeFallback,
+    )
+  ) {
+    relaunch()
+    return
+  }
+
+  const { action, cause } = mediaFailureAction({
+    badPieces,
+    verifiedToEnd,
   })
 
   if (action === 'retry')

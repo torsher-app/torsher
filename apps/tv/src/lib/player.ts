@@ -438,6 +438,39 @@ export function startErrorAction(error: {
 }
 
 /**
+ * Returns the audio codec to exclude from `device.audio` when direct playback
+ * fails native decoding and can fall back to HLS transcoding to AAC.
+ */
+export function directAudioFallbackCodec(input: {
+  mode: 'direct' | 'hls' | null | undefined
+  reasons: readonly string[] | undefined
+  mediaError: number | undefined
+  audioCodec: string | null | undefined
+  deviceAudio: readonly string[] | undefined
+  deviceHls: boolean
+  badPieces: number
+  allowDecodeFallback?: boolean
+}): string | null {
+  if (
+    input.mode !== 'direct'
+    || (input.mediaError !== 3 && input.mediaError !== 4)
+    || (input.mediaError === 3 && input.allowDecodeFallback === false)
+    || input.badPieces !== 0
+    || !input.deviceHls
+    || input.reasons?.includes('ToolsMissing')
+    || input.reasons?.includes('HlsNotSupported')
+  ) {
+    return null
+  }
+
+  const codec = input.audioCodec?.trim().toLowerCase()
+  if (!codec || codec === 'aac' || !input.deviceAudio?.includes(codec))
+    return null
+
+  return codec
+}
+
+/**
  * Что делать с ошибкой медиа (`<video>` не сеть, разбор сегментов hls.js).
  * Поток раздачи отдаёт байты до проверки хэша, и плеер мог разобрать мусор:
  * данные у позиции ещё не проверены или раздача присылала битые куски —

@@ -5,7 +5,7 @@ import type {
 } from '@torsher/api-client'
 import { effectScope } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { usePlayback } from './usePlayback.ts'
+import { resetFailedAudioCodecs, usePlayback } from './usePlayback.ts'
 import { guestSession } from '../lib/guestSession.ts'
 import {
   restartScope,
@@ -21,12 +21,14 @@ import {
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(),
+  postError: vi.fn(),
   remove: vi.fn(),
   get: vi.fn(),
   getViewingAttempt: vi.fn(),
   save: vi.fn(),
   diagnostic: vi.fn(),
   stats: vi.fn(),
+  nativeProfile: {} as Record<string, unknown>,
 }))
 vi.mock('../api.ts', () => ({
   api: {
@@ -34,6 +36,7 @@ vi.mock('../api.ts', () => ({
     watchState: { putWatchState: mocks.save },
     playback: {
       postPlayback: mocks.post,
+      postPlaybackError: mocks.postError,
       deletePlayback: mocks.remove,
       getPlayback: mocks.get,
       getViewingAttempt: mocks.getViewingAttempt,
@@ -47,7 +50,9 @@ vi.mock('../diagnostics/index.ts', async original => ({
 vi.mock('../i18n.ts', () => ({
   i18n: { global: { locale: { value: 'en_US' } } },
 }))
-vi.mock('../platform/android.ts', () => ({ nativeDeviceProfile: () => ({}) }))
+vi.mock('../platform/android.ts', () => ({
+  nativeDeviceProfile: () => mocks.nativeProfile,
+}))
 vi.mock('../platform/webos.ts', () => ({ isWebos: () => false }))
 
 function deferred<T>() {
@@ -64,9 +69,12 @@ function ready(sessionId: string) {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.resetAllMocks()
+  resetFailedAudioCodecs()
+  mocks.nativeProfile = {}
   setTitleViewer(undefined)
   setTitleViewer('A')
   mocks.remove.mockResolvedValue(undefined)
+  mocks.postError.mockResolvedValue(undefined)
 })
 
 it('notifies only successful saves, including library files without a client title ID', async () => {
@@ -105,6 +113,7 @@ it('keeps notification scope captured at player creation after A/B/A, even for l
 })
 afterEach(() => {
   guestSession.value = undefined
+  resetFailedAudioCodecs()
   vi.useRealTimers()
 })
 
@@ -971,5 +980,164 @@ it('uses distinct HTTP reconfiguration operations and closes only the obsolete r
     'original-http',
     'obsolete-http',
   ])
+  scope.stop()
+})
+
+it('excludes a failed direct audio codec from subsequent requests and avoids repeating it', async () => {
+  mocks.nativeProfile = {
+    containers: ['mkv'],
+    video: ['h264'],
+    audio: ['aac', 'ac3', 'eac3'],
+    audioTracks: true,
+    embeddedSubtitles: false,
+    hls: true,
+  }
+  mocks.post
+    .mockResolvedValueOnce({ ...ready('s1'), reasons: [] })
+    .mockResolvedValueOnce({
+      ...ready('s2'),
+      mode: 'hls',
+      reasons: ['AudioCodecNotSupported'],
+    })
+  const scope = effectScope()
+  const player = scope.run(() => usePlayback({ mediaFileId: 'file-1' }))!
+
+  await player.start()
+  expect(
+    player.fallbackAudioCodec(
+      'ac3',
+      { mediaError: 4, detail: 'decode error', position: 0 },
+      0,
+    ),
+  ).toBe(true)
+  expect(mocks.postError).toHaveBeenCalledWith('s1', {
+    error: 'unsupported',
+    mediaError: 4,
+    detail: 'decode error',
+    position: 0,
+  })
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(mocks.remove).toHaveBeenCalledWith('s1')
+  expect(
+    player.fallbackAudioCodec('ac3', { mediaError: 4, position: 0 }, 0),
+  ).toBe(false)
+
+  await player.start()
+  expect(mocks.post.mock.calls[1]![0].device).toEqual({
+    containers: ['mkv'],
+    video: ['h264'],
+    audio: ['aac', 'eac3'],
+    audioTracks: true,
+    embeddedSubtitles: false,
+    hls: true,
+  })
+  expect(mocks.nativeProfile.audio).toEqual(['aac', 'ac3', 'eac3'])
+  scope.stop()
+})
+
+it('waits for error report and deletion before restarting a guest session', async () => {
+  guestSession.value = {
+    id: 'guest',
+    username: 'guest',
+    profileId: 'A',
+    kind: 'tv',
+    canRequest: false,
+    profile: {
+      id: 'A',
+      name: 'Guest',
+      color: 'blue',
+      language: null,
+      ageLimit: null,
+      hasPin: false,
+      posterRatings: [],
+      player: { autoNext: true, subtitleSize: 'm', subtitleBackground: 'box' },
+    },
+  }
+  mocks.nativeProfile = {
+    containers: ['mkv'],
+    video: ['h264'],
+    audio: ['aac', 'ac3'],
+    audioTracks: false,
+    embeddedSubtitles: false,
+    hls: true,
+  }
+  const errorReport = deferred<void>()
+  const deletion = deferred<void>()
+  mocks.post
+    .mockResolvedValueOnce({ ...ready('guest-1'), reasons: [] })
+    .mockResolvedValueOnce({ ...ready('guest-2'), mode: 'hls', reasons: [] })
+  mocks.postError.mockReturnValueOnce(errorReport.promise)
+  mocks.remove.mockReturnValueOnce(deletion.promise)
+  const scope = effectScope()
+  const player = scope.run(() => usePlayback({ mediaFileId: 'guest-file' }))!
+
+  await player.start()
+  expect(
+    player.fallbackAudioCodec('ac3', { mediaError: 3, position: 5 }, 0),
+  ).toBe(true)
+
+  const restart = player.start()
+  await Promise.resolve()
+  expect(mocks.post).toHaveBeenCalledTimes(1)
+  expect(mocks.remove).not.toHaveBeenCalled()
+
+  errorReport.resolve()
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(mocks.remove).toHaveBeenCalledWith('guest-1')
+  expect(mocks.post).toHaveBeenCalledTimes(1)
+
+  deletion.resolve()
+  expect(await restart).toBe('ready')
+  expect(mocks.post).toHaveBeenCalledTimes(2)
+  scope.stop()
+})
+
+it('reports addon codec fallback without deleting the session before reconfiguration', async () => {
+  mocks.nativeProfile = {
+    containers: ['mp4'],
+    video: ['h264'],
+    audio: ['aac', 'ac3'],
+    audioTracks: false,
+    embeddedSubtitles: false,
+    hls: true,
+  }
+  mocks.post
+    .mockResolvedValueOnce({ ...ready('addon-1'), reasons: [] })
+    .mockResolvedValueOnce({ ...ready('addon-2'), mode: 'hls', reasons: [] })
+  const scope = effectScope()
+  const player = scope.run(() =>
+    usePlayback(
+      { addonLaunchId: 'opaque-launch' },
+      { id: 'tmdb:movie:42' },
+      undefined,
+      {},
+      'A',
+    ),
+  )!
+
+  await player.start()
+  expect(
+    player.fallbackAudioCodec(
+      'ac3',
+      { mediaError: 4, detail: 'secret url', position: 0 },
+      0,
+    ),
+  ).toBe(true)
+  expect(mocks.postError).toHaveBeenCalledWith('addon-1', {
+    error: 'unsupported',
+    mediaError: 4,
+    detail: undefined,
+    position: 0,
+  })
+  expect(mocks.remove).not.toHaveBeenCalled()
+
+  await player.start()
+  expect(mocks.post.mock.calls[1]![0]).toMatchObject({
+    addonSessionId: 'addon-1',
+    device: { audio: ['aac'] },
+  })
+  expect(mocks.remove.mock.calls.map(([id]) => id)).toEqual(['addon-1'])
   scope.stop()
 })
