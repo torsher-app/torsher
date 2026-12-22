@@ -127,6 +127,123 @@ describe('searchReleases', () => {
     expect(outcome.releases.length).toBeGreaterThan(0)
   })
 
+  it('планирует запросы по раундам (round-robin), в том числе при разном числе запросов', async () => {
+    const calls: string[] = []
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input))
+      const key = url.searchParams.get('tmdbid')
+        ? `id:${url.searchParams.get('tmdbid')}`
+        : `q:${url.searchParams.get('q')}`
+      calls.push(`${url.hostname}:${key}`)
+      return new Response('<rss><channel/></rss>')
+    })
+
+    const withId: SearchableIndexer = {
+      ...indexer('a', 'a.indexer.example'),
+      caps: {
+        ...indexer('a', 'a.indexer.example').caps,
+        tvSearch: { available: true, params: ['tmdbid', 'season'] },
+      },
+    }
+    const mute: SearchableIndexer = {
+      ...indexer('mute', 'mute.indexer.example'),
+      caps: {
+        search: { available: false, params: [] },
+        tvSearch: { available: false, params: [] },
+        movieSearch: { available: false, params: [] },
+        categories: [],
+      },
+    }
+    const titles = ['Quiet Harbor', 'Silent Harbor', 'Calm Harbor']
+    const outcome = await searchReleases(
+      {
+        identity,
+        aliases: titles.map(value => ({ ...aliases[0]!, value })),
+        season: 2,
+      },
+      [
+        withId,
+        mute,
+        indexer('b', 'b.indexer.example'),
+        indexer('c', 'c.indexer.example'),
+      ],
+      { concurrency: 1 },
+    )
+
+    expect(outcome.failed).toEqual([
+      { id: 'mute', name: 'Indexer mute', kind: 'unsupported' },
+    ])
+    expect(calls).toEqual([
+      'a.indexer.example:id:101',
+      'b.indexer.example:q:Quiet Harbor',
+      'c.indexer.example:q:Quiet Harbor',
+      'a.indexer.example:q:Quiet Harbor',
+      'b.indexer.example:q:Silent Harbor',
+      'c.indexer.example:q:Silent Harbor',
+      'a.indexer.example:q:Silent Harbor',
+      'b.indexer.example:q:Calm Harbor',
+      'c.indexer.example:q:Calm Harbor',
+      'a.indexer.example:q:Calm Harbor',
+    ])
+  })
+
+  it('при ограниченном параллелизме освободившийся воркер берёт первый запрос следующего индексатора', async () => {
+    const calls: string[] = []
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL(String(input))
+      const q = url.searchParams.get('q')
+      calls.push(`${url.hostname}:${q}`)
+
+      if (
+        url.hostname === 'b.indexer.example'
+        || (url.hostname === 'a.indexer.example' && q === 'Silent Harbor')
+      ) {
+        return new Promise<Response>(() => {})
+      }
+
+      if (url.hostname === 'c.indexer.example') {
+        return new Response(`<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+  <channel>
+    <item>
+      <title>Quiet Harbor S02 1080p WEB-DL</title>
+      <torznab:attr name="seeders" value="15" />
+      <torznab:attr name="infohash" value="${'5'.repeat(40)}" />
+    </item>
+  </channel>
+</rss>`)
+      }
+
+      return new Response('<rss><channel/></rss>')
+    })
+
+    const titles = ['Quiet Harbor', 'Silent Harbor', 'Calm Harbor']
+    const outcome = await searchReleases(
+      {
+        identity,
+        aliases: titles.map(value => ({ ...aliases[0]!, value })),
+        season: 2,
+      },
+      [
+        indexer('a', 'a.indexer.example'),
+        indexer('b', 'b.indexer.example'),
+        indexer('c', 'c.indexer.example'),
+      ],
+      { deadlineMs: 100, concurrency: 2 },
+    )
+
+    expect(calls.slice(0, 3)).toEqual([
+      'a.indexer.example:Quiet Harbor',
+      'b.indexer.example:Quiet Harbor',
+      'c.indexer.example:Quiet Harbor',
+    ])
+    expect(outcome.failed.map(item => item.id)).toEqual(['b'])
+    expect(outcome.releases.map(release => release.title)).toEqual([
+      'Quiet Harbor S02 1080p WEB-DL',
+    ])
+    expect(outcome.releases[0]?.indexers.map(item => item.id)).toEqual(['c'])
+  })
+
   it('индексатор без поиска текстом и по ID — unsupported', async () => {
     const mute = {
       ...indexer('mute', 'mute.indexer.example'),
