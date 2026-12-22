@@ -14,15 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/torsher-app/torsher/releases">
-    <img alt="GitHub release" src="https://img.shields.io/github/v/release/torsher-app/torsher">
-  </a>
-  <a href="https://github.com/torsher-app/torsher/stargazers">
-    <img alt="GitHub stars" src="https://img.shields.io/github/stars/torsher-app/torsher?style=flat">
-  </a>
-  <a href="./LICENSE">
-    <img alt="License" src="https://img.shields.io/github/license/torsher-app/torsher">
-  </a>
+  <img alt="GitHub release" src="https://img.shields.io/github/v/release/torsher-app/torsher">
+  <img alt="GitHub stars" src="https://img.shields.io/github/stars/torsher-app/torsher?style=flat">
+  <img alt="License" src="https://img.shields.io/github/license/torsher-app/torsher">
 </p>
 
 <p align="center">
@@ -75,9 +69,9 @@ See [Torsher and alternatives](https://torsher.app/docs/alternatives) for a scen
 Pick a title on the TV and select **Watch**. Torsher queries your indexers, ranks releases by quality and voice-over studio, and starts playback while the file is still downloading.
 
 <p align="center">
-  <img src="./apps/site/public/screenshots/tv-releases.png" alt="Release selection screen showing quality, audio, and synthetic DEMO releases" width="440">
+  <img src="./apps/site/public/screenshots/tv-releases.png" alt="Release selection screen showing quality, audio, and synthetic DEMO releases" width="48%">
   &nbsp;
-  <img src="./apps/site/public/screenshots/tv-player.png" alt="Torsher TV player playing Charge with track and source OSD controls" width="440">
+  <img src="./apps/site/public/screenshots/tv-player.png" alt="Torsher TV player playing Charge with track and source OSD controls" width="48%">
 </p>
 <p align="center">
   <sub>Release picker with quality and audio filters (left) · Built-in player playing <a href="https://studio.blender.org/films/charge/">Charge</a> © Blender Foundation, CC BY 4.0 (right)</sub>
