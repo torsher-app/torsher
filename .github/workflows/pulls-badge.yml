@@ -1,0 +1,81 @@
+name: Pulls badge
+
+on:
+  schedule:
+    # Mondays and Thursdays at 06:00 UTC
+    - cron: '0 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pulls-badge
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Fetch combined pull counts
+        run: |
+          mkdir -p /tmp/pulls-badge
+          node --input-type=module <<'EOF'
+          import { writeFileSync } from 'node:fs'
+
+          function formatCount(value) {
+            if (value < 1000)
+              return String(value)
+            if (value < 1_000_000)
+              return `${(value / 1000).toFixed(1).replace(/\.0$/, '')}k`
+            return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`
+          }
+
+          const dockerRes = await fetch('https://hub.docker.com/v2/repositories/torsherapp/torsher/')
+          if (!dockerRes.ok)
+            throw new Error(`Docker Hub API returned ${dockerRes.status}`)
+          const dockerData = await dockerRes.json()
+          const dockerHub = Number(dockerData?.pull_count)
+          if (!Number.isFinite(dockerHub) || dockerHub <= 0)
+            throw new Error(`Invalid Docker Hub pull_count: ${dockerData?.pull_count}`)
+
+          const ghcrRes = await fetch('https://github.com/torsher-app/torsher/pkgs/container/torsher', {
+            headers: { 'User-Agent': 'torsher-pulls-badge' },
+          })
+          if (!ghcrRes.ok)
+            throw new Error(`GHCR package page returned ${ghcrRes.status}`)
+          const ghcrHtml = await ghcrRes.text()
+          const match = /Total downloads<\/span>\s*<h3[^>]*\btitle="([\d,]+)"/i.exec(ghcrHtml)
+          if (!match)
+            throw new Error('Could not find GHCR Total downloads count in package page HTML')
+          const ghcr = Number(match[1].replaceAll(',', ''))
+          if (!Number.isFinite(ghcr) || ghcr <= 0)
+            throw new Error(`Invalid GHCR download count: ${match[1]}`)
+
+          const total = dockerHub + ghcr
+          const payload = {
+            schemaVersion: 1,
+            label: 'docker pulls',
+            message: formatCount(total),
+            color: 'blue',
+          }
+
+          console.log(`Docker Hub: ${dockerHub}, GHCR: ${ghcr}, Total: ${total} (${payload.message})`)
+          writeFileSync('/tmp/pulls-badge/pulls.json', `${JSON.stringify(payload, null, 2)}\n`)
+          EOF
+
+      - name: Push orphan badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/pulls-badge
+          git init -b badges
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pulls.json
+          git commit -m 'chore(badges): update combined docker pulls count'
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:badges
