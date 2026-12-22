@@ -1009,14 +1009,17 @@ function describeMedia(session: PlaybackSession) {
  */
 function fileFacts(session: PlaybackSession) {
   const video = session.media?.video
+  const size = fileSizeOf(session)
   const facts: Record<string, string | number | boolean> = {
-    size: fileSizeOf(session),
+    size,
   }
 
   if (video?.width && video.height)
     facts.resolution = `${video.width}x${video.height}`
   if (video?.bitrate)
     facts.bitrate = video.bitrate
+  if (session.media?.duration && session.media.duration > 0 && size > 0)
+    facts.fileBitrate = Math.round((size * 8) / session.media.duration)
   if (video?.hdr)
     facts.hdr = true
   if (session.torrent?.pieceLength)

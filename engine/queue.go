@@ -326,7 +326,7 @@ func (a *api) reschedule() {
 	for index, t := range connected {
 		hash := t.InfoHash()
 		switch {
-		case a.windows.streaming(hash):
+		case a.windows.streamConnActive(hash):
 			priorities[index] = connStream
 		case downloading[hash]:
 			priorities[index] = connDownload

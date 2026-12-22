@@ -141,6 +141,7 @@ func newTestEngine(t *testing.T, dataDir string) (*api, *httptest.Server) {
 	t.Cleanup(func() {
 		cancel()
 		server.Close()
+		engine.windows.close()
 		client.Close()
 	})
 

@@ -3,11 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"io"
+	"os"
+	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/anacrolix/torrent"
+	"github.com/anacrolix/torrent/bencode"
+	"github.com/anacrolix/torrent/metainfo"
 )
 
 // Раздача добавлена без выбора и подключена к сидеру: качают только потоки
@@ -253,5 +259,285 @@ func TestStreamWithoutWindowKeepsOnlyReadahead(t *testing.T) {
 
 	if engine.windows.streaming(hash) {
 		t.Fatal("a closed stream still counts as open")
+	}
+}
+
+func TestStreamWindowUsesTieredPriorities(t *testing.T) {
+	const pieceSize = 256 << 10
+	prevReadahead := streamReadahead
+	streamReadahead = 2 * pieceSize
+	t.Cleanup(func() { streamReadahead = prevReadahead })
+
+	fx := newNamedFixture(t, "Tiered.mkv", 12*pieceSize)
+	engine, server := newTestEngine(t, t.TempDir())
+	post(t, server.URL+"/torrents", fx.raw).Body.Close()
+
+	added, _ := engine.client.Torrent(fx.meta.HashInfoBytes())
+	waitFor(t, 5*time.Second, func() bool {
+		for index := range added.NumPieces() {
+			if !added.Piece(index).State().Ok {
+				return false
+			}
+		}
+		return true
+	})
+	file := added.Files()[0]
+	reader := newStreamReader(context.Background(), file)
+	reader.SetReadahead(0)
+
+	window := engine.windows.open(added, file, reader, file.Length())
+	defer window.Close()
+
+	// Куски 0..1 — зона streamReadahead, 2..5 — windowHighPieces (4) сразу за ней.
+	for index := range 2 + windowHighPieces {
+		if got := added.Piece(index).State().Priority; got != torrent.PiecePriorityHigh {
+			t.Fatalf("near piece %d priority %v, want High", index, got)
+		}
+	}
+	for index := 2 + windowHighPieces; index < added.NumPieces(); index++ {
+		if got := added.Piece(index).State().Priority; got != torrent.PiecePriorityNormal {
+			t.Fatalf("far piece %d priority %v, want Normal", index, got)
+		}
+	}
+
+	pieceLength := added.Info().PieceLength
+	if _, err := window.Seek(3*pieceLength, io.SeekStart); err != nil {
+		t.Fatal(err)
+	}
+	for index := range 3 {
+		if got := added.Piece(index).State().Priority; got != torrent.PiecePriorityNone {
+			t.Fatalf("piece %d behind window priority %v, want None", index, got)
+		}
+	}
+	// После Seek(3): readahead покрывает 3..4, затем 4 куска High (5..8), дальше Normal (9..11).
+	for index := 3; index < 3+2+windowHighPieces; index++ {
+		if got := added.Piece(index).State().Priority; got != torrent.PiecePriorityHigh {
+			t.Fatalf("promoted piece %d priority %v, want High", index, got)
+		}
+	}
+	for index := 3 + 2 + windowHighPieces; index < added.NumPieces(); index++ {
+		if got := added.Piece(index).State().Priority; got != torrent.PiecePriorityNormal {
+			t.Fatalf("far piece %d priority %v, want Normal", index, got)
+		}
+	}
+}
+
+func TestStreamWindowHighBeyondReadaheadKeepsUpWithFirstFile(t *testing.T) {
+	const pieceSize = 256 << 10
+	prevReadahead := streamReadahead
+	streamReadahead = 2 * pieceSize
+	t.Cleanup(func() { streamReadahead = prevReadahead })
+
+	root := t.TempDir()
+	dir := filepath.Join(root, "LongShow")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	first := make([]byte, 3*pieceSize)
+	second := make([]byte, 10*pieceSize)
+	_, _ = rand.Read(first)
+	_, _ = rand.Read(second)
+	if err := os.WriteFile(filepath.Join(dir, "E01.mkv"), first, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "E02.mkv"), second, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	info := metainfo.Info{PieceLength: pieceSize}
+	if err := info.BuildFromFilePath(dir); err != nil {
+		t.Fatal(err)
+	}
+	infoBytes, err := bencode.Marshal(info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta := &metainfo.MetaInfo{InfoBytes: infoBytes}
+	var raw bytes.Buffer
+	if err := meta.Write(&raw); err != nil {
+		t.Fatal(err)
+	}
+
+	engine, server := newTestEngine(t, t.TempDir())
+	post(t, server.URL+"/torrents?files=0,1", raw.Bytes()).Body.Close()
+
+	added, _ := engine.client.Torrent(meta.HashInfoBytes())
+	waitFor(t, 5*time.Second, func() bool {
+		for index := range added.NumPieces() {
+			if !added.Piece(index).State().Ok {
+				return false
+			}
+		}
+		return true
+	})
+	file := added.Files()[1]
+	reader := newStreamReader(context.Background(), file)
+	reader.SetReadahead(0)
+
+	window := engine.windows.open(added, file, reader, file.Length())
+	defer window.Close()
+
+	// Файл 1 начинается с куска 3; readahead покрывает 3..4, затем 4 куска High (5..8), дальше Normal (9..12).
+	start := int(file.Offset() / pieceSize)
+	for index := start; index < start+2+windowHighPieces; index++ {
+		if got := added.Piece(index).State().Priority; got != torrent.PiecePriorityHigh {
+			t.Fatalf("piece %d priority %v, want High", index, got)
+		}
+	}
+	for index := start + 2 + windowHighPieces; index < added.NumPieces(); index++ {
+		if got := added.Piece(index).State().Priority; got != torrent.PiecePriorityNormal {
+			t.Fatalf("far piece %d priority %v, want Normal", index, got)
+		}
+	}
+}
+
+func TestStreamGraceKeepsConnPriorityAndClearsOnExpiry(t *testing.T) {
+	prevGrace := streamConnGrace
+	streamConnGrace = 150 * time.Millisecond
+	t.Cleanup(func() { streamConnGrace = prevGrace })
+
+	engine, server := newTestEngine(t, t.TempDir())
+	engine.restore(context.Background())
+	prevExpired := engine.windows.graceExpired
+	var expiredCalled atomic.Bool
+	engine.windows.graceExpired = func() {
+		expiredCalled.Store(true)
+		if prevExpired != nil {
+			prevExpired()
+		}
+	}
+	putSettings(t, server.URL, liveSettings{ConnsPerTorrent: 50, ConnsTotal: 60})
+
+	add := func(name string) *torrent.Torrent {
+		t.Helper()
+		fx := newNamedFixture(t, name, 256<<10)
+		response := post(t, server.URL+"/torrents", fx.raw)
+		response.Body.Close()
+		if response.StatusCode != 200 {
+			t.Fatalf("add %s: status %d", name, response.StatusCode)
+		}
+		added, _ := engine.client.Torrent(fx.meta.HashInfoBytes())
+		return added
+	}
+
+	streamed := add("Streamed.mkv")
+	for _, name := range []string{"Bg1.mkv", "Bg2.mkv", "Bg3.mkv", "Bg4.mkv"} {
+		add(name)
+	}
+	hash := streamed.InfoHash()
+	file := streamed.Files()[0]
+
+	reader := engine.windows.open(streamed, file, newStreamReader(context.Background(), file), file.Length())
+	engine.reschedule()
+
+	engine.sched.mu.Lock()
+	openCap := engine.sched.applied[streamed].conns
+	engine.sched.mu.Unlock()
+	if openCap != 50 {
+		t.Fatalf("open stream cap %d, want 50", openCap)
+	}
+
+	if err := reader.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if engine.windows.streaming(hash) {
+		t.Fatal("closed stream must not report active streaming")
+	}
+	if !engine.windows.streamConnActive(hash) {
+		t.Fatal("closed stream lost connStream grace immediately")
+	}
+	for index := range streamed.NumPieces() {
+		if got := streamed.Piece(index).State().Priority; got != torrent.PiecePriorityNone {
+			t.Fatalf("piece %d priority %v after close, want None", index, got)
+		}
+	}
+
+	engine.reschedule()
+	engine.sched.mu.Lock()
+	graceCap := engine.sched.applied[streamed].conns
+	engine.sched.mu.Unlock()
+	if graceCap != 50 {
+		t.Fatalf("grace stream cap %d, want 50", graceCap)
+	}
+
+	// Проверяем сквозной путь: таймер сам вызывает graceExpired -> sched.poke -> reschedule
+	waitFor(t, 2*time.Second, func() bool {
+		if !expiredCalled.Load() || engine.windows.streamConnActive(hash) {
+			return false
+		}
+		engine.sched.mu.Lock()
+		got := engine.sched.applied[streamed].conns
+		engine.sched.mu.Unlock()
+		return got == 12
+	})
+}
+
+func TestProbeStreamUsesShorterGrace(t *testing.T) {
+	prevProbe := probeConnGrace
+	prevStream := streamConnGrace
+	probeConnGrace = 80 * time.Millisecond
+	streamConnGrace = 2 * time.Second
+	t.Cleanup(func() {
+		probeConnGrace = prevProbe
+		streamConnGrace = prevStream
+	})
+
+	engine, added, _ := streamFixture(t)
+	hash := added.InfoHash()
+	file := added.Files()[0]
+
+	probe := engine.windows.open(added, file, newStreamReader(context.Background(), file), 0)
+	if err := probe.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !engine.windows.streamConnActive(hash) {
+		t.Fatal("probe stream did not start short grace")
+	}
+	waitFor(t, 500*time.Millisecond, func() bool {
+		return !engine.windows.streamConnActive(hash)
+	})
+
+	windowed := engine.windows.open(added, file, newStreamReader(context.Background(), file), file.Length())
+	if err := windowed.Close(); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(160 * time.Millisecond)
+	if !engine.windows.streamConnActive(hash) {
+		t.Fatal("windowed stream used probeConnGrace instead of streamConnGrace")
+	}
+}
+
+func TestStreamGraceClearedByForgetAndRelease(t *testing.T) {
+	prevGrace := streamConnGrace
+	streamConnGrace = time.Second
+	t.Cleanup(func() { streamConnGrace = prevGrace })
+
+	engine, added, _ := streamFixture(t)
+	hash := added.InfoHash()
+	file := added.Files()[0]
+
+	reader := engine.windows.open(added, file, newStreamReader(context.Background(), file), file.Length())
+	if err := reader.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !engine.windows.streamConnActive(hash) {
+		t.Fatal("expected active grace after close")
+	}
+
+	engine.windows.release(hash)
+	if engine.windows.streamConnActive(hash) {
+		t.Fatal("release did not clear grace")
+	}
+
+	reader = engine.windows.open(added, file, newStreamReader(context.Background(), file), file.Length())
+	if err := reader.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !engine.windows.streamConnActive(hash) {
+		t.Fatal("expected active grace after second close")
+	}
+
+	engine.windows.forget(hash)
+	if engine.windows.streamConnActive(hash) {
+		t.Fatal("forget did not clear grace")
 	}
 }

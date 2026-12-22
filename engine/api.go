@@ -117,6 +117,7 @@ func newAPI(client *torrent.Client, session *session, parts clientParts, logger 
 		a.limits.streamChanged(opened)
 		a.sched.poke()
 	}
+	a.windows.graceExpired = a.sched.poke
 
 	return a
 }

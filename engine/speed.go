@@ -32,9 +32,9 @@ type speed struct {
 }
 
 type peerDiagnosticSnapshot struct {
-	at                              time.Time
-	peers, found, seeders, halfOpen int
-	downRate                        int64
+	at                                            time.Time
+	peers, found, seeders, halfOpen, pendingPeers int
+	downRate, upRate                              int64
 }
 
 type speedTracker struct {
@@ -122,7 +122,7 @@ func (s *speedTracker) sample(now time.Time, torrents []*torrent.Torrent) []badP
 		}
 
 		if len(diagnostics) < 4096 {
-			diagnostics[hash] = peerDiagnosticSnapshot{now, stats.ActivePeers, stats.TotalPeers, stats.ConnectedSeeders, stats.HalfOpenPeers, max(0, s.speeds[hash].download)}
+			diagnostics[hash] = peerDiagnosticSnapshot{now, stats.ActivePeers, stats.TotalPeers, stats.ConnectedSeeders, stats.HalfOpenPeers, stats.PendingPeers, max(0, s.speeds[hash].download), max(0, s.speeds[hash].upload)}
 		}
 		if bad := badPiecesOf(stats); bad > s.badPieces[hash] {
 			grown = append(grown, badPiecesGrowth{hash, bad - s.badPieces[hash], bad})
@@ -166,7 +166,7 @@ func (s *speedTracker) of(t *torrent.Torrent) speed {
 func (s *speedTracker) diagnosticFacts(hash metainfo.Hash) []any {
 	if snapshots := s.diagnostics.Load(); snapshots != nil {
 		if snapshot, ok := (*snapshots)[hash]; ok {
-			return []any{"statsKnown", true, "statsAgeMs", max(0, time.Since(snapshot.at).Milliseconds()), "peers", snapshot.peers, "found", snapshot.found, "seeders", snapshot.seeders, "halfOpen", snapshot.halfOpen, "downRate", snapshot.downRate}
+			return []any{"statsKnown", true, "statsAgeMs", max(0, time.Since(snapshot.at).Milliseconds()), "peers", snapshot.peers, "found", snapshot.found, "seeders", snapshot.seeders, "halfOpen", snapshot.halfOpen, "pendingPeers", snapshot.pendingPeers, "downRate", snapshot.downRate, "upRate", snapshot.upRate}
 		}
 	}
 	return []any{"statsKnown", false}
