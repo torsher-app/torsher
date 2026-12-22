@@ -55,7 +55,7 @@ While streaming a torrent, the chip beside the clock shows the server's download
 
 The bars compare download speed with the video's average bitrate. Dim bars do not mean playback has failed. With at least a minute in the player or confirmed server cache, the chip stays neutral. Otherwise, stalled playback and download speed below the average bitrate trigger a warning. When all remaining source bytes are verified, the chip shows <Ui k="player.downloaded" />. Library videos have no torrent chip; unavailable or stale statistics are hidden.
 
-With a pointer or a mouse, moving shows the controls, a click on the picture pauses, and a click on the timeline jumps there.
+With a pointer or a mouse, moving shows the controls, a click on the picture pauses, and a click on the timeline jumps there. In a browser, the player controls include <Ui k="player.fullscreen.enter" /> / <Ui k="player.fullscreen.exit" />, which also locks supported mobile browsers to landscape orientation while fullscreen is active.
 
 ## Skip intros and credits
 

@@ -19,9 +19,11 @@ The TV shows <Ui k="profiles.title" /> or goes straight to the home screen, and 
 
 ## 1. Get the code on the TV
 
-The TV shows <Ui k="connect.titleTv" /> with a six-character code. The code refreshes on its own, so you don't have to hurry.
+The TV shows <Ui k="connect.titleTv" /> with a QR code and a six-character code. The code refreshes on its own, so you don't have to hurry.
 
 ## 2. Enter the code in the panel
+
+Scan the QR code on your phone to open the panel pairing dialog with the code prefilled, or enter it manually:
 
 1. On your phone or computer, open the panel at `http://<server-address>:8080/panel/`.
 2. Open <Ui k="panel.nav.people" /> and select <Ui k="panel.people.pairDevice" />.
@@ -50,7 +52,7 @@ In <Ui k="panel.nav.people" />, open the device's menu under <Ui k="panel.people
 ## Connect a guest account {#connect-a-guest-tv}
 
 - **In a browser:** on the code screen, select <Ui k="guest.signIn" /> and sign in with the guest username and password.
-- **On a TV:** select <Ui k="guest.guestTvSetup" /> to display a code. On a phone or computer, sign in to the showcase as the guest, open <Ui k="panel.people.devices.group" /> → <Ui k="guest.connectTv" /> and enter the code from the TV. Both devices need to reach the same Torsher server. With VPN access, the TV needs a network route through that VPN as well.
+- **On a TV:** select <Ui k="guest.guestTvSetup" /> to display a QR code and a code. Scan the QR code on your phone, or open the showcase on a phone or computer, sign in as the guest, go to <Ui k="panel.people.devices.group" /> → <Ui k="guest.connectTv" /> and enter the code from the TV. The owner can also enter the code from the guest's menu in <Ui k="panel.nav.people" /> using <Ui k="guest.connectTv" />. Both devices need to reach the same Torsher server. With VPN access, the TV needs a network route through that VPN as well.
 
 Once the TV is connected, the guest's personal profile opens and uses the same progress as their browser. You can disconnect the TV from your device list. If the TV's code expires, use the new code on the screen.
 

@@ -30,6 +30,7 @@ Torrents are grouped by state: <Ui k="panel.torrents.groups.attention" />, <Ui k
 | <Ui k="panel.torrents.states.queued" /> | Waits for the downloads ahead of it. You can already watch it. |
 | <Ui k="panel.torrents.states.downloading" /> | Downloading. |
 | <Ui k="panel.torrents.states.stalled" /> | Nobody is seeding it right now. It continues as soon as peers appear. |
+| <Ui k="panel.torrents.states.trackerError" /> | The tracker did not respond or rejected the announce. |
 | <Ui k="panel.torrents.states.paused" /> | You paused it. |
 | <Ui k="panel.torrents.states.pausedStorage" /> | Free space is below the reserve: the download waits for space. |
 | <Ui k="panel.torrents.states.seeding" /> | Downloaded and uploading to other peers. |
@@ -79,7 +80,7 @@ Click a row to open its card on the right.
 - **<Ui k="panel.torrents.card.title" />.** The movie or series the torrent belongs to. See [Set the title](#set-the-title).
 - **<Ui k="panel.torrents.card.wanted" />.** How many files download in full, or <Ui k="panel.torrents.card.wantedNone" />.
 - **<Ui k="panel.torrents.card.storage" />.** Whether the torrent is in the cache, kept, or already in the library.
-- **<Ui k="panel.torrents.card.added" />** and **<Ui k="panel.torrents.card.watched" />.**
+- **<Ui k="panel.torrents.card.details" />.** Expand to see the <Ui k="panel.torrents.card.infoHash" />, <Ui k="panel.torrents.card.added" /> and <Ui k="panel.torrents.card.watched" />.
 - **<Ui k="panel.torrents.card.files" />.** Check files and select <Ui k="panel.torrents.card.downloadAction" />: checked files download in full and the torrent becomes kept, the rest download only while watched. The play button next to a video opens it in the showcase.
 - **Download order.** Episodes download one after another, so the first episode is ready to watch long before the season finishes. As soon as you check an unfinished file, use the priority button next to its play button: <Ui k="panel.torrents.priorityHigh" /> downloads it sooner, <Ui k="panel.torrents.priorityMedium" /> follows episode order (the default), and <Ui k="panel.torrents.priorityLow" /> waits until the other selected files finish. The button shows an up chevron, a dot or a down chevron; its menu includes the level names. For newly checked files, priorities apply together with <Ui k="panel.torrents.card.downloadAction" />. For files already selected for downloading, changes apply immediately. Applied priorities survive a restart. Playback can still read a file at any priority. The file that is downloading now is marked <Ui k="panel.torrents.downloadingFirst" />.
 
@@ -162,6 +163,8 @@ If Torsher loses contact when sending a job, use <Ui k="usenet.reconcile" /> aft
 ## If something went wrong
 
 - **<Ui k="panel.torrents.states.stalled" />.** Nobody is seeding the torrent. Choose another release with more seeders, see [Playback waits for peers](/docs/troubleshooting#waiting-for-peers).
+- **<Ui k="panel.torrents.states.trackerError" />.** The tracker did not respond or rejected the torrent (for example, an invalid passkey or unregistered torrent). Check tracker availability, indexer settings or refresh the `.torrent` file.
+- **<Ui k="panel.torrents.errorTitles.sessionConflict" />.** This torrent is already added with a different tracker or key. Remove the existing torrent in the panel and add it again.
 - **<Ui k="panel.torrents.states.failed" />.** Check the magnet link and select <Ui k="panel.torrents.retry" />, or add the `.torrent` file instead. See [The torrent has no file list](/docs/troubleshooting#no-file-list).
 - **<Ui k="panel.torrents.states.pausedStorage" />.** Everything in the cache is being watched or kept, so nothing can be freed. Delete what you don't need or lower the reserve, see [Not enough free space](/docs/troubleshooting#low-space). The download resumes by itself.
 - **A banner says the engine isn't running.** Torrents can't be added or watched. See [The torrent engine isn't running](/docs/troubleshooting#engine).

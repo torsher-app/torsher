@@ -54,7 +54,7 @@ By default, backups are in `/data/db/backups`, next to the database. If that dis
    docker compose up -d
    ```
 
-3. In the <Ui k="panel.backups.dir.title" /> card, select <Ui k="panel.backups.dir.change" />, enter `/backups` and select <Ui k="panel.backups.dir.dialog.save" />. The dialog checks that the folder is writable and says whether it is on a different disk from the database.
+3. In the <Ui k="panel.backups.dir.title" /> card, select <Ui k="panel.backups.dir.change" />, enter `/backups` and select <Ui k="panel.backups.dir.dialog.save" />. The dialog checks that the folder is writable and says whether it is on a different disk from the database. System or protected container paths cannot be selected as the backup folder.
 
 If the folder becomes unavailable, for example the NAS is off, scheduled backups are skipped and the panel says so. Backups before an update or a restore then go to the default folder and are marked <Ui k="panel.backups.list.fallback" />.
 

@@ -97,7 +97,7 @@ const facts = [
   },
   {
     title: 'Profiles, guests and Watch Together',
-    text: 'Each household profile has its own progress, lists, ratings and PIN, with For Two picks, Watch Together in the browser, and invited guest accounts with media requests.',
+    text: 'Each household profile has its own progress, lists, ratings and PIN, with For Two picks, Watch Together across browsers and TV apps, and invited guest accounts with media requests.',
   },
   {
     title: 'Built for older TVs',
