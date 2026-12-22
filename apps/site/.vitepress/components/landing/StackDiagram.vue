@@ -97,7 +97,7 @@ function lineStyle(line: Line) {
         <span class="cmd">$ docker compose ps</span>
       </div>
       <div class="sub">
-        7 services · 7 web UIs · 7 ports to remember
+        6 apps + indexer · 7 web UIs · 7 ports
       </div>
       <div
         v-for="box in before"

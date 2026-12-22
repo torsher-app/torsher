@@ -49,7 +49,7 @@ const features = [
   },
   {
     title: 'Watched it? Keep it.',
-    text: 'Keep moves the file into your library, laid out by title. On one volume it is hard-linked, so it keeps seeding and takes no extra space. Folders you already have are added read-only.',
+    text: 'Keep moves the file into your library, hard-linked on one volume so it keeps seeding with no extra space. Existing folders attach read-only, and you can import history and shows from Jellyfin, Sonarr or Radarr.',
   },
   {
     title: 'New episodes arrive on their own',
@@ -97,7 +97,7 @@ const facts = [
   },
   {
     title: 'Profiles, guests and Watch Together',
-    text: 'Each household profile has its own progress, lists, ratings and PIN, with For Two picks, Watch Together across browsers and TV apps, and invited guest accounts with media requests.',
+    text: 'Each household profile has its own progress, lists, ratings and PIN, with For Two picks, Watch Together across TVs and browsers, and invited guest accounts with media requests.',
   },
   {
     title: 'Built for older TVs',
@@ -159,7 +159,7 @@ const platforms = [
     name: 'Web browser',
     stage: 'Available',
     ready: true,
-    text: 'The showcase on any computer, and the control panel on a phone or a computer.',
+    text: 'The showcase and player on desktop or mobile browsers, plus the control panel.',
   },
   {
     name: 'LG webOS',
@@ -174,10 +174,10 @@ const platforms = [
     text: 'The same showcase with a native player. For now it installs from the APK in the release.',
   },
   {
-    name: 'Apple TV and phones',
-    stage: 'Planned',
-    ready: false,
-    text: 'Through apps that already exist for these devices.',
+    name: 'Apple TV & iOS',
+    stage: 'Direct play',
+    ready: true,
+    text: 'Play your library with shared progress today via Infuse or VidHub; a native app is planned.',
   },
 ]
 
@@ -193,7 +193,7 @@ const steps = [
   },
   {
     title: 'Open it on the TV',
-    text: 'Go to http://<server>:8080/ in the TV app or any browser and enter the code in the panel.',
+    text: 'Go to http://<server>:8080/ in the TV app or any browser and scan the QR code or enter the code in the panel.',
   },
 ]
 </script>
@@ -233,7 +233,7 @@ const steps = [
             </svg>
             <span>Install with Docker</span>
           </a>
-          <a class="ld-button" :href="withBase('/demo/')" target="_self">
+          <a class="ld-button" :href="withBase('/demo/tv/')" target="_self">
             <svg
               viewBox="0 0 24 24"
               aria-hidden="true"
@@ -248,7 +248,7 @@ const steps = [
               />
               <path d="M14 4.1 12 6M5.1 8l-2.9-.8M6 12l-1.9 2M7.2 2.2 8 5.1" />
             </svg>
-            <span>Try the panel demo</span>
+            <span>Try the showcase demo</span>
           </a>
           <a class="ld-button" :href="repoUrl">
             <svg
@@ -279,7 +279,7 @@ const steps = [
         <p class="ld-caption">
           The showcase on a TV, with the remote or a pointer. Titles and artwork
           are made up for this page.
-          <a :href="withBase('/demo/tv/')" target="_self">Try the live showcase demo →</a>
+          <a :href="withBase('/demo/')" target="_self">Open the control panel demo →</a>
         </p>
       </div>
     </section>
@@ -302,9 +302,9 @@ const steps = [
           <StackDiagram />
         </div>
         <p class="ld-caption">
-          Only the indexer stays outside: connect any Torznab indexer (for
-          example Prowlarr or Jackett), optionally Newznab with your own
-          SABnzbd, or external HTTP add-ons.
+          Only the indexer stays outside (Prowlarr, Jackett, Newznab, or HTTP
+          add-ons).
+          <a :href="withBase('/docs/alternatives')">Compare with Jellyfin, *arr and Lampa →</a>
         </p>
       </div>
     </section>
@@ -1429,11 +1429,19 @@ h1 {
   font-size: 13.5px;
 }
 
+.ld-caption a,
 .install-note a,
 .value-link {
   color: var(--ld-accent-text);
   font-weight: 500;
   text-decoration: none;
+}
+
+.ld-caption a:hover,
+.install-note a:hover,
+.value-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .value {
