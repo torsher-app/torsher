@@ -14,7 +14,6 @@ import { requestRestart } from '../lifecycle.ts'
 import { overlaps } from '../library/folders.ts'
 import { logFor } from '../logs/index.ts'
 import { needsSetup } from '../users/index.ts'
-import { diskUsage } from '../storage/disk.ts'
 import { knownDownloadDirs, sameVolume } from '../storage/folders.ts'
 import { envStoragePath, storagePath } from '../storage/paths.ts'
 import { cleanupBackupTemp } from './cleanup.ts'
@@ -32,6 +31,7 @@ import {
 import { backupPaths, createBackupNow } from './run.ts'
 import { nextScheduledAt, schedulerStartedAt } from './scheduler.ts'
 import { getBackupSettings, keyMaterialOf } from './settings.ts'
+import { backupDeps } from './space.ts'
 import { getBackupState, runtime, updateBackupState } from './state.ts'
 import { saveUploadedBackup } from './upload.ts'
 
@@ -90,14 +90,21 @@ export async function checkBackupDir(path: string) {
 export async function inspectBackupDir(path: string) {
   const problem = await checkBackupDir(path)
   const target = isAbsolute(path) ? resolve(path) : path
-  const readable
-    = problem === null || problem === 'denied' || problem === 'overlaps_storage'
-  const [disk, sameAsDatabase] = readable
-    ? await Promise.all([
-        diskUsage(target).catch(() => undefined),
-        sameVolume(target, config.dataDir),
-      ])
-    : [undefined, false]
+
+  if (problem !== null) {
+    return {
+      path: target,
+      problem,
+      free: 0,
+      total: 0,
+      sameVolumeAsDatabase: false,
+    }
+  }
+
+  const [disk, sameAsDatabase] = await Promise.all([
+    backupDeps.diskUsage(target).catch(() => undefined),
+    sameVolume(target, config.dataDir),
+  ])
 
   return {
     path: target,
@@ -133,7 +140,7 @@ export async function getBackupStatus(now = new Date()) {
   const { items, available } = await listBackupsIn(dir.path, defaultDir)
   const [disk, sameAsDatabase] = available
     ? await Promise.all([
-        diskUsage(dir.path).catch(() => undefined),
+        backupDeps.diskUsage(dir.path).catch(() => undefined),
         sameVolume(dir.path, config.dataDir),
       ])
     : [undefined, false]

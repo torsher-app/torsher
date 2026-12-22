@@ -1,6 +1,7 @@
 import { createWriteStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { diskUsage } from '../storage/disk.ts'
+import { isProtectedBackupPath } from './dir.ts'
 import { BackupError } from './errors.ts'
 
 // Запас сверх оценки: служебные страницы снимка и манифест
@@ -35,6 +36,9 @@ export async function checkBackupSpace(input: {
   tmpDir: string
   dir: string
 }) {
+  if (await isProtectedBackupPath(input.dir))
+    throw new BackupError('dir_unavailable', { path: input.dir })
+
   const need
     = (await sizeOf(input.dbPath)) + (await sizeOf(`${input.dbPath}-wal`))
   const [tmp, target] = await Promise.all([

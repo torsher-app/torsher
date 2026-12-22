@@ -10,6 +10,7 @@ import { pipeline } from 'node:stream/promises'
 import { createGzip } from 'node:zlib'
 import { TMDB_ALIAS_KINDS } from '../sources/aliases.ts'
 import { createEncryptStream } from './crypto.ts'
+import { isProtectedBackupPath } from './dir.ts'
 import { BackupError, toBackupError } from './errors.ts'
 import { syncDir, tryChmod } from './files.ts'
 import { acquireBackupLock } from './lock.ts'
@@ -68,6 +69,9 @@ export async function createBackup(
 ): Promise<CreatedBackup> {
   if (options.dbPath === ':memory:')
     throw new BackupError('io', { code: 'MEMORY_DATABASE' })
+
+  if (await isProtectedBackupPath(options.dir))
+    throw new BackupError('dir_unavailable', { path: options.dir })
 
   const snapshotPath = join(
     options.tmpDir,

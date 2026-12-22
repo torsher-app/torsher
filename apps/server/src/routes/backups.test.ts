@@ -357,6 +357,57 @@ describe('настройки', () => {
     expect(check.json()).toMatchObject({ problem: 'overlaps_storage' })
   })
 
+  it('защищённая директория — 422 denied, check не вызывает diskUsage для отклонённых путей', async () => {
+    const { backupDeps } = await import('../services/backups/space.ts')
+    const inside = join(downloads, 'backups-no-statfs')
+
+    mkdirSync(inside)
+
+    const diskSpy = vi.spyOn(backupDeps, 'diskUsage')
+
+    try {
+      const res = await put({ dir: '/etc' })
+
+      expect(res.statusCode).toBe(422)
+      expect(res.json()).toMatchObject({
+        kind: 'denied',
+        field: 'dir',
+      })
+
+      const checkProtected = await app.inject({
+        method: 'POST',
+        url: '/api/backups/check',
+        cookies: owner,
+        payload: { path: '/etc' },
+      })
+
+      expect(checkProtected.json()).toMatchObject({
+        problem: 'denied',
+        free: 0,
+        total: 0,
+        sameVolumeAsDatabase: false,
+      })
+
+      const checkOverlap = await app.inject({
+        method: 'POST',
+        url: '/api/backups/check',
+        cookies: owner,
+        payload: { path: inside },
+      })
+
+      expect(checkOverlap.json()).toMatchObject({
+        problem: 'overlaps_storage',
+        free: 0,
+        total: 0,
+        sameVolumeAsDatabase: false,
+      })
+      expect(diskSpy).not.toHaveBeenCalled()
+    }
+    finally {
+      vi.restoreAllMocks()
+    }
+  })
+
   it('свой каталог, затем снова по умолчанию', async () => {
     const own = join(dataDir, 'nas')
 
@@ -386,6 +437,27 @@ describe('настройки', () => {
 
     expect(res.json().dir).toMatchObject({ available: false })
     backups.saveBackupSettings({ dir: null })
+  })
+
+  it('сохранённый защищённый каталог — available: false без замера места', async () => {
+    const { backupDeps } = await import('../services/backups/space.ts')
+    const diskSpy = vi.spyOn(backupDeps, 'diskUsage')
+
+    backups.saveBackupSettings({ dir: '/etc' })
+
+    try {
+      const res = await app.inject({ url: '/api/backups', cookies: owner })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().dir).toMatchObject({ available: false })
+      expect(res.json().dir.free).toBeUndefined()
+      expect(res.json().dir.total).toBeUndefined()
+      expect(diskSpy).not.toHaveBeenCalled()
+    }
+    finally {
+      backups.saveBackupSettings({ dir: null })
+      vi.restoreAllMocks()
+    }
   })
 
   it('пароль копий: только на запись, в ответе его нет', async () => {
