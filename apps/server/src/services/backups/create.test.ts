@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
@@ -80,50 +81,61 @@ afterEach(() => {
 })
 
 describe('снимок базы', () => {
-  it.each([false, true])('excludes live Simkl grants and queue in both snapshot modes (%s)', async (includeHttpAddons) => {
-    const { db, dbPath, dataDir } = setup()
-    const now = Date.now()
-    db.prepare(
-      'INSERT INTO profiles (id, name, color, poster_rating, created_at) VALUES (\'sample\', \'Sample\', \'blue\', \'[]\', ?)',
-    ).run(now)
-    db.prepare(`
+  it.each([false, true])(
+    'excludes live Simkl grants and queue in both snapshot modes (%s)',
+    async (includeHttpAddons) => {
+      const { db, dbPath, dataDir } = setup()
+      const now = Date.now()
+      db.prepare(
+        'INSERT INTO profiles (id, name, color, poster_rating, created_at) VALUES (\'sample\', \'Sample\', \'blue\', \'[]\', ?)',
+      ).run(now)
+      db.prepare(
+        `
       INSERT INTO simkl_connections (profile_id, generation, account_fingerprint, account,
         client_id, grant, expires_at, scope, push)
       VALUES ('sample', 'g1', 'fingerprint', 'Fixture viewer', 'fixture-client', 'fixture-ciphertext', ?, 'write', 1)
-    `).run(now)
-    db.prepare(`
+    `,
+      ).run(now)
+      db.prepare(
+        `
       INSERT INTO simkl_outbox (profile_id, attempt_id, generation, diary_id, title_id,
         season, episode, watched_at, next_try_at)
       VALUES ('sample', 'event-id', 'g1', 'diary-id', 'tmdb:movie:1', 0, 0, ?, ?)
-    `).run(now, now)
-    db.prepare(`
+    `,
+      ).run(now, now)
+      db.prepare(
+        `
       INSERT INTO simkl_receipts (profile_id, account_fingerprint, remote_key, diary_id, title_id, kind)
       VALUES ('sample', 'fingerprint', '1:movie', 'diary-id', 'tmdb:movie:1', 'push')
-    `).run()
+    `,
+      ).run()
 
-    const targetPath = join(dataDir, 'simkl-snapshot.db')
-    await takeSnapshot({
-      sourcePath: dbPath,
-      targetPath,
-      tmdbAliasKinds: [],
-      includeHttpAddons,
-      manifestTable: MANIFEST_TABLE,
-      manifest: {},
-    })
-    const snapshot = new Database(targetPath, { readonly: true })
-    try {
-      expect(count(snapshot, 'simkl_connections')).toBe(0)
-      expect(count(snapshot, 'simkl_outbox')).toBe(0)
-      expect(count(snapshot, 'simkl_receipts')).toBe(1)
-      expect(readFileSync(targetPath).includes(Buffer.from('fixture-ciphertext'))).toBe(false)
-      expect(count(db, 'simkl_connections')).toBe(1)
-      expect(count(db, 'simkl_outbox')).toBe(1)
-    }
-    finally {
-      snapshot.close()
-      db.close()
-    }
-  })
+      const targetPath = join(dataDir, 'simkl-snapshot.db')
+      await takeSnapshot({
+        sourcePath: dbPath,
+        targetPath,
+        tmdbAliasKinds: [],
+        includeHttpAddons,
+        manifestTable: MANIFEST_TABLE,
+        manifest: {},
+      })
+      const snapshot = new Database(targetPath, { readonly: true })
+      try {
+        expect(count(snapshot, 'simkl_connections')).toBe(0)
+        expect(count(snapshot, 'simkl_outbox')).toBe(0)
+        expect(count(snapshot, 'simkl_receipts')).toBe(1)
+        expect(
+          readFileSync(targetPath).includes(Buffer.from('fixture-ciphertext')),
+        ).toBe(false)
+        expect(count(db, 'simkl_connections')).toBe(1)
+        expect(count(db, 'simkl_outbox')).toBe(1)
+      }
+      finally {
+        snapshot.close()
+        db.close()
+      }
+    },
+  )
 
   it('идёт в потоке, пока главный поток пишет: снимок цел, без данных TMDB, с манифестом', async () => {
     const { db, dataDir, dir, tmpDir, options } = setup()
@@ -330,6 +342,39 @@ describe('нехватка места', () => {
     })
     expect(readdirSync(dir)).toEqual([])
     expect(readdirSync(tmpDir)).toEqual([])
+    db.close()
+  })
+})
+
+describe('защищённые директории', () => {
+  it('защищённая директория отклоняется до замера места и создания tmpDir', async () => {
+    const dataDir = tempDataDir()
+
+    dirs.push(dataDir)
+
+    const { db, dbPath } = createFileDb(dataDir)
+    const etcLink = join(dataDir, 'etc-link')
+    const tmpDir = join(dataDir, 'backups-tmp')
+    const diskSpy = vi.spyOn(backupDeps, 'diskUsage')
+
+    symlinkSync('/etc', etcLink)
+
+    for (const dir of ['/etc', etcLink, join(etcLink, 'nested')]) {
+      const error = await createBackup({
+        dbPath,
+        tmpDir,
+        dir,
+        reason: 'manual',
+        version: '1.2.3',
+        secretKey,
+      }).catch((err: unknown) => err)
+
+      expect(error).toBeInstanceOf(BackupError)
+      expect((error as BackupError).kind).toBe('dir_unavailable')
+    }
+
+    expect(diskSpy).not.toHaveBeenCalled()
+    expect(existsSync(tmpDir)).toBe(false)
     db.close()
   })
 })
