@@ -8,6 +8,7 @@ export default defineConfig(
   {
     // Промежуточные файлы и отчёты сборки Gradle
     ignores: [
+      '.worktrees/**',
       'apps/tv-shell-android/**/build/**',
       'apps/tv-shell-android/.gradle/**',
       'apps/tv-shell-android/.kotlin/**',
