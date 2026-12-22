@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { sourceReturnRoute } from '../lib/sourceReturn.ts'
 import type { AutomaticPlayback } from '../lib/continue.ts'
-import type { ResolveStep } from '../composables/resolveEpisode.ts'
+import type {
+  ResolveFailureKind,
+  ResolveStep,
+} from '../composables/resolveEpisode.ts'
 import type { KeyAction } from '../focus/index.ts'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -74,7 +77,7 @@ const step = ref<ResolveStep>('searching')
 const notFound = ref(false)
 // Серии не нашлось, а искать было негде: источников на сервере нет
 const noSources = ref(false)
-const failureReason = ref<'unsuitable' | 'searchFailed' | 'filesFailed'>()
+const failureReason = ref<ResolveFailureKind>()
 const followFailure = ref<
   'followUnavailable' | 'followOpenFailed' | 'followUnsupported'
 >()
@@ -99,14 +102,24 @@ const failure = computed(
     ?? (failureReason.value === 'filesFailed'
       ? 'filesFailed'
       : props.candidate
+        || failureReason.value === 'torrentDownload'
+        || failureReason.value === 'sessionConflict'
         ? 'failed'
         : noSources.value
           ? 'notInLibrary'
           : (failureReason.value ?? 'notFound')),
 )
+const failureText = computed(() => {
+  if (failureReason.value === 'torrentDownload')
+    return t('watch.errors.torrentDownload')
+  if (failureReason.value === 'sessionConflict')
+    return t('watch.errors.sessionConflict')
+  return t(`resolve.${failure.value}.text`)
+})
 const actions = computed(() => [
   ...(failureReason.value === 'filesFailed'
     || failureReason.value === 'searchFailed'
+    || failureReason.value === 'torrentDownload'
     || followFailure.value === 'followOpenFailed'
     || followFailure.value === 'followUnsupported'
     ? [{ id: 'retry' as const, label: t('resolve.retry') }]
@@ -356,7 +369,7 @@ onBeforeUnmount(() => {
       <PlayerPrompt
         v-if="notFound"
         :title="t(`resolve.${failure}.title`)"
-        :text="t(`resolve.${failure}.text`)"
+        :text="failureText"
         :actions="actions"
         @choose="onChoice"
       />

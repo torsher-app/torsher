@@ -315,6 +315,8 @@
     "errors": {
       "noSources": "没有合适的资源。打开“源”并自行选择资源。",
       "notPlayable": "无法打开这些资源：没有可用节点或找不到该剧集。请在“源”中尝试其他资源。",
+      "torrentDownload": "无法从索引器下载 .torrent 文件。请检查来源或选择其他发布版本。",
+      "sessionConflict": "此种子已使用其他 Tracker 或密钥添加。请在管理面板中删除旧种子后重试。",
       "gone": "该资源已不在搜索结果中。请刷新源。",
       "engine": "种子引擎不可用。请在控制面板中检查服务器。",
       "unauthorized": "请在此服务器上登录控制面板，然后重新打开该作品。",
@@ -2580,6 +2582,7 @@
         "starting": "种子引擎正在启动",
         "stopped": "种子引擎未运行",
         "invalid": "种子未被接受",
+        "sessionConflict": "私有 Tracker 冲突",
         "timeout": "引擎未响应",
         "unknown": "出错了",
         "notReady": "种子尚未就绪"
@@ -2589,6 +2592,7 @@
         "starting": "请等待几秒后重试。",
         "stopped": "请重启服务器后重试。",
         "invalid": "请检查磁力链接或 .torrent 文件。",
+        "sessionConflict": "此种子已使用其他 Tracker 或密钥添加。请删除旧种子后重试。",
         "timeout": "引擎未及时响应。请重试。",
         "unknown": "出错了。请重试。",
         "notReady": "服务器正在等待节点发来文件列表。请一分钟后再试。"
@@ -2621,6 +2625,7 @@
         "queued": "排队中",
         "downloading": "下载中",
         "stalled": "等待节点",
+        "trackerError": "Tracker 错误",
         "paused": "已暂停",
         "pausedStorage": "磁盘空间不足",
         "seeding": "做种中",
@@ -2632,11 +2637,14 @@
       },
       "reasons": {
         "pausedStorage": "磁盘空间不足——下载已暂停",
-        "stalled": "无节点——有节点后将继续下载"
+        "stalled": "无节点——有节点后将继续下载",
+        "trackerError": "Tracker 拒绝了汇报"
       },
       "problems": {
         "pausedStorage": "可用空间低于保留值，且没有可释放的内容：缓存中的一切都在观看中或已保留。请删除不需要的内容，或在“存储”中调低保留值——下载会自动恢复。",
         "stalled": "当前没有人在做种此种子。Torsher 一旦找到节点就会继续。",
+        "trackerError": "Tracker 未响应或拒绝了请求。请检查 Tracker 可用性和索引器设置。",
+        "trackerErrorRejected": "Tracker 拒绝了此种子（例如 passkey 无效或种子已移除）。请更新 .torrent 或索引器设置。",
         "failed": "节点未发送文件列表。请检查磁力链接后重试，或添加 .torrent 文件。"
       },
       "zones": {
@@ -4839,6 +4847,8 @@
     "errors": {
       "noSources": "没有合适的资源。打开“源”并自行选择。",
       "notPlayable": "无法打开这些资源：没有可用节点或没有该季。请在“源”中选择其他资源。",
+      "torrentDownload": "无法从索引器下载 .torrent 文件。请检查来源或选择其他发布版本。",
+      "sessionConflict": "此种子已使用其他 Tracker 或密钥添加。请在管理面板中删除旧种子后重试。",
       "gone": "该资源已不在搜索结果中。请重试。",
       "engine": "种子引擎不可用。请在控制面板中检查服务器。",
       "unauthorized": "请在此服务器上登录控制面板后重试。",

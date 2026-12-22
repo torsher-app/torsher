@@ -392,3 +392,41 @@ it('does not choose an arbitrary manually added version', async () => {
   })
   expect(mocks.sources).not.toHaveBeenCalled()
 })
+
+it.each([
+  [422, 'torrent_download_failed', 'torrentDownload'],
+  [409, 'torrent_session_conflict', 'sessionConflict'],
+] as const)(
+  'surfaces %i %s as %s failureKind for explicit candidate',
+  async (status, kind, failureKind) => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ message: 'error', kind }), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    )
+    try {
+      const client = createApiClient({
+        baseUrl: 'http://test.invalid',
+        getErrorMode: () => 'silent',
+        onSessionExpired: () => {},
+        onError: () => {},
+        onFatal: () => {},
+      })
+      mocks.open.mockImplementation(() =>
+        client.titles.postTitleOpen('show', { candidateId: 'cand-1' }),
+      )
+      expect(
+        await resolveEpisode(
+          { titleId: 'show', season: 2, episode: 6 },
+          { candidateId: 'cand-1', cancelled: () => false },
+        ),
+      ).toEqual({ kind: 'notFound', failureKind })
+    }
+    finally {
+      vi.unstubAllGlobals()
+    }
+  },
+)

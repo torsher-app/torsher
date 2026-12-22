@@ -15,6 +15,7 @@ export type EngineState = TorrentList['engine']
 export type TorrentErrorKind
   = | EngineUnavailableResponse['kind']
     | 'invalid'
+    | 'sessionConflict'
     | 'timeout'
     | 'notReady'
     | 'unknown'
@@ -48,8 +49,13 @@ export async function torrentErrorKind(
   if (status === 400)
     return 'invalid'
 
-  if (status === 409)
-    return 'notReady'
+  if (status === 409) {
+    const body = await getErrorBody<{ kind?: string }>(err)
+
+    return body?.kind === 'torrent_session_conflict'
+      ? 'sessionConflict'
+      : 'notReady'
+  }
 
   if (status === 504)
     return 'timeout'
@@ -254,8 +260,10 @@ export function useTorrents() {
     isEmpty: computed(() => torrents.value.length === 0),
     // Для сайдбара: что-то качается сейчас и сколько раздач требуют внимания
     isDownloading: computed(() =>
-      torrents.value.some(item =>
-        ['downloading', 'stalled'].includes(item.state),
+      torrents.value.some(
+        item =>
+          ['downloading', 'stalled'].includes(item.state)
+          && downloadViewOf(item).status !== 'trackerError',
       ),
     ),
     attentionCount: computed(

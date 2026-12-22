@@ -247,7 +247,12 @@ export const titleWatch = z
 export const watchErrorResponse = z
   .object({
     message: z.string(),
-    kind: z.enum(['no_sources', 'not_playable', 'candidate_gone']),
+    kind: z.enum([
+      'no_sources',
+      'not_playable',
+      'candidate_gone',
+      'torrent_download_failed',
+    ]),
   })
   .meta({ id: 'watchErrorResponse' })
 

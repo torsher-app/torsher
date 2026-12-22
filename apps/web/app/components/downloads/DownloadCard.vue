@@ -3,7 +3,6 @@ import type { Torrent } from '@torsher/api-client'
 import {
   ArrowDownToLineIcon,
   ChevronRightIcon,
-  CircleXIcon,
   CopyIcon,
   EllipsisIcon,
   FileIcon,
@@ -95,7 +94,9 @@ watch(
 
 const view = computed(() => (shown.value ? status.viewOf(shown.value) : null))
 const label = computed(() => (view.value ? status.label(view.value) : ''))
-const problem = computed(() => (view.value ? status.problem(view.value) : ''))
+const problem = computed(() =>
+  view.value ? status.problem(view.value, shown.value ?? undefined) : '',
+)
 const selected = computed(() =>
   shown.value ? status.selected(shown.value) : null,
 )
@@ -411,7 +412,7 @@ function onInteractOutside(event: Event) {
             v-if="problem"
             :variant="view.tone === 'destructive' ? 'destructive' : 'warning'"
           >
-            <CircleXIcon v-if="view.tone === 'destructive'" />
+            <component :is="view.icon" v-if="view.tone === 'destructive'" />
             <TriangleAlertIcon v-else />
             <AlertTitle>{{ label }}</AlertTitle>
             <AlertDescription>

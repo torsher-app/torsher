@@ -33,7 +33,18 @@ export function useDownloadStatus() {
     return ''
   }
 
-  function problem(view: DownloadView) {
+  function problem(
+    view: DownloadView,
+    torrent?: Pick<Torrent, 'seedObligation'>,
+  ) {
+    if (view.status === 'trackerError') {
+      return t(
+        torrent?.seedObligation?.trackerErrorCode === 'rejected'
+          ? 'panel.torrents.problems.trackerErrorRejected'
+          : 'panel.torrents.problems.trackerError',
+      )
+    }
+
     if (
       view.status === 'failed'
       || view.status === 'pausedStorage'

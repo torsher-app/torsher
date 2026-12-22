@@ -29,11 +29,12 @@ export function sendEngineError(
   err: unknown,
   torrent?: Pick<Torrent, 'id' | 'infoHash'>,
 ) {
-  if (
-    err instanceof TorrentObligationError
-    || err instanceof TorrentSessionConflictError
-  ) {
+  if (err instanceof TorrentObligationError)
     return reply.code(409).send({ message: err.message })
+  if (err instanceof TorrentSessionConflictError) {
+    return reply
+      .code(409)
+      .send({ message: err.message, kind: 'torrent_session_conflict' })
   }
   if (err instanceof InsufficientStorageError) {
     return reply.code(507).send({ message: err.message, ...err.shortage })

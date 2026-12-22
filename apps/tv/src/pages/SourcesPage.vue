@@ -71,7 +71,18 @@ async function openErrorKey(err: unknown) {
     case 422: {
       const body = await getErrorBody<{ kind?: string }>(err)
 
-      return body?.kind === 'candidate_gone' ? 'gone' : 'notPlayable'
+      return body?.kind === 'candidate_gone'
+        ? 'gone'
+        : body?.kind === 'torrent_download_failed'
+          ? 'torrentDownload'
+          : 'notPlayable'
+    }
+    case 409: {
+      const body = await getErrorBody<{ kind?: string }>(err)
+
+      return body?.kind === 'torrent_session_conflict'
+        ? 'sessionConflict'
+        : 'unknown'
     }
     case 503:
       return 'engine'

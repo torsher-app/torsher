@@ -115,7 +115,11 @@ const progressClass = {
       class="col-span-2 col-start-2 row-start-2 flex min-w-0 items-center gap-2 text-[13px] whitespace-nowrap md:col-span-1 md:col-start-3 md:row-start-1"
     >
       <DownloadStatusIcon :view="view" :label="label" class="-translate-y-px" />
-      <span class="truncate" :class="reason ? toneText[view.tone] : undefined">
+      <span
+        class="truncate"
+        :class="reason || view.attention ? toneText[view.tone] : undefined"
+        :title="reason || label"
+      >
         {{ reason || label }}
       </span>
     </span>

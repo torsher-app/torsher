@@ -379,3 +379,194 @@ func TestPrivateTrackerShutdownRespectsNetworkAvailability(t *testing.T) {
 		})
 	}
 }
+
+func TestPrivateTrackerReplacesRejectedEndpointOnSameHost(t *testing.T) {
+	fx := newFixture(t)
+	a, engine := newTestEngine(t, t.TempDir())
+	enablePrivateTestTrackers(t, a)
+	a.restore(context.Background())
+
+	passkeys := make(chan string, 8)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		passkey := r.URL.Query().Get("passkey")
+		passkeys <- passkey
+		if passkey == "old" {
+			_, _ = io.WriteString(w, "d14:failure reason15:invalid passkeye")
+			return
+		}
+		_, _ = io.WriteString(w, "d8:intervali60ee")
+	}))
+	defer server.Close()
+
+	hash := fx.meta.HashInfoBytes()
+	oldRaw := encodePrivateTestMeta(t, *fx.meta, false, server.URL+"/announce?passkey=old")
+	newRaw := encodePrivateTestMeta(t, *fx.meta, false, server.URL+"/announce?passkey=new")
+	otherHostRaw := encodePrivateTestMeta(t, *fx.meta, false, "http://other.invalid/announce?passkey=new")
+
+	privateTestCall(t, 200, post(t, engine.URL+"/torrents?private=true&admitted=true", oldRaw))
+	waitFor(t, 6*time.Second, func() bool {
+		return stateOfHash(t, a, hash).TrackerErrorCode == trackerRejected
+	})
+
+	// Different host must still be rejected.
+	privateTestCall(t, 409, post(t, engine.URL+"/torrents?private=true&admitted=true", otherHostRaw))
+
+	// Same host with rejected passkey replaces the endpoint and announces immediately.
+	privateTestCall(t, 200, post(t, engine.URL+"/torrents?private=true&admitted=true", newRaw))
+	a.tickPrivateTrackers()
+	waitFor(t, 6*time.Second, func() bool {
+		state := stateOfHash(t, a, hash)
+		return state.TrackerErrorCode == "" && state.StartAnnounceState == announceAccepted
+	})
+
+	// Healthy session must reject changing endpoint.
+	anotherRaw := encodePrivateTestMeta(t, *fx.meta, false, server.URL+"/announce?passkey=other")
+	privateTestCall(t, 409, post(t, engine.URL+"/torrents?private=true&admitted=true", anotherRaw))
+
+	// Saved metainfo reflects the refreshed endpoint.
+	savedMeta, err := metainfo.LoadFromFile(a.session.path(hash, ".torrent"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := primaryTrackerOf(savedMeta), server.URL+"/announce?passkey=new"; got != want {
+		t.Fatalf("saved tracker %q, want %q", got, want)
+	}
+}
+
+func TestPrivateTrackerAtomicReplaceAndPauseRecovery(t *testing.T) {
+	fx := newFixture(t)
+	a, engine := newTestEngine(t, t.TempDir())
+	enablePrivateTestTrackers(t, a)
+	a.restore(context.Background())
+
+	type hit struct {
+		passkey string
+		event   string
+	}
+	hits := make(chan hit, 32)
+	var rejectCurrent atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		passkey := r.URL.Query().Get("passkey")
+		event := r.URL.Query().Get("event")
+		hits <- hit{passkey, event}
+		if rejectCurrent.Load() && passkey == "old" {
+			_, _ = io.WriteString(w, "d14:failure reason15:invalid passkeye")
+			return
+		}
+		_, _ = io.WriteString(w, "d8:intervali1ee")
+	}))
+	defer server.Close()
+
+	hash := fx.meta.HashInfoBytes()
+	oldRaw := encodePrivateTestMeta(t, *fx.meta, false, server.URL+"/announce?passkey=old")
+	newRaw := encodePrivateTestMeta(t, *fx.meta, false, server.URL+"/announce?passkey=new")
+	pauseURL := engine.URL + "/torrents/" + hash.HexString() + "/pause"
+	resumeURL := engine.URL + "/torrents/" + hash.HexString() + "/resume?admitted=true"
+
+	// First accept the old passkey so state.started becomes true.
+	privateTestCall(t, 200, post(t, engine.URL+"/torrents?private=true&admitted=true", oldRaw))
+	waitFor(t, 6*time.Second, func() bool {
+		return stateOfHash(t, a, hash).StartAnnounceState == announceAccepted
+	})
+
+	// Then reject subsequent announces with the old passkey.
+	rejectCurrent.Store(true)
+	waitFor(t, 6*time.Second, func() bool {
+		a.tickPrivateTrackers()
+		return stateOfHash(t, a, hash).TrackerErrorCode == trackerRejected
+	})
+
+	// Invalid file selection during replace must not mutate endpoint or tracker error code.
+	privateTestCall(t, 400, post(t, engine.URL+"/torrents?private=true&admitted=true&files=999", newRaw))
+	if endpoint, _ := a.privateEndpoints.Load(func() *torrent.Torrent {
+		live, _ := a.client.Torrent(hash)
+		return live
+	}()); endpoint != server.URL+"/announce?passkey=old" {
+		t.Fatalf("endpoint mutated after failed checkFiles: %v", endpoint)
+	}
+	if got := stateOfHash(t, a, hash).TrackerErrorCode; got != trackerRejected {
+		t.Fatalf("tracker error mutated after failed checkFiles: %q", got)
+	}
+
+	// Pause must keep the persisted rejection so replacement still works after pause.
+	privateTestCall(t, 204, post(t, pauseURL, nil))
+	if got := stateOfHash(t, a, hash).TrackerErrorCode; got != trackerRejected {
+		t.Fatalf("tracker error lost after pause: %q", got)
+	}
+	privateTestCall(t, 200, post(t, engine.URL+"/torrents?private=true&admitted=true&paused=true", newRaw))
+	if got := stateOfHash(t, a, hash).TrackerErrorCode; got != "" {
+		t.Fatalf("tracker error not cleared after replace: %q", got)
+	}
+	for len(hits) > 0 {
+		<-hits
+	}
+	privateTestCall(t, 204, post(t, resumeURL, nil))
+	select {
+	case got := <-hits:
+		if got.passkey != "new" || got.event != "started" {
+			t.Fatalf("expected started with new passkey after pause recovery, got %+v", got)
+		}
+	case <-time.After(6 * time.Second):
+		t.Fatal("new passkey did not receive started after pause recovery")
+	}
+
+	// Active replace after a previously accepted session must also send event=started.
+	rejectSecond := encodePrivateTestMeta(t, *fx.meta, false, server.URL+"/announce?passkey=old")
+	// Force back to old rejected endpoint via state setup.
+	live, _ := a.client.Torrent(hash)
+	a.privateEndpoints.Store(live, server.URL+"/announce?passkey=old")
+	if err := a.session.save(func() *metainfo.MetaInfo {
+		mi, err := metainfo.Load(bytes.NewReader(rejectSecond))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mi
+	}(), func(*savedTorrent) {}); err != nil {
+		t.Fatal(err)
+	}
+	a.trackers.replaceEndpoint(live)
+	waitFor(t, 6*time.Second, func() bool {
+		a.tickPrivateTrackers()
+		return stateOfHash(t, a, hash).TrackerErrorCode == trackerRejected
+	})
+	for len(hits) > 0 {
+		<-hits
+	}
+	privateTestCall(t, 200, post(t, engine.URL+"/torrents?private=true&admitted=true", newRaw))
+	a.tickPrivateTrackers()
+	select {
+	case got := <-hits:
+		if got.passkey != "new" || got.event != "started" {
+			t.Fatalf("expected started with new passkey after active replace, got %+v", got)
+		}
+	case <-time.After(6 * time.Second):
+		t.Fatal("new passkey did not receive started after active replace")
+	}
+}
+
+func TestPrivateTrackerRefusesReplaceOnTransportFailure(t *testing.T) {
+	fx := newFixture(t)
+	a, engine := newTestEngine(t, t.TempDir())
+	enablePrivateTestTrackers(t, a)
+	a.restore(context.Background())
+
+	brokenTracker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err == nil {
+			_ = conn.Close()
+		}
+	}))
+	defer brokenTracker.Close()
+
+	hash := fx.meta.HashInfoBytes()
+	oldRaw := encodePrivateTestMeta(t, *fx.meta, false, brokenTracker.URL+"/announce?passkey=old")
+	newRaw := encodePrivateTestMeta(t, *fx.meta, false, brokenTracker.URL+"/announce?passkey=new")
+
+	privateTestCall(t, 200, post(t, engine.URL+"/torrents?private=true&admitted=true", oldRaw))
+	waitFor(t, 6*time.Second, func() bool {
+		code := stateOfHash(t, a, hash).TrackerErrorCode
+		return code == trackerNetworkError || code == trackerTimeout
+	})
+
+	privateTestCall(t, 409, post(t, engine.URL+"/torrents?private=true&admitted=true", newRaw))
+}
