@@ -692,3 +692,193 @@ it('backfills a legacy private restore before admission and retains an independe
     `/torrents/${automatic.infoHash}/resume?admitted=true`,
   ])
 })
+
+it('replaces a rejected private torrent on the same tracker host and rejects unsafe replacements', async () => {
+  const policy = {
+    id: 'idx-private-replace',
+    name: 'Synthetic Source',
+    isPrivate: true,
+    minSeedRatio: 1,
+    minSeedTimeMinutes: null,
+    seedCriteriaMode: 'and' as const,
+  }
+  inspection = {
+    ...movieDetails,
+    isPrivate: true,
+    primaryTrackerHost: 'tracker.example',
+    trackerFingerprint: 'a'.repeat(64),
+  }
+  const initialBytes = sampleTorrentFile()
+  const refreshedBytes = Buffer.from(
+    'd8:announce27:https://tracker.example/new4:infod7:privatei1eee',
+  )
+  const { torrent: created } = await addTorrentFile(
+    initialBytes,
+    'search',
+    policy,
+  )
+
+  // Healthy private session with another fingerprint is still rejected.
+  inspection = { ...inspection, trackerFingerprint: 'b'.repeat(64) }
+  await expect(
+    addTorrentFile(refreshedBytes, 'search', policy),
+  ).rejects.toBeInstanceOf(TorrentSessionConflictError)
+
+  // Put torrent in engine with a live rejected error while DB has no error yet.
+  const { eq } = await import('drizzle-orm')
+  getDb()
+    .update(torrents)
+    .set({ inEngine: true, trackerErrorCode: null, downloadDir: '/downloads' })
+    .where(eq(torrents.id, created.id))
+    .run()
+
+  const calls: Array<{ method: string, path: string }> = []
+  let statsErrorCode: string | undefined = 'rejected'
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = new URL(String(input))
+    calls.push({ method: init?.method ?? 'GET', path: url.pathname })
+    if (url.pathname === `/torrents/${created.infoHash}/stats`) {
+      return json({
+        ...liveStats,
+        infoHash: created.infoHash,
+        isPrivate: true,
+        trackerErrorCode: statsErrorCode,
+      })
+    }
+    if (url.pathname === '/torrents') {
+      return json({
+        ...inspection,
+        dir: '/downloads',
+        isPrivate: true,
+        fullDownload: true,
+        awaitingAdmission: false,
+      })
+    }
+    return new Response(null, { status: 404 })
+  })
+
+  // Different tracker host must stay rejected even when trackerErrorCode is rejected.
+  inspection = {
+    ...inspection,
+    primaryTrackerHost: 'other.example',
+    trackerFingerprint: 'c'.repeat(64),
+  }
+  await expect(
+    addTorrentFile(refreshedBytes, 'search', policy),
+  ).rejects.toBeInstanceOf(TorrentSessionConflictError)
+
+  // Transient transport error must stay rejected.
+  statsErrorCode = 'network_error'
+  inspection = {
+    ...inspection,
+    primaryTrackerHost: 'tracker.example',
+    trackerFingerprint: 'b'.repeat(64),
+  }
+  await expect(
+    addTorrentFile(refreshedBytes, 'search', policy),
+  ).rejects.toBeInstanceOf(TorrentSessionConflictError)
+
+  // Rejected error on same host refreshes both engine and DB.
+  statsErrorCode = 'rejected'
+  const replaced = await addTorrentFile(refreshedBytes, 'search', policy)
+  expect(replaced.created).toBe(false)
+  expect(replaced.torrent.id).toBe(created.id)
+  expect(replaced.torrent.trackerFingerprint).toBe('b'.repeat(64))
+  expect(replaced.torrent.trackerErrorCode).toBeNull()
+  expect(
+    Buffer.from(replaced.torrent.torrentFile!).equals(refreshedBytes),
+  ).toBe(true)
+  expect(
+    calls.some(call => call.method === 'POST' && call.path === '/torrents'),
+  ).toBe(true)
+})
+
+it('guards private replacement when engine is down, DB error is stale, or admission is pending', async () => {
+  const { eq } = await import('drizzle-orm')
+  const { EngineError } = await import('../engine/index.ts')
+  const policy = {
+    id: 'idx-private-guards',
+    name: 'Synthetic Source',
+    isPrivate: true,
+    minSeedRatio: 1,
+    minSeedTimeMinutes: null,
+    seedCriteriaMode: 'and' as const,
+  }
+  inspection = {
+    ...movieDetails,
+    isPrivate: true,
+    primaryTrackerHost: 'tracker.example',
+    trackerFingerprint: 'a'.repeat(64),
+  }
+  const initialBytes = sampleTorrentFile()
+  const refreshedBytes = Buffer.from(
+    'd8:announce27:https://tracker.example/new4:infod7:privatei1eee',
+  )
+  const { torrent: created } = await addTorrentFile(
+    initialBytes,
+    'search',
+    policy,
+  )
+  getDb()
+    .update(torrents)
+    .set({
+      inEngine: true,
+      trackerErrorCode: 'rejected',
+      downloadDir: '/downloads',
+    })
+    .where(eq(torrents.id, created.id))
+    .run()
+
+  inspection = { ...inspection, trackerFingerprint: 'b'.repeat(64) }
+
+  // 1. Engine down must throw unavailable without modifying DB.
+  setEngineDown('stopped')
+  await expect(
+    addTorrentFile(refreshedBytes, 'search', policy),
+  ).rejects.toSatisfy(
+    err => err instanceof EngineError && err.kind === 'unavailable',
+  )
+  expect(getTorrent(created.id)?.trackerFingerprint).toBe('a'.repeat(64))
+  expect(getTorrent(created.id)?.trackerErrorCode).toBe('rejected')
+
+  // 2. Stale DB error must not override a healthy live torrent.
+  setEngineReady('http://127.0.0.1:4000')
+  let awaitingAdmission = false
+  let liveError: string | undefined
+  const postQueries: string[] = []
+  fetchMock.mockImplementation(async (input, init) => {
+    const url = new URL(String(input))
+    if (url.pathname === `/torrents/${created.infoHash}/stats`) {
+      return json({
+        ...liveStats,
+        infoHash: created.infoHash,
+        isPrivate: true,
+        paused: awaitingAdmission,
+        awaitingAdmission,
+        trackerErrorCode: liveError,
+      })
+    }
+    if (url.pathname === '/torrents' && init?.method === 'POST') {
+      postQueries.push(url.search)
+      return json({
+        ...inspection,
+        dir: '/downloads',
+        isPrivate: true,
+        fullDownload: true,
+        awaitingAdmission,
+      })
+    }
+    return new Response(null, { status: 404 })
+  })
+  await expect(
+    addTorrentFile(refreshedBytes, 'search', policy),
+  ).rejects.toBeInstanceOf(TorrentSessionConflictError)
+
+  // 3. Pending admission must never pass admitted=true during replacement.
+  liveError = 'rejected'
+  awaitingAdmission = true
+  await addTorrentFile(refreshedBytes, 'search', policy)
+  expect(postQueries).toHaveLength(1)
+  expect(postQueries[0]).not.toContain('admitted=true')
+  expect(postQueries[0]).toContain('paused=true')
+})

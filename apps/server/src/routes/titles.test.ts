@@ -911,3 +911,108 @@ describe('put /api/titles/:id/voice', () => {
     expect(res.statusCode).toBe(404)
   })
 })
+
+describe('post /api/titles/:id/open', () => {
+  it('возвращает 422 torrent_download_failed при сбое скачивания .torrent и 409 torrent_session_conflict при конфликте трекера', async () => {
+    const { torrents } = await import('../db/schema.ts')
+    const { setEngineDown, setEngineReady }
+      = await import('../services/engine/index.ts')
+    const { movieDetails }
+      = await import('../services/engine/fixtures/index.ts')
+    const infoHash = movieDetails.infoHash.toLowerCase()
+    const baseFetch = fetchMock.getMockImplementation()!
+    let downloadStatus = 502
+    const inspectBody = {
+      ...movieDetails,
+      isPrivate: true,
+      primaryTrackerHost: 'other.example',
+      trackerFingerprint: 'f'.repeat(64),
+    }
+
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(String(input))
+      if (
+        url.hostname === 'a.indexer.example'
+        && url.pathname === '/download/101'
+      ) {
+        return downloadStatus === 200
+          ? new Response(new TextEncoder().encode('d4:infod7:privatei1eee'), {
+              status: 200,
+              headers: { 'Content-Type': 'application/x-bittorrent' },
+            })
+          : new Response('bad gateway', { status: downloadStatus })
+      }
+      if (url.hostname === 'a.indexer.example') {
+        return new Response(
+          searchXml
+            .replaceAll(
+              'https://indexer.example/',
+              'https://a.indexer.example/',
+            )
+            .replace(/<torznab:attr name="magneturl"[^>]*\/>/, '')
+            .replace(/<torznab:attr name="infohash"[^>]*\/>/, ''),
+        )
+      }
+      if (
+        url.hostname === '127.0.0.1'
+        && url.pathname === '/torrents/inspect'
+      ) {
+        return new Response(JSON.stringify(inspectBody), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      return baseFetch(input, init)
+    })
+
+    const sourcesRes = await app.inject({
+      url: '/api/titles/tmdb:tv:101/sources?allSeasons=1',
+      cookies: authed(),
+    })
+    const candidateId = sourcesRes.json().candidates[0].id as string
+
+    const failedDownload = await app.inject({
+      method: 'POST',
+      url: '/api/titles/tmdb:tv:101/open',
+      cookies: authed(),
+      payload: { candidateId },
+    })
+    expect(failedDownload.statusCode).toBe(422)
+    expect(failedDownload.json()).toMatchObject({
+      kind: 'torrent_download_failed',
+    })
+
+    // Конфликт приватной сессии возвращает 409 с kind: 'torrent_session_conflict'.
+    downloadStatus = 200
+    setEngineReady('http://127.0.0.1:4000')
+    getDb().delete(torrents).run()
+    getDb()
+      .insert(torrents)
+      .values({
+        infoHash,
+        name: 'Existing Private',
+        source: 'file',
+        status: 'ready',
+        isPrivate: true,
+        primaryTrackerHost: 'tracker.example',
+        trackerFingerprint: 'a'.repeat(64),
+      })
+      .run()
+    try {
+      const conflict = await app.inject({
+        method: 'POST',
+        url: '/api/titles/tmdb:tv:101/open',
+        cookies: authed(),
+        payload: { candidateId },
+      })
+      expect(conflict.statusCode).toBe(409)
+      expect(conflict.json()).toMatchObject({
+        kind: 'torrent_session_conflict',
+      })
+    }
+    finally {
+      setEngineDown('stopped')
+      getDb().delete(torrents).run()
+    }
+  })
+})

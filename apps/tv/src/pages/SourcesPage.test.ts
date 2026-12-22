@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   push: vi.fn(),
   back: vi.fn(),
+  status: vi.fn(() => 422),
   body: vi.fn(),
   select: (_id: string) => {},
   backScreen: () => {},
@@ -27,7 +28,7 @@ vi.mock('../api.ts', () => ({
   api: { titles: { postTitleOpen: mocks.open } },
 }))
 vi.mock('@torsher/api-client', () => ({
-  getErrorStatus: () => 422,
+  getErrorStatus: mocks.status,
   getErrorBody: mocks.body,
 }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
@@ -128,6 +129,7 @@ async function mount(props = {}) {
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.status.mockReturnValue(422)
   mocks.body.mockResolvedValue({ kind: 'candidate_gone' })
 })
 afterEach(() => cleanup?.())
@@ -239,4 +241,22 @@ it('keeps episode selection on the resolver path', async () => {
       query: expect.objectContaining({ candidate: 'first', q: 'film' }),
     }),
   )
+})
+it('maps torrent download failure to a dedicated error key', async () => {
+  mocks.status.mockReturnValue(422)
+  mocks.body.mockResolvedValue({ kind: 'torrent_download_failed' })
+  mocks.open.mockRejectedValue(new Error('download'))
+  await mount()
+  mocks.select('first')
+  await settle()
+  expect(mocks.message()).toBe('watch.errors.torrentDownload')
+})
+it('maps private session conflict to a dedicated error key', async () => {
+  mocks.status.mockReturnValue(409)
+  mocks.body.mockResolvedValue({ kind: 'torrent_session_conflict' })
+  mocks.open.mockRejectedValue(new Error('conflict'))
+  await mount()
+  mocks.select('first')
+  await settle()
+  expect(mocks.message()).toBe('watch.errors.sessionConflict')
 })

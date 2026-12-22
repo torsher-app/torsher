@@ -756,7 +756,7 @@ func (a *api) add(w http.ResponseWriter, r *http.Request) {
 		adoptPartFiles(dir, &info)
 	}
 
-	t, err := a.addWithPolicy(mi, dir, policy)
+	t, replaceEndpoint, err := a.addWithPolicyReplace(mi, dir, policy)
 	if err != nil {
 		writeAddError(w, "invalid_torrent", err)
 		return
@@ -784,6 +784,9 @@ func (a *api) add(w http.ResponseWriter, r *http.Request) {
 		if saved.Private && saved.StartAnnounceState == "" {
 			saved.StartAnnounceState = announceNotSent
 		}
+		if replaceEndpoint {
+			saved.LastTrackerError = ""
+		}
 		queue(saved, selected, first, low)
 		saved.Background = nil
 		saved.Dir = sessionDir
@@ -795,6 +798,12 @@ func (a *api) add(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "storage", err)
 		return
+	}
+	if replaceEndpoint {
+		a.privateEndpoints.Store(t, primaryTrackerOf(mi))
+		if a.trackers != nil {
+			a.trackers.replaceEndpoint(t)
+		}
 	}
 
 	if policy.Private {
@@ -1240,7 +1249,11 @@ func (a *api) stateOf(t *torrent.Torrent) torrentState {
 			state.TrackerErrorCode = "storage"
 		} else if a.trackers != nil {
 			var validAck bool
-			state.SeededSeconds, state.TrackerErrorCode, validAck = a.trackers.status(t, saved.SeededSeconds)
+			var hasActive bool
+			state.SeededSeconds, state.TrackerErrorCode, validAck, hasActive = a.trackers.status(t, saved.SeededSeconds)
+			if !hasActive && state.TrackerErrorCode == "" {
+				state.TrackerErrorCode = saved.LastTrackerError
+			}
 			state.LeftZeroAccepted = saved.LeftZeroAccepted && state.VerifiedComplete && validAck
 		}
 	}

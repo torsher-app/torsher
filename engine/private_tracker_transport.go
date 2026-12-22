@@ -32,6 +32,15 @@ const (
 	trackerRejected        trackerErrorCode = "rejected"
 )
 
+func isReplaceableTrackerError(code trackerErrorCode) bool {
+	switch code {
+	case trackerRejected, trackerHTTPStatus, trackerInvalidURL:
+		return true
+	default:
+		return false
+	}
+}
+
 const (
 	maxPrivateTrackerResponse = 1 << 20
 	maxUDPTrackerURI          = 4096

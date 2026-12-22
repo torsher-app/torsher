@@ -64,6 +64,16 @@ func primaryTrackerOf(mi *metainfo.MetaInfo) string {
 	return ""
 }
 
+func sameTrackerHost(a, b string) bool {
+	ua, erra := url.Parse(a)
+	ub, errb := url.Parse(b)
+	if erra != nil || errb != nil {
+		return false
+	}
+	ha, hb := strings.ToLower(ua.Hostname()), strings.ToLower(ub.Hostname())
+	return ha != "" && ha == hb
+}
+
 func (r *privateRegistry) configure(cfg *torrent.ClientConfig) {
 	// Install our own wrapper on each DHT socket, including bound sockets.
 	cfg.NoDHT = true
@@ -173,8 +183,13 @@ func (r *privateRegistry) loadSessions(restored []restoredTorrent, maintenance *
 // Do not let AddTorrentSpec merge a new peer source into a private incarnation.
 // Callers own the storage operation lock for the canonical hash.
 func (a *api) addChecked(spec *torrent.TorrentSpec, meta *metainfo.MetaInfo, private bool) (*torrent.Torrent, bool, error) {
+	t, created, _, err := a.addCheckedReplace(spec, meta, private)
+	return t, created, err
+}
+
+func (a *api) addCheckedReplace(spec *torrent.TorrentSpec, meta *metainfo.MetaInfo, private bool) (*torrent.Torrent, bool, bool, error) {
 	if spec.InfoHash == (metainfo.Hash{}) {
-		return nil, false, errTorrentV2Unsupported
+		return nil, false, false, errTorrentV2Unsupported
 	}
 	a.private.addMu.Lock()
 	defer a.private.addMu.Unlock()
@@ -186,22 +201,16 @@ func (a *api) addChecked(spec *torrent.TorrentSpec, meta *metainfo.MetaInfo, pri
 	for _, hash := range hashes {
 		if a.private.contains(hash) || a.session.get(hash).Private {
 			if meta == nil {
-				return nil, false, errPrivateMagnet
+				return nil, false, false, errPrivateMagnet
 			}
 			if !private {
-				return nil, false, errTorrentSessionConflict
+				return nil, false, false, errTorrentSessionConflict
 			}
 		}
 	}
 	endpoint := ""
 	if private {
 		endpoint = primaryTrackerOf(meta)
-	}
-	if private && a.session.has(spec.InfoHash) {
-		old, err := metainfo.LoadFromFile(a.session.path(spec.InfoHash, ".torrent"))
-		if err != nil || primaryTrackerOf(old) != endpoint {
-			return nil, false, errTorrentSessionConflict
-		}
 	}
 	for _, hash := range hashes {
 		existing, ok := a.client.Torrent(hash)
@@ -210,16 +219,43 @@ func (a *api) addChecked(spec *torrent.TorrentSpec, meta *metainfo.MetaInfo, pri
 		}
 		if meta == nil {
 			if privateInfo(existing.Info()) {
-				return nil, false, errPrivateMagnet
+				return nil, false, false, errPrivateMagnet
 			}
-			return existing, false, nil
+			return existing, false, false, nil
 		}
 		actual, isPrivate := a.privateEndpoints.Load(existing)
 		if private || isPrivate {
-			if !private || !isPrivate || endpoint != actual || existing.InfoHash() != spec.InfoHash {
-				return nil, false, errTorrentSessionConflict
+			if !private || !isPrivate || existing.InfoHash() != spec.InfoHash {
+				return nil, false, false, errTorrentSessionConflict
 			}
-			return existing, false, nil
+			if endpoint == actual {
+				if a.session.has(spec.InfoHash) {
+					old, err := metainfo.LoadFromFile(a.session.path(spec.InfoHash, ".torrent"))
+					if err != nil || primaryTrackerOf(old) != endpoint {
+						return nil, false, false, errTorrentSessionConflict
+					}
+				}
+				return existing, false, false, nil
+			}
+			if !sameTrackerHost(actual.(string), endpoint) {
+				return nil, false, false, errTorrentSessionConflict
+			}
+			if a.session.has(spec.InfoHash) {
+				old, err := metainfo.LoadFromFile(a.session.path(spec.InfoHash, ".torrent"))
+				if err != nil || primaryTrackerOf(old) != actual.(string) {
+					return nil, false, false, errTorrentSessionConflict
+				}
+			}
+			if a.trackers == nil || !a.trackers.isRejected(existing, a.session.get(spec.InfoHash)) {
+				return nil, false, false, errTorrentSessionConflict
+			}
+			return existing, false, true, nil
+		}
+	}
+	if private && a.session.has(spec.InfoHash) {
+		old, err := metainfo.LoadFromFile(a.session.path(spec.InfoHash, ".torrent"))
+		if err != nil || primaryTrackerOf(old) != endpoint {
+			return nil, false, false, errTorrentSessionConflict
 		}
 	}
 	if private {
@@ -230,7 +266,7 @@ func (a *api) addChecked(spec *torrent.TorrentSpec, meta *metainfo.MetaInfo, pri
 	if err == nil && private {
 		a.privateEndpoints.Store(t, endpoint)
 	}
-	return t, created, err
+	return t, created, false, err
 }
 
 // Follow a temporary torrent to GotInfo even if the HTTP waiter timed out.

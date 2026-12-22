@@ -27,4 +27,49 @@ describe('downloadViewOf', () => {
       group: 'idle',
     })
   })
+
+  it('stalled без ошибки трекера остаётся «Ждём пиров»', () => {
+    expect(
+      downloadViewOf({
+        ...cached(null),
+        state: 'stalled',
+        seedObligation: { trackerErrorCode: null },
+      }),
+    ).toMatchObject({
+      status: 'stalled',
+      group: 'active',
+      attention: false,
+    })
+  })
+
+  it.each(['rejected', 'http_status'] as const)(
+    'stalled с ошибкой трекера %s уходит в «Требуют внимания»',
+    (trackerErrorCode) => {
+      expect(
+        downloadViewOf({
+          ...cached(null),
+          state: 'stalled',
+          seedObligation: { trackerErrorCode },
+        }),
+      ).toMatchObject({
+        status: 'trackerError',
+        group: 'attention',
+        attention: true,
+      })
+    },
+  )
+
+  it('stalled с trackerErrorCode storage остаётся «Ждём пиров»', () => {
+    expect(
+      downloadViewOf({
+        ...cached(null),
+        state: 'stalled',
+        seedObligation: { trackerErrorCode: 'storage' },
+      }),
+    ).toMatchObject({
+      status: 'stalled',
+      group: 'active',
+      attention: false,
+    })
+  })
 })

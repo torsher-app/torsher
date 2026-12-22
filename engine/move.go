@@ -127,43 +127,48 @@ func (a *api) addIn(mi *metainfo.MetaInfo, dir string) (*torrent.Torrent, error)
 }
 
 func (a *api) addWithPolicy(mi *metainfo.MetaInfo, dir string, policy savedTorrent) (*torrent.Torrent, error) {
+	t, _, err := a.addWithPolicyReplace(mi, dir, policy)
+	return t, err
+}
+
+func (a *api) addWithPolicyReplace(mi *metainfo.MetaInfo, dir string, policy savedTorrent) (*torrent.Torrent, bool, error) {
 	if a.maintenanceBlocked(mi.HashInfoBytes(), metadataPaths(mi, dir)) {
-		return nil, errMaintenance
+		return nil, false, errMaintenance
 	}
 	info, err := mi.UnmarshalInfo()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	policy.Private = policy.Private || privateInfo(&info)
 	spec, err := torrent.TorrentSpecFromMetaInfoErr(mi)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if len(a.session.get(mi.HashInfoBytes()).GuardedPaths) > 0 {
 		if t, ok := a.client.Torrent(mi.HashInfoBytes()); ok && samePath(a.dirOf(mi.HashInfoBytes()), dir) {
 			if guarded, ok := a.guarded.Load(mi.HashInfoBytes()); ok && guarded == t {
 				if policy.Private || a.private.contains(t.InfoHash()) {
-					t, _, err := a.addChecked(spec, mi, policy.Private)
-					return t, err
+					t, _, replaceEndpoint, err := a.addCheckedReplace(spec, mi, policy.Private)
+					return t, replaceEndpoint, err
 				}
-				return t, nil
+				return t, false, nil
 			}
 		}
-		return nil, errors.New("guarded session requires maintenance recovery")
+		return nil, false, errors.New("guarded session requires maintenance recovery")
 	}
 
 	spec.Storage = a.storageFor(dir)
 	if err := a.ownership.reserve(mi.HashInfoBytes(), dir, metadataPaths(mi, dir)); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if policy.paused() || policy.Private {
 		spec.DisallowDataDownload = true
 		spec.DisallowDataUpload = true
 	}
 
-	t, _, err := a.addChecked(spec, mi, policy.Private)
+	t, _, replaceEndpoint, err := a.addCheckedReplace(spec, mi, policy.Private)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	if samePath(dir, a.downloads) {
@@ -172,7 +177,7 @@ func (a *api) addWithPolicy(mi *metainfo.MetaInfo, dir string, policy savedTorre
 		a.dirs.Store(t.InfoHash(), filepath.Clean(dir))
 	}
 
-	return t, nil
+	return t, replaceEndpoint, nil
 }
 
 type moveState struct {

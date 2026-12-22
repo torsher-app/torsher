@@ -315,6 +315,8 @@
     "errors": {
       "noSources": "No suitable releases. Open Sources and pick a release yourself.",
       "notPlayable": "The releases could not be opened: no peers or no such episode. Try another one in Sources.",
+      "torrentDownload": "Could not download the .torrent file from the indexer. Check the source or pick another release.",
+      "sessionConflict": "This torrent is already added with a different tracker or key. Remove the old one in the panel and try again.",
       "gone": "This release is no longer in the search results. Refresh the sources.",
       "engine": "The torrent engine is unavailable. Check the server in the control panel.",
       "unauthorized": "Sign in to the control panel on this server and open the title again.",
@@ -2580,6 +2582,7 @@
         "starting": "The torrent engine is starting",
         "stopped": "The torrent engine isn't running",
         "invalid": "Torrent not accepted",
+        "sessionConflict": "Private tracker conflict",
         "timeout": "The engine didn't respond",
         "unknown": "Something went wrong",
         "notReady": "The torrent isn't ready yet"
@@ -2589,6 +2592,7 @@
         "starting": "Wait a few seconds and try again.",
         "stopped": "Restart the server and try again.",
         "invalid": "Check the magnet link or the .torrent file.",
+        "sessionConflict": "This torrent is already added with a different tracker or key. Remove the old torrent and try again.",
         "timeout": "The engine didn't respond in time. Try again.",
         "unknown": "Something went wrong. Try again.",
         "notReady": "The server is waiting for the file list from peers. Try again in a minute."
@@ -2621,6 +2625,7 @@
         "queued": "Queued",
         "downloading": "Downloading",
         "stalled": "Waiting for peers",
+        "trackerError": "Tracker error",
         "paused": "Paused",
         "pausedStorage": "Low disk space",
         "seeding": "Seeding",
@@ -2632,11 +2637,14 @@
       },
       "reasons": {
         "pausedStorage": "Low disk space — download paused",
-        "stalled": "No peers — the download resumes when they appear"
+        "stalled": "No peers — the download resumes when they appear",
+        "trackerError": "Tracker rejected announce"
       },
       "problems": {
         "pausedStorage": "Free space is below the reserve and there is nothing to free: everything in the cache is being watched or kept. Delete what you don't need or lower the reserve in Storage — the download resumes by itself.",
         "stalled": "Nobody is seeding this torrent right now. Torsher continues as soon as it finds peers.",
+        "trackerError": "The tracker did not respond or rejected the request. Check tracker availability and indexer settings.",
+        "trackerErrorRejected": "The tracker rejected this torrent (for example, invalid passkey or unregistered torrent). Refresh the .torrent or indexer settings.",
         "failed": "Peers didn't send the file list. Check the magnet link and try again, or add the .torrent file."
       },
       "zones": {
@@ -4839,6 +4847,8 @@
     "errors": {
       "noSources": "No suitable release. Open Sources and pick one yourself.",
       "notPlayable": "Could not open the releases: no peers or no such season. Pick another one in Sources.",
+      "torrentDownload": "Could not download the .torrent file from the indexer. Check the source or pick another release.",
+      "sessionConflict": "This torrent is already added with a different tracker or key. Remove the old one in the panel and try again.",
       "gone": "This release is no longer in the search results. Try again.",
       "engine": "The torrent engine is unavailable. Check the server in the control panel.",
       "unauthorized": "Sign in to the control panel on this server and try again.",

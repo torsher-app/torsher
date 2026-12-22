@@ -32,12 +32,13 @@ type savedTorrent struct {
 	// Файлы низкого приоритета: после среднего уровня
 	Low []int `json:"low,omitempty"`
 	// Пауза владельца или сервера: раздача не качает и не раздаёт
-	Paused             bool   `json:"paused"`
-	Private            bool   `json:"private,omitempty"`
-	AwaitingAdmission  bool   `json:"awaitingAdmission,omitempty"`
-	StartAnnounceState string `json:"startAnnounceState,omitempty"`
-	LeftZeroAccepted   bool   `json:"leftZeroAccepted,omitempty"`
-	SeededSeconds      int64  `json:"seededSeconds,omitempty"`
+	Paused             bool             `json:"paused"`
+	Private            bool             `json:"private,omitempty"`
+	AwaitingAdmission  bool             `json:"awaitingAdmission,omitempty"`
+	StartAnnounceState string           `json:"startAnnounceState,omitempty"`
+	LeftZeroAccepted   bool             `json:"leftZeroAccepted,omitempty"`
+	SeededSeconds      int64            `json:"seededSeconds,omitempty"`
+	LastTrackerError   trackerErrorCode `json:"lastTrackerError,omitempty"`
 	// Каталог файлов раздачи; пусто — каталог загрузок по умолчанию
 	Dir string `json:"dir,omitempty"`
 	// Перенос в другой каталог: `MovingTo` — файлы ставятся в новый каталог,
@@ -136,6 +137,7 @@ func (s *session) saveSelection(hash metainfo.Hash, saved savedTorrent) error {
 	saved.StartAnnounceState = current.StartAnnounceState
 	saved.LeftZeroAccepted = current.LeftZeroAccepted
 	saved.SeededSeconds = current.SeededSeconds
+	saved.LastTrackerError = current.LastTrackerError
 	return s.write(hash, saved, current)
 }
 

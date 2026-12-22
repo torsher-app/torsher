@@ -6,6 +6,13 @@ export const messageResponse = z
   })
   .meta({ id: 'messageResponse' })
 
+export const conflictResponse = z
+  .object({
+    message: z.string(),
+    kind: z.string().optional(),
+  })
+  .meta({ id: 'conflictResponse' })
+
 export const tooManyAttemptsResponse = z
   .object({
     message: z.literal('too_many_attempts'),

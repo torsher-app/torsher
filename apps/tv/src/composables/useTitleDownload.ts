@@ -204,7 +204,9 @@ export function useDownloadTexts() {
             ? 'download.errors.noSources'
             : body?.kind === 'candidate_gone'
               ? 'download.errors.gone'
-              : 'download.errors.notPlayable',
+              : body?.kind === 'torrent_download_failed'
+                ? 'download.errors.torrentDownload'
+                : 'download.errors.notPlayable',
         )
       }
       case 507: {
@@ -219,8 +221,15 @@ export function useDownloadTexts() {
           limit: gigabytes(body?.cacheLimit),
         })
       }
-      case 409:
-        return t(`download.errors.${conflict}`)
+      case 409: {
+        const body = await getErrorBody<{ kind?: string }>(err)
+
+        return t(
+          body?.kind === 'torrent_session_conflict'
+            ? 'download.errors.sessionConflict'
+            : `download.errors.${conflict}`,
+        )
+      }
       case 503:
         return t('download.errors.engine')
       case 401:

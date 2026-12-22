@@ -37,6 +37,13 @@ export interface EpisodeTarget {
 
 export type ResolveStep = 'searching' | 'connecting'
 
+export type ResolveFailureKind
+  = | 'unsuitable'
+    | 'searchFailed'
+    | 'filesFailed'
+    | 'torrentDownload'
+    | 'sessionConflict'
+
 export type ResolveOutcome
   = | { kind: 'found', file: EpisodeFile }
     | { kind: 'choice', route: ScreenRoute }
@@ -44,7 +51,7 @@ export type ResolveOutcome
     | {
       kind: 'notFound'
       noSources?: boolean
-      failureKind?: 'unsuitable' | 'searchFailed' | 'filesFailed'
+      failureKind?: ResolveFailureKind
     }
     | { kind: 'cancelled' }
     | { kind: 'followUnavailable' | 'followOpenFailed' | 'followUnsupported' }
@@ -461,14 +468,29 @@ async function openAndFind(
       )
     ).torrentId
   }
-  catch {
+  catch (error) {
     report(
       options,
       target,
       'source.attempt',
       options.cancelled() ? 'cancelled' : 'open_rejected',
     )
-    return options.cancelled() ? { kind: 'cancelled' } : { kind: 'notFound' }
+    if (options.cancelled())
+      return { kind: 'cancelled' }
+
+    const status = getErrorStatus(error)
+    if (status === 422) {
+      const body = await getErrorBody<{ kind?: string }>(error)
+      if (body?.kind === 'torrent_download_failed')
+        return { kind: 'notFound', failureKind: 'torrentDownload' }
+    }
+    if (status === 409) {
+      const body = await getErrorBody<{ kind?: string }>(error)
+      if (body?.kind === 'torrent_session_conflict')
+        return { kind: 'notFound', failureKind: 'sessionConflict' }
+    }
+
+    return { kind: 'notFound' }
   }
 
   const found = await fileIn(target, torrentId, options, true)

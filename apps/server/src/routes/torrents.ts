@@ -13,7 +13,7 @@ import { z } from 'zod'
 import { assertMaintenanceMutation } from '../services/libraryMaintenance/admission.ts'
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { Buffer } from 'node:buffer'
-import { messageResponse } from '../dto/common.ts'
+import { conflictResponse, messageResponse } from '../dto/common.ts'
 import type { Torrent } from '../db/schema.ts'
 import {
   confirmTorrentUpdate,
@@ -168,7 +168,7 @@ export const torrentRoutes: FastifyPluginAsyncZod = async (app) => {
           200: torrent,
           201: torrent,
           400: messageResponse,
-          409: messageResponse,
+          409: conflictResponse,
           ...guardResponses,
           ...engineResponses,
         },
