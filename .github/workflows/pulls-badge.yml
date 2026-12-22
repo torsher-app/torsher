@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.repository == 'torsher-app/torsher'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
