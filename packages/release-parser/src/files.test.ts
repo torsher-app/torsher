@@ -47,6 +47,49 @@ describe('matchFiles', () => {
     })
   })
 
+  it('имя серии через дефис без пробела после SxxExx', () => {
+    expect(
+      episodes([
+        'Show/Show S01E01-Pilot.mkv',
+        'Show/Show S01E02-100-Days.mkv',
+        'Show/Show S01E03-Пилот [1080p].mkv',
+        'Show/Show.S01E04E05-Finale.mkv',
+        'Show/Show S01E06–Pilot.mkv',
+        'Show/Show S01E07-1984.mkv',
+      ]),
+    ).toEqual([
+      { season: 1, episode: 1, episodeTo: undefined, absolute: undefined },
+      { season: 1, episode: 2, episodeTo: undefined, absolute: undefined },
+      { season: 1, episode: 3, episodeTo: undefined, absolute: undefined },
+      { season: 1, episode: 4, episodeTo: 5, absolute: undefined },
+      { season: 1, episode: 6, episodeTo: undefined, absolute: undefined },
+      { season: 1, episode: 7, episodeTo: undefined, absolute: undefined },
+    ])
+  })
+
+  it('сбрасывает ложный диапазон у числового названия серии при конфликте с соседними файлами', () => {
+    expect(
+      episodes([
+        'Show/Show S01E01-42.mkv',
+        'Show/Show S01E02-100 Days.mkv',
+        'Show/Show S01E03-Finale.mkv',
+        'Show/Subs/Show S01E01-42.rus.srt',
+      ]),
+    ).toEqual([
+      { season: 1, episode: 1, episodeTo: undefined, absolute: undefined },
+      { season: 1, episode: 2, episodeTo: undefined, absolute: undefined },
+      { season: 1, episode: 3, episodeTo: undefined, absolute: undefined },
+      { season: 1, episode: 1, episodeTo: undefined, absolute: undefined },
+    ])
+
+    expect(
+      episodes(['Show/Show S01E01-02.mkv', 'Show/Show S01E03.mkv']),
+    ).toEqual([
+      { season: 1, episode: 1, episodeTo: 2, absolute: undefined },
+      { season: 1, episode: 3, episodeTo: undefined, absolute: undefined },
+    ])
+  })
+
   it('«05 серия» и «Серия 05» берут сезон из раздачи', () => {
     expect(
       episodes(

@@ -55,6 +55,10 @@ const SCENE_SEASON = /^s(\d{1,2})(?:-s?(\d{1,2}))?$/
 // Хвост `of30` без пробела тоже встречается: S01E01-20of30
 const SCENE_EPISODE
   = /^s(\d{1,2})e(\d{1,4})((?:-?e\d{1,4}|-\d{1,4}|-s\d{1,2}e\d{1,4})*)(?:of(\d{1,4}))?$/
+// S01E01-Title, S01E01–Пилот, S01E01-1st, S01E01-100-Days, S01E01E02-Title, S01E01-1984, S01E01-
+const SCENE_EPISODE_WITH_TAIL
+  = /^s(\d{1,2})e(\d{1,4})((?:e\d{1,4}|-e\d{2,4}|-s\1e\d{1,4})*)[-–—].*$/
+const BARE_YEAR_TAIL = /^-\d{4}$/
 // 1x05, 13x01-19, 05x01-05x05
 const CROSS = /^(\d{1,2})x(\d{1,3})(?:-(?:\d{1,2}x)?(\d{1,3}))?$/
 const BARE_EPISODE = /^ep?(\d{1,4})(?:-e?p?(\d{1,4}))?$/
@@ -118,16 +122,37 @@ function sceneTokens(ctx: ParseContext, out: Collector) {
 
     const episode = SCENE_EPISODE.exec(token.norm)
     if (episode) {
-      const season = Number(episode[1])
-      const numbers = [
-        ...episode[3]!.matchAll(/(?:s\d{1,2})?e?(\d{1,4})/g),
-      ].map(match => Number(match[1]))
       const from = Number(episode[2])
+      const tail = episode[3]!
+      const yearLikeTail
+        = !episode[4]
+          && from < 1900
+          && BARE_YEAR_TAIL.test(tail)
+          && isYearLike(Number(tail.slice(1)))
+          && !readTotal(ctx, token)
+      if (!yearLikeTail) {
+        const season = Number(episode[1])
+        const numbers = [...tail.matchAll(/(?:s\d{1,2})?e?(\d{1,4})/g)].map(
+          match => Number(match[1]),
+        )
+        out.addSeasons(season, season, [token], 1)
+        out.setEpisodes(from, numbers.at(-1) ?? from, 'episode', [token], 1)
+        if (episode[4] && out.episodes)
+          out.episodes.total ??= Number(episode[4])
+        out.attachTotal(token)
+        continue
+      }
+    }
+
+    const episodeWithTail = SCENE_EPISODE_WITH_TAIL.exec(token.norm)
+    if (episodeWithTail) {
+      const season = Number(episodeWithTail[1])
+      const numbers = [
+        ...episodeWithTail[3]!.matchAll(/(?:s\d{1,2})?e(\d{1,4})/g),
+      ].map(match => Number(match[1]))
+      const from = Number(episodeWithTail[2])
       out.addSeasons(season, season, [token], 1)
       out.setEpisodes(from, numbers.at(-1) ?? from, 'episode', [token], 1)
-      if (episode[4] && out.episodes)
-        out.episodes.total ??= Number(episode[4])
-      out.attachTotal(token)
       continue
     }
 
